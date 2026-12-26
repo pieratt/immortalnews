@@ -1,6 +1,7 @@
 import './globals.css';
 import Providers from './providers';
 import type { Metadata, Viewport } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import GenerationConstructionBar from '@/components/GenerationConstructionBar';
 import { CANONICAL_SITE_ORIGIN, PRODUCT_NAME } from '@/lib/siteHosts';
 
@@ -121,6 +122,7 @@ export default function RootLayout({
         <Providers>
           {children}
         </Providers>
+        <Analytics />
       </body>
     </html>
   );
