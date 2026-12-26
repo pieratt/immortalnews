@@ -33,8 +33,8 @@ export default function ImmortalDesk({ editor }: { editor: boolean }) {
       }).then(res => {
         if (!res.ok) return
         // It lands on today's page, wherever it was pasted.
-        if (pathname === '/immortal') router.refresh()
-        else router.push('/immortal')
+        if (pathname === '/' || pathname === '/immortal') router.refresh()
+        else router.push('/')
       }).catch(() => {})
     }
     window.addEventListener(OLDE_POSTED_EVENT, onPosted)

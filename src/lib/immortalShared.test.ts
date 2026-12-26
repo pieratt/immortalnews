@@ -118,7 +118,7 @@ describe('days', () => {
       item('d', { day: '2026-12-25' }),
     ])
     expect(days).toEqual(['2026-12-26', '2026-12-25', '2026-12-24'])
-    expect(immortalDayPath(days[0], days[0])).toBe('/immortal')
+    expect(immortalDayPath(days[0], days[0])).toBe('/')
     expect(immortalDayPath(days[1], days[0])).toBe('/immortal/2026-12-25')
   })
 

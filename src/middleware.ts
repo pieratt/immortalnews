@@ -193,7 +193,8 @@ export async function middleware(request: NextRequest) {
   // Canonical URLs have no /wvrld prefix. App code still lives under /wvrld/*.
   // Home is /wvrld/home internally so public /wvrld can be the house profile.
   if (shouldRewriteToWvrldApp(pathname)) {
-    const dest = pathname === '/' ? '/wvrld/home' : `/wvrld${pathname}`
+    // On this site the front page is IMMORTAL, in place of Wvrld's own.
+    const dest = pathname === '/' ? '/wvrld/immortal' : `/wvrld${pathname}`
     return rewritePath(request, dest)
   }
 

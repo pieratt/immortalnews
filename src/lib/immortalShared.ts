@@ -87,7 +87,7 @@ export function immortalDays(items: ImmortalItem[]): string[] {
 }
 
 export function immortalDayPath(day: string, newest: string) {
-  return day === newest ? '/immortal' : `/immortal/${day}`
+  return day === newest ? '/' : `/immortal/${day}`
 }
 
 /** How many columns the page is set in. */
