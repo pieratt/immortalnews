@@ -1,0 +1,1417 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Live database is Neon project neon-green-queen (id calm-hill-97114073),
+// endpoint ep-delicate-feather. DATABASE_URL / DATABASE_URL_UNPOOLED are
+// the only vars Prisma reads. Vercel Storage's neon-lightBlue-ocean
+// (ep-solitary-block) injects unused NEON_* vars — do not point these at it.
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+/// UserProfile - Public persona for users (1:1 with User via userId)
+/// This represents a person's room on the platform
+model UserProfile {
+  id              Int            @id @default(autoincrement())
+  userId          String         @unique
+  username        String         @unique
+  slug            String         @unique
+  title           String?
+  description     String?
+  avatarPublicId  String?
+  avatarUrl       String?
+  avatarPublicId2 String? // Night mode avatar (Cloudinary public ID)
+  avatarUrl2      String? // Night mode avatar URL
+  headerPublicId  String? // Cloudinary public ID (used as desktop wallpaper)
+  headerUrl       String? // URL for desktop wallpaper background
+  imageHistory    Json? // [{type, url, publicId, usedAt}]
+  website         String?
+  location        String?
+  generation      Int            @default(1) // Computed from invitation chain: inviter's gen + 1
+  color1          String // Day mode back color
+  color2          String // Day mode front color
+  nightColor1     String? // Night mode back color
+  nightColor2     String? // Night mode front color
+  /// Passage highlighter wash (hex). Null means the house default.
+  highlightBg     String?
+  /// Passage highlighter ink (hex). Null means the house default.
+  highlightInk    String?
+  lastActiveAt    DateTime? // Presence heartbeat, updated by PartyKit
+  currentActivity String? // e.g. "browsing youtube", "in their spotify collection"
+  layout          Json? // Desktop layout: { windows: { [postId]: { x, y, w, h, z, collapsed } }, dock: [...] }
+  makerAesthetic  Json? // Prompt-driven profile presentation: { stylePrompt, personalityChat, theme (internal anchor), bg, surface, accent, text, font, density, cards, pattern, bannerTitle }
+  tasteScores     Json? // Owner taste scores: { [url]: score } — drives quality threshold on /network
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  relationships     Relationship[]
+  activities        Activity[] // Activity events targeting this room
+  posts             Post[]
+  prompts           Prompt[]
+  artifacts         Artifact[]
+  collects          Collect[]
+  entities          Entity[]
+  authoredMessages  ArtifactMessage[] @relation("MessageAuthorProfile")
+  spokenMessages    ArtifactMessage[] @relation("MessageSpeakerProfile")
+  quotes            Quote[]
+  quoteGridEvents   QuoteGridEvent[]
+  archiveBotPosts   ArchiveBotPost[]
+  forumBanners      ForumBanner[]
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([username])
+  @@index([slug])
+  @@index([userId])
+}
+
+/// Front-page Exploders Club headline. Newest row is the current banner.
+model ForumBanner {
+  id            Int         @id @default(autoincrement())
+  url           String
+  /// Vertical crop focus (0 = top, 100 = bottom). Horizontal stays centered.
+  focusY        Float       @default(50)
+  userProfileId Int
+  createdAt     DateTime    @default(now())
+  userProfile   UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([userProfileId])
+}
+
+/// Prompt - Raw text record for debugging
+model Prompt {
+  id            Int         @id @default(autoincrement())
+  rawText       String
+  userProfileId Int
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  userProfile   UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+
+  @@index([userProfileId])
+}
+
+/// Artifact - A public or private thing made with AI.
+/// The executable source is immutable inside ArtifactRevision rows; this row
+/// only points at the revision currently being edited and the one on display.
+model Artifact {
+  id                  String                      @id @default(cuid())
+  userId              String
+  userProfileId       Int
+  title               String
+  slug                String
+  description         String?
+  type                String                      @default("page") // "page" | "essay" | "thread"
+  visibility          String                      @default("public") // "public" | "unlisted" | "private"
+  /// Omit from site-wide home/nav feeds; still public at URL and on the maker profile.
+  hiddenFromHome      Boolean                     @default(false)
+  /// Maker-authored gallery card face (HTML). When null, the UI falls back to
+  /// a cropped cover image or a masthead title.
+  cardSource          String?
+  /// Design prompt that produced / maintains cardSource — same idea as the
+  /// object PROMPT.md, but scoped to the square card.
+  cardPrompt          String?
+  forkedFromId        String?
+  generationLockId    String?                     @unique
+  generationLockUntil DateTime?
+  currentRevisionId   String?                     @unique
+  publishedRevisionId String?                     @unique
+  createdAt           DateTime                    @default(now())
+  updatedAt           DateTime                    @updatedAt
+  user                User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userProfile         UserProfile                 @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  revisions           ArtifactRevision[]          @relation("ArtifactRevisions")
+  currentRevision     ArtifactRevision?           @relation("CurrentArtifactRevision", fields: [currentRevisionId], references: [id], onDelete: SetNull)
+  publishedRevision   ArtifactRevision?           @relation("PublishedArtifactRevision", fields: [publishedRevisionId], references: [id], onDelete: SetNull)
+  conversation        ArtifactConversation?
+  forkedFrom          Artifact?                   @relation("ArtifactForks", fields: [forkedFromId], references: [id], onDelete: SetNull)
+  forks               Artifact[]                  @relation("ArtifactForks")
+  generationAttempts  ArtifactGenerationAttempt[]
+  likes               Like[]
+  collects            Collect[]
+  activities          Activity[]
+  linkReactions       ArtifactLinkReaction[]
+  state               ArtifactState?
+
+  @@unique([userProfileId, slug])
+  @@index([userId, updatedAt])
+  @@index([userProfileId, visibility, updatedAt])
+  @@index([forkedFromId])
+}
+
+/// Per-link Like / Click inside a Surf (or other) object. Scoped to the
+/// artifact so the same URL can rank differently in different collections.
+model ArtifactLinkReaction {
+  id         String   @id @default(cuid())
+  artifactId String
+  userId     String
+  /// Exact PAGE url from the object (copied, never rewritten).
+  url        String
+  /// "like" | "save" | "click"
+  kind       String
+  createdAt  DateTime @default(now())
+  artifact   Artifact @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, artifactId, url, kind])
+  @@index([artifactId, kind, url])
+  @@index([artifactId, url])
+  @@index([userId])
+}
+
+/// Shared JSON memory for a sandboxed object (counters, guestbooks, polls).
+model ArtifactState {
+  artifactId String   @id
+  data       Json     @default("{}")
+  updatedAt  DateTime @updatedAt
+  artifact   Artifact @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+}
+
+/// ArtifactRevision - An immutable HTML/CSS/JS snapshot.
+model ArtifactRevision {
+  id                 String                      @id @default(cuid())
+  artifactId         String
+  revisionNumber     Int
+  source             String
+  /// Design prompt that produced this revision (Test / Build snapshot).
+  promptSnapshot     String?
+  /// Curated model id used for this revision (e.g. gpt-4.1), when known.
+  model              String?
+  /// Provider for model (openai | anthropic), when known.
+  provider           String?
+  createdAt          DateTime                    @default(now())
+  artifact           Artifact                    @relation("ArtifactRevisions", fields: [artifactId], references: [id], onDelete: Cascade)
+  currentFor         Artifact?                   @relation("CurrentArtifactRevision")
+  publishedFor       Artifact?                   @relation("PublishedArtifactRevision")
+  messages           ArtifactMessage[]
+  generationAttempts ArtifactGenerationAttempt[]
+
+  @@unique([artifactId, revisionNumber])
+  @@index([artifactId, createdAt])
+}
+
+/// One visible making-of conversation per artifact in the MVP.
+model ArtifactConversation {
+  id         String            @id @default(cuid())
+  artifactId String            @unique
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  artifact   Artifact          @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+  messages   ArtifactMessage[]
+}
+
+model ArtifactMessage {
+  id                            String                      @id @default(cuid())
+  conversationId                String
+  role                          String // "user" | "assistant"
+  content                       String
+  provider                      String?
+  model                         String?
+  /// Human who wrote the message, or who summoned an AI reply.
+  authorUserId                  String?
+  authorProfileId               Int?
+  /// Whose voice this bubble is: human author, or the twin (&handle) that spoke.
+  speakerProfileId              Int?
+  /// Message this bubble replies to (null = top-level / thread continue).
+  parentMessageId               String?
+  /// One-line footprint for the reply UI (works even when parent is synthetic OP).
+  parentExcerpt                 String?
+  parentWho                     String?
+  parentHref                    String?
+  revisionId                    String?
+  createdAt                     DateTime                    @default(now())
+  conversation                  ArtifactConversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  revision                      ArtifactRevision?           @relation(fields: [revisionId], references: [id], onDelete: SetNull)
+  authorUser                    User?                       @relation("MessageAuthorUser", fields: [authorUserId], references: [id], onDelete: SetNull)
+  authorProfile                 UserProfile?                @relation("MessageAuthorProfile", fields: [authorProfileId], references: [id], onDelete: SetNull)
+  speakerProfile                UserProfile?                @relation("MessageSpeakerProfile", fields: [speakerProfileId], references: [id], onDelete: SetNull)
+  parentMessage                 ArtifactMessage?            @relation("MessageReplies", fields: [parentMessageId], references: [id], onDelete: SetNull)
+  childMessages                 ArtifactMessage[]           @relation("MessageReplies")
+  generationAttemptsAsUser      ArtifactGenerationAttempt[] @relation("GenerationUserMessage")
+  generationAttemptsAsAssistant ArtifactGenerationAttempt[] @relation("GenerationAssistantMessage")
+  likes                         Like[]
+  collects                      Collect[]
+  activities                    Activity[]
+
+  @@index([conversationId, createdAt])
+  @@index([revisionId])
+  @@index([authorProfileId, createdAt])
+  @@index([speakerProfileId, createdAt])
+  @@index([parentMessageId])
+}
+
+model ArtifactGenerationAttempt {
+  id                 String            @id @default(cuid())
+  artifactId         String
+  userId             String
+  idempotencyKey     String
+  provider           String
+  model              String
+  type               String
+  status             String            @default("running") // running | succeeded | failed
+  stage              String? // live progress detail while running, e.g. "Waiting on claude-sonnet-4-6"
+  attemptCount       Int               @default(1)
+  prompt             String
+  displayPrompt      String?
+  safeErrorCode      String?
+  userMessageId      String?
+  assistantMessageId String?
+  resultRevisionId   String?
+  ipHash             String?
+  startedAt          DateTime          @default(now())
+  finishedAt         DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  artifact           Artifact          @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userMessage        ArtifactMessage?  @relation("GenerationUserMessage", fields: [userMessageId], references: [id], onDelete: SetNull)
+  assistantMessage   ArtifactMessage?  @relation("GenerationAssistantMessage", fields: [assistantMessageId], references: [id], onDelete: SetNull)
+  resultRevision     ArtifactRevision? @relation(fields: [resultRevisionId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, idempotencyKey])
+  @@index([artifactId, status, createdAt])
+  @@index([userId, createdAt])
+  @@index([ipHash, createdAt])
+}
+
+/// Live site-wide master design for a Sand post type (Update master / Revert).
+/// Files under prompts/*.md remain the git baseline; this row overrides them
+/// at runtime so production (read-only FS) can still promote designs.
+model ArtifactTypeMaster {
+  type            String   @id // ArtifactPostType: research | page | gallery | …
+  promptMd        String
+  shellHtml       String   @default("")
+  updatedByUserId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+/// URL - Links with metadata (sovereign metadata store)
+model URL {
+  id                 Int         @id @default(autoincrement())
+  url                String      @unique
+  domain             String?
+  title              String?
+  description        String?
+  image1             String?
+  saves              Int         @default(0)
+  clicks             Int         @default(0)
+  cuts               Int         @default(0)
+  isTrashed          Boolean     @default(false)
+  classificationData Json?
+  metadataStatus     String      @default("PENDING")
+  source             String      @default("user") // "user" | "queue" | "import"
+  userId             String?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  clickRecords       Click[]
+  posts              Post[]
+  activities         Activity[]
+  archiveBotPosts    ArchiveBotPost[]
+  archiveQueueClaims ArchiveQueueClaim[]
+  user               User?       @relation(fields: [userId], references: [id])
+  tags               URLTag[]
+  entities           URLEntity[]
+  likeRecords        Like[]
+  collectRecords     Collect[]
+  archiveClip        ArchiveClip?
+
+  @@index([domain])
+  @@index([createdAt])
+  @@index([userId])
+  @@index([source])
+  @@index([isTrashed])
+}
+
+/// Post - The unified content model
+/// Root posts (no parent) = thread titles / collection names
+/// Replies (with parent) = collection items
+model Post {
+  id            Int         @id @default(autoincrement())
+  publicNumber  Int?        @unique
+  userId        String
+  userProfileId Int
+  comment       String?
+  urlId         Int?
+  urlFirst      Boolean     @default(false)
+  kind          String      @default("forum") // "forum" | "forum_legacy" | "library" | "system"
+  topic         String?     // forum: "discussions" | "projects" | "favorites" | "meta"
+  parentPostId  Int?
+  rootPostId    Int?
+  visibility    String      @default("private") // "public" | "private"
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userProfile   UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  url           URL?        @relation(fields: [urlId], references: [id], onDelete: SetNull)
+  parent        Post?       @relation("PostReplies", fields: [parentPostId], references: [id], onDelete: Cascade)
+  replies       Post[]      @relation("PostReplies")
+  // Self-relation for thread root (the original post a reply belongs under).
+  // NoAction to avoid Postgres self-referencing cycle errors that Cascade
+  // would create. Cleanup of orphaned rootPostId values handled in app code.
+  rootPost      Post?       @relation("PostRoot", fields: [rootPostId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  rootedReplies Post[]      @relation("PostRoot")
+  collects      Collect[]
+  likes         Like[]
+  activities    Activity[]
+
+  @@index([parentPostId])
+  @@index([rootPostId])
+  @@index([userId])
+  @@index([userProfileId])
+  @@index([createdAt])
+  @@index([urlId])
+  @@index([kind])
+  @@index([kind, topic])
+  @@index([kind, visibility, updatedAt])
+  @@index([visibility])
+}
+
+model Tag {
+  id        Int        @id @default(autoincrement())
+  slug      String     @unique
+  label     String
+  category  String
+  enabled   Boolean    @default(true)
+  sortOrder Int        @default(0)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  aliases   TagAlias[]
+  urls      URLTag[]
+
+  @@index([category, sortOrder])
+}
+
+model TagAlias {
+  id        Int      @id @default(autoincrement())
+  alias     String   @unique
+  tagId     Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tag       Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+}
+
+model URLTag {
+  id    Int @id @default(autoincrement())
+  urlId Int
+  tagId Int
+  tag   Tag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  url   URL @relation(fields: [urlId], references: [id], onDelete: Cascade)
+
+  @@unique([urlId, tagId])
+  @@index([urlId])
+  @@index([tagId])
+}
+
+/// Auth.js (NextAuth) models
+model User {
+  id              String                      @id @default(cuid())
+  email           String?                     @unique
+  emailVerified   DateTime?
+  createdAt       DateTime                    @default(now())
+  updatedAt       DateTime                    @updatedAt
+  role            String                      @default("member") // "admin" | "editor" | "member"
+  /// Invitations this member may still send. Spent on send; granted
+  /// manually (SQL) — no admin UI yet.
+  inviteCredits   Int                         @default(0)
+  /// Confirmed E.164 cell. Texts from this number file on this account.
+  phone            String?                     @unique
+  /// Number waiting on the confirmation code. The live `phone` stays until confirm.
+  phonePending     String?
+  phoneCodeHash    String?
+  phoneCodeExpires DateTime?
+  phoneCodeSentAt  DateTime?
+  accounts        Account[]
+  clicks          Click[]
+  relationships   Relationship[]
+  invitations     Invitation[]
+  activities      Activity[]
+  likes            Like[]
+  posts            Post[]
+  artifacts        Artifact[]
+  linkReactions    ArtifactLinkReaction[]
+  aiCredentials    AIProviderCredential[]
+  aiPreference     AIProviderPreference?
+  aiAttempts       ArtifactGenerationAttempt[]
+  collects         Collect[]
+  sessions         Session[]
+  urls             URL[]
+  authoredMessages ArtifactMessage[] @relation("MessageAuthorUser")
+  quotes           Quote[]
+  quoteLikes       QuoteLike[]
+  profile          UserProfile?
+  // Visual cluster overhaul (M0):
+  captureSessions CaptureSession[]
+  images          Image[]
+  clusters        UserCluster[]
+  clusterGroups   UserClusterGroup[]
+  snapshots       ClusterSnapshot[]
+}
+
+model AIProviderCredential {
+  id               String    @id @default(cuid())
+  userId           String
+  provider         String
+  encryptedPayload String
+  iv               String
+  authTag          String
+  keyVersion       String
+  fingerprint      String
+  lastFour         String
+  status           String    @default("active") // active | invalid | revoked
+  validatedAt      DateTime?
+  lastErrorCode    String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+  @@index([userId, status])
+}
+
+model AIProviderPreference {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  provider      String   @default("anthropic")
+  model         String   @default("claude-sonnet-4-6")
+  capabilityMap Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+/// Collect - Collect someone else's post/thread onto your profile
+/// Save signal. Originally post-only; artifactId/urlId extend the same
+/// structure to sand chats/objects and to individual links.
+model Collect {
+  id            Int              @id @default(autoincrement())
+  userId        String
+  postId        Int?
+  artifactId    String?
+  urlId         Int?
+  messageId     String?
+  userProfileId Int?
+  createdAt     DateTime         @default(now())
+  userProfile   UserProfile?     @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  post          Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  artifact      Artifact?        @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+  savedUrl      URL?             @relation(fields: [urlId], references: [id], onDelete: Cascade)
+  message       ArtifactMessage? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId, userProfileId])
+  @@unique([userId, artifactId])
+  @@unique([userId, urlId])
+  @@unique([userId, messageId])
+  @@index([postId])
+  @@index([artifactId])
+  @@index([urlId])
+  @@index([messageId])
+  @@index([userProfileId])
+  @@index([userId])
+  @@map("Relink")
+}
+
+/// Like - Appreciation signal. Originally post-only; artifactId/urlId extend
+/// the same structure to sand chats/objects and to individual links.
+model Like {
+  id         Int              @id @default(autoincrement())
+  userId     String
+  postId     Int?
+  artifactId String?
+  urlId      Int?
+  messageId  String?
+  createdAt  DateTime         @default(now())
+  post       Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  artifact   Artifact?        @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+  likedUrl   URL?             @relation(fields: [urlId], references: [id], onDelete: Cascade)
+  message    ArtifactMessage? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@unique([userId, artifactId])
+  @@unique([userId, urlId])
+  @@unique([userId, messageId])
+  @@index([postId])
+  @@index([artifactId])
+  @@index([urlId])
+  @@index([messageId])
+  @@index([userId])
+}
+
+/// Relationship - Neighbor, follow, and other connections between users
+model Relationship {
+  id             Int         @id @default(autoincrement())
+  followerId     String // The user who initiated
+  userProfileId  Int // The target profile
+  type           String      @default("following") // "neighbor" | "following"
+  status         String      @default("active") // "pending" | "active" | "declined" | "muted"
+  message        String? // Custom invite note
+  respondedAt    DateTime? // When the target responded
+  sharedUrlCount Int? // Materialized taste overlap count
+  sharedDomains  Json? // Materialized taste overlap domains
+  createdAt      DateTime    @default(now())
+  userProfile    UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  follower       User        @relation(fields: [followerId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, userProfileId])
+  @@index([followerId])
+  @@index([userProfileId])
+  @@index([type, status])
+}
+
+/// Click - Track clicks per user per URL
+model Click {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  urlId     Int
+  createdAt DateTime @default(now())
+  url       URL      @relation(fields: [urlId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, urlId])
+  @@index([urlId])
+  @@index([userId])
+}
+
+/// Invitation - A seat from a member. Email invites name the address up
+/// front; a share link leaves email empty until the guest types it.
+model Invitation {
+  id             Int       @id @default(autoincrement())
+  inviterUserId  String
+  email          String?
+  message        String?
+  status         String    @default("pending") // "pending" | "accepted" | "expired"
+  token          String    @unique
+  createdAt      DateTime  @default(now())
+  acceptedAt     DateTime?
+  /// Who the invite became. Set at accept time so who-invited-whom
+  /// survives email changes (profile footprint reads this later).
+  acceptedUserId String?
+  /// The inviter ticked Anon: this seat is never shown on either bio.
+  anon           Boolean   @default(false)
+  inviter        User      @relation(fields: [inviterUserId], references: [id], onDelete: Cascade)
+
+  @@index([email])
+  @@index([inviterUserId])
+  @@index([token])
+  @@index([acceptedUserId])
+}
+
+/// One emoji one member put under one forum post. A member may put several
+/// different ones on a post, each once. The post and the member are plain
+/// columns here: the database itself removes a post's reactions with the post.
+model ForumReaction {
+  id        Int      @id @default(autoincrement())
+  postId    Int
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId, emoji])
+  @@index([postId])
+}
+
+/// One line said in the forum's chatroom.
+model ForumChatMessage {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  text      String
+  createdAt DateTime @default(now())
+  /// Set when its author changes what it says.
+  editedAt  DateTime?
+
+  @@index([userId, createdAt])
+}
+
+/// An emoji a member put on a line in the chatroom. One of each per member per line.
+model ForumChatReaction {
+  id        Int      @id @default(autoincrement())
+  messageId Int
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
+}
+
+/// A chatroom line that answers another one. Gone when either line is.
+model ForumChatReply {
+  messageId Int @id
+  /// The line it answers.
+  toId      Int
+  /// The words of it the member highlighted to answer, when they picked some.
+  quote     String?
+
+  @@index([toId])
+}
+
+/// A +1 a member gave a forum post. One per member per post.
+model ForumPoint {
+  id        Int      @id @default(autoincrement())
+  postId    Int
+  /// Who gave it.
+  userId    String
+  /// Whose post it is: the member the point counts for.
+  authorId  String
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+  @@index([authorId])
+}
+
+/// A thread flagged as an announcement, and when that stops.
+model ForumAnnouncement {
+  postId    Int      @id
+  until     DateTime
+  createdAt DateTime @default(now())
+}
+
+/// One version of a forum skin's stylesheet, made in the skin's workshop.
+/// The newest row is what its author is working on; the row published last
+/// is what members wearing the skin get. With no row published they get the
+/// stylesheet built into the code.
+model ForumSkinVersion {
+  id          Int       @id @default(autoincrement())
+  /// The skin's id, as listed in forum/skins/forumSkins.ts.
+  skin        String
+  /// The stylesheet as written, before it is scoped for serving.
+  source      String
+  /// What was asked for, or what was done ("Back to version 4").
+  prompt      String
+  /// What the model said it changed.
+  summary     String
+  /// Made by the model. These are the ones the daily limit counts.
+  generated   Boolean   @default(false)
+  userId      String
+  /// The handle of whoever made it, as it was then.
+  by          String
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+
+  @@index([skin, id])
+}
+
+/// Activity - Event log for the gaming-style activity feed
+model Activity {
+  id               Int              @id @default(autoincrement())
+  actorUserId      String
+  type             String // "clicked" | "liked" | "saved" | "collected" | "cut" | "replied" | "posted" | "entered" | "left" | "neighbored" | "ai_replied"
+  targetPostId     Int?
+  targetUrlId      Int?
+  targetProfileId  Int?
+  targetArtifactId String?
+  targetMessageId  String?
+  metadata         Json? // Extra context: collection title, URL domain, excerpt, speaker handle, etc.
+  createdAt        DateTime         @default(now())
+  actor            User             @relation(fields: [actorUserId], references: [id], onDelete: Cascade)
+  targetPost       Post?            @relation(fields: [targetPostId], references: [id], onDelete: SetNull)
+  targetUrl        URL?             @relation(fields: [targetUrlId], references: [id], onDelete: SetNull)
+  targetProfile    UserProfile?     @relation(fields: [targetProfileId], references: [id], onDelete: SetNull)
+  targetArtifact   Artifact?        @relation(fields: [targetArtifactId], references: [id], onDelete: SetNull)
+  targetMessage    ArtifactMessage? @relation(fields: [targetMessageId], references: [id], onDelete: SetNull)
+
+  @@index([targetProfileId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([targetArtifactId, createdAt])
+  @@index([createdAt])
+}
+
+/// ─── Olde Tech ──────────────────────────────────────────────────────────
+/// "Twitter for other people's thoughts" — members post quotes/excerpts,
+/// each attributed to a QuoteAuthor and optionally a QuoteWork, so the same
+/// sources accumulate quotes across the whole community.
+
+/// QuoteAuthor - The person being quoted (site-wide, shared across users).
+model QuoteAuthor {
+  id        Int         @id @default(autoincrement())
+  name      String
+  slug      String      @unique
+  /// Current portrait. Wikipedia hunt fills this when empty; members may
+  /// replace it. History (and framing) lives in imageHistory.
+  imageUrl  String?
+  /// Current column banner. Null means the site-default painting.
+  headerUrl String?
+  /// [{type:'avatar'|'header', url, usedAt, focusX?, focusY?, zoom?}] —
+  /// same bag UserProfile uses, so source pages share the member library.
+  imageHistory Json?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  works     QuoteWork[]
+  quotes    Quote[]
+
+  @@index([name])
+}
+
+/// QuoteWork - A source material (book, essay, speech…) by a QuoteAuthor.
+model QuoteWork {
+  id        Int         @id @default(autoincrement())
+  authorId  Int
+  title     String
+  slug      String
+  kind      String? // "book" | "essay" | "speech" | "poem" | "song" | "letter" | "interview" | "film" | "painting" | "photograph" | "sculpture" | "illustration" | "other"
+  year      Int?
+  /// Cover / OG image found by the image hunt (OpenLibrary, Wikipedia) — never invented.
+  imageUrl  String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  author    QuoteAuthor @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  quotes    Quote[]
+
+  @@unique([authorId, slug])
+  @@index([slug])
+}
+
+/// Quote - One posted excerpt. The atomic unit of the shared wisdom library.
+model Quote {
+  id            Int          @id @default(autoincrement())
+  userId        String
+  userProfileId Int
+  text          String
+  /// Posted picture (Cloudinary) — an image entry; text becomes its optional caption.
+  imageUrl      String?
+  /// Unfurled link list (ZineLinkAsset[]) — a links entry; leftover prose becomes the remark.
+  links         Json?
+  /// Category override (OldeKind). Null means auto — pictures file as
+  /// Images, known desks sniff by URL, leftover links file as ??, else Words.
+  kind          String?
+  /// Picture layout (OldePictureLayout). Null/'masonry' is the natural-ratio
+  /// three-column pile; queue moderation may pin square / stack / seamless
+  /// per post. Survives publish (same row flips public).
+  pictureLayout String?
+  /// The poster's OWN words about the passage — split from the quote by
+  /// intake; renders beneath the slab, above the keeper credits.
+  comment       String?
+  /// Client-generated submit token: lets the utility bar re-attach to a post
+  /// after a reload, chase-delete a stopped one, and dedupe retries.
+  clientToken   String?      @unique
+  /// Optional context from the poster, e.g. "closing lines" / page number.
+  citation      String?
+  authorId      Int?
+  workId        Int?
+  /// Reply threading — a reply is just a post pointing at its parent.
+  replyToId     Int?
+  /// Repost — sharing another member's entry onto your own record (text stays empty).
+  repostOfId    Int?
+  visibility    String       @default("public") // "public" | "private"
+  /// Assistant handle while this is a private queue draft (`followsophia` / `drstrangeloop` / `dienew`).
+  queueFrom     String?
+  /// Per-folder bespoke order on the owner's grids: `{ images: ISO, music: ISO }`.
+  /// A missing desk falls back to createdAt. Latest / All ignore this.
+  gridAt        Json?
+  /// The poster's own 1–5 rating. Null until they pick one.
+  rating        Int?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userProfile   UserProfile  @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  author        QuoteAuthor? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  work          QuoteWork?   @relation(fields: [workId], references: [id], onDelete: SetNull)
+  replyTo       Quote?       @relation("QuoteThread", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies       Quote[]      @relation("QuoteThread")
+  repostOf      Quote?       @relation("QuoteRepost", fields: [repostOfId], references: [id], onDelete: Cascade)
+  reposts       Quote[]      @relation("QuoteRepost")
+  quoteLikes    QuoteLike[]
+  archiveBotPosts ArchiveBotPost[]
+  queueClaims   ArchiveQueueClaim[]
+
+  @@unique([userId, repostOfId])
+  @@index([userProfileId, createdAt])
+  @@index([authorId, createdAt])
+  @@index([workId, createdAt])
+  @@index([visibility, createdAt])
+  @@index([visibility, queueFrom])
+  @@index([replyToId])
+  @@index([repostOfId])
+}
+
+/// QuoteGridEvent - One burst of rearranging a folder on a member's grid, for Latest.
+/// Moves in the same folder within an hour of the last one fold into the open row.
+model QuoteGridEvent {
+  id            Int      @id @default(autoincrement())
+  userProfileId Int
+  desk          String
+  /// Posts moved in this burst, most recent move first.
+  quoteIds      Int[]
+  /// Folder's top post when the burst opened, and after its latest move.
+  startTopId    Int?
+  topQuoteId    Int?
+  moves         Int      @default(1)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  userProfile   UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+
+  @@index([updatedAt])
+  @@index([userProfileId, desk, updatedAt])
+}
+
+/// ArchiveBotPost - A quote filed by an archive radio from a classified URL.
+model ArchiveBotPost {
+  id        Int      @id @default(autoincrement())
+  profileId Int
+  urlId     Int
+  quoteId   Int
+  slot      String
+  createdAt DateTime @default(now())
+  profile   UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  url       URL         @relation(fields: [urlId], references: [id], onDelete: Cascade)
+  quote     Quote       @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, urlId])
+  @@index([profileId, createdAt])
+  @@index([quoteId])
+  @@index([urlId])
+}
+
+/// ArchiveQueueClaim - A library URL suggested on the Pieratt-only queue.
+/// Independent of ArchiveBotPost so the public radios keep their own used set.
+model ArchiveQueueClaim {
+  id        Int      @id @default(autoincrement())
+  handle    String
+  urlId     Int
+  quoteId   Int?
+  slot      String
+  /// pending | posted | deleted
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+  url       URL      @relation(fields: [urlId], references: [id], onDelete: Cascade)
+  quote     Quote?   @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+
+  @@unique([urlId])
+  @@index([handle, status])
+  @@index([quoteId])
+  @@index([status])
+}
+
+/// ArchiveClip - Cohere multimodal CLIP vector for a library image,
+/// used to cluster a radio's multi-image posts. Separate from Image.embedding
+/// (those are caption text-embeds). One vector per URL.
+model ArchiveClip {
+  id         Int      @id @default(autoincrement())
+  urlId      Int      @unique
+  embedding  Float[]
+  /// Per-radio k-means index, e.g. { "followsophia": 4, "drstrangeloop": 12 }.
+  clusters   Json?
+  error      String?
+  /// True when the picture is a page scan, quote card, or other text screenshot.
+  textHeavy  Boolean  @default(false)
+  embeddedAt DateTime @default(now())
+  url        URL      @relation(fields: [urlId], references: [id], onDelete: Cascade)
+
+  @@index([embeddedAt])
+}
+
+/// QuoteLike - Appreciation signal on a quote.
+model QuoteLike {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  quoteId   Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quote     Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, quoteId])
+  @@index([quoteId])
+}
+
+/// WaitlistEntry - public interest form from the About overlay
+model WaitlistEntry {
+  id               Int      @id @default(autoincrement())
+  name             String   @default("")
+  email            String   @unique
+  xHandle          String?
+  website          String?
+  note             String?
+  responses        Json? // Custom form question/answer pairs
+  referredByUserId String?
+  status           String   @default("waiting") // "waiting" | "invited" | "joined"
+  createdAt        DateTime @default(now())
+
+  @@index([status])
+}
+
+/// ForumApplication - Public applications for Ænternet membership
+model ForumApplication {
+  id           Int       @id @default(autoincrement())
+  built        String
+  building     String
+  contact      String
+  status       String    @default("pending") // "pending" | "reviewed" | "accepted" | "rejected"
+  ipHash       String?
+  userAgent    String?
+  reviewedAt   DateTime?
+  reviewerNote String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([contact])
+}
+
+/// Approved emails / usernames that may enter Exploders Club with no magic link.
+model ForumAllowlistEntry {
+  id              Int      @id @default(autoincrement())
+  kind            String // "email" | "username"
+  value           String
+  createdAt       DateTime @default(now())
+  createdByUserId String?
+
+  @@unique([kind, value])
+  @@index([kind])
+}
+
+/// InterviewQuestion - Low-tech public magazine prompts.
+model InterviewQuestion {
+  id        Int               @id @default(autoincrement())
+  key       String            @unique
+  title     String
+  helpText  String?
+  sortOrder Int               @default(0)
+  active    Boolean           @default(true)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  answers   InterviewAnswer[]
+
+  @@index([active, sortOrder])
+}
+
+/// InterviewProfile - Numbered public interview pages for WVRLD.
+model InterviewProfile {
+  id                  Int                  @id @default(autoincrement())
+  publicNumber        Int                  @unique
+  makerNumber         Int?
+  makerHandle         String?
+  email               String
+  title               String?
+  copiedFromProfileId Int?
+  emailConfirmedAt    DateTime?
+  status              String               @default("published") // "published" | "paused" | "deleted"
+  flagCount           Int                  @default(0)
+  lastFlaggedAt       DateTime?
+  ipHash              String?
+  userAgent           String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  answers             InterviewAnswer[]
+  editTokens          InterviewEditToken[]
+  flags               InterviewFlag[]
+
+  @@index([status, publicNumber])
+  @@index([makerNumber, status])
+  @@index([makerHandle, status])
+  @@index([email])
+  @@index([copiedFromProfileId])
+  @@index([emailConfirmedAt])
+  @@index([flagCount])
+}
+
+/// InterviewAnswer - One submitted link answer.
+model InterviewAnswer {
+  id                Int               @id @default(autoincrement())
+  profileId         Int
+  questionKey       String
+  position          Int
+  rawUrl            String
+  normalizedUrl     String
+  displayUrl        String
+  title             String?
+  siteName          String?
+  faviconUrl        String?
+  metadataStatus    String            @default("PENDING") // "PENDING" | "SUCCESS" | "FAILED"
+  metadataFetchedAt DateTime?
+  clickCount        Int               @default(0)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  profile           InterviewProfile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  question          InterviewQuestion @relation(fields: [questionKey], references: [key], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([profileId, normalizedUrl])
+  @@unique([profileId, questionKey, position])
+  @@index([questionKey, position])
+  @@index([normalizedUrl])
+}
+
+/// InterviewEditToken - Email magic links for editing interview answers.
+model InterviewEditToken {
+  id        Int              @id @default(autoincrement())
+  profileId Int
+  tokenHash String           @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime         @default(now())
+  profile   InterviewProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, expiresAt])
+}
+
+/// InterviewFlag - Public low-friction moderation signal.
+model InterviewFlag {
+  id          Int               @id @default(autoincrement())
+  profileId   Int?
+  questionKey String?
+  ipHash      String?
+  userAgent   String?
+  createdAt   DateTime          @default(now())
+  profile     InterviewProfile? @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, createdAt])
+  @@index([questionKey, createdAt])
+  @@index([ipHash, createdAt])
+}
+
+/// Entity - AI-discovered classification entities (People, Ideas, Eras)
+/// Scoped per user. Self-referential for taxonomy hierarchy (Big > Medium > Atomic).
+model Entity {
+  id            Int         @id @default(autoincrement())
+  type          String // "person" | "idea" | "era"
+  label         String
+  slug          String
+  description   String?
+  tier          String? // People: "handle" | "creator" | "reference"; Ideas: "category" | "subcategory" | "term"
+  color         String?
+  sortOrder     Int         @default(0)
+  parentId      Int?
+  parent        Entity?     @relation("EntityTree", fields: [parentId], references: [id])
+  children      Entity[]    @relation("EntityTree")
+  userProfileId Int
+  userProfile   UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  urlEntities   URLEntity[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([userProfileId, type, slug])
+  @@index([userProfileId, type])
+  @@index([parentId])
+  @@index([slug])
+}
+
+/// URLEntity - Junction between URLs and classification entities
+model URLEntity {
+  id       Int    @id @default(autoincrement())
+  urlId    Int
+  entityId Int
+  url      URL    @relation(fields: [urlId], references: [id], onDelete: Cascade)
+  entity   Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@unique([urlId, entityId])
+  @@index([urlId])
+  @@index([entityId])
+}
+
+/// DomainIframePreference - Learned preferences for whether domains allow iframing
+model DomainIframePreference {
+  id             Int      @id @default(autoincrement())
+  domain         String   @unique
+  allowsIframe   Boolean  @default(true)
+  xFrameOptions  String?
+  cspFramePolicy String?
+  testedAt       DateTime @default(now())
+  testCount      Int      @default(1)
+  updatedAt      DateTime @updatedAt
+
+  @@index([domain])
+  @@index([allowsIframe])
+}
+
+/// TasteCard - One card in the Taste game: a context ("a funeral") or a
+/// choice ("a cigar"). The game presents a context × choice pair and asks
+/// for a 1-5 tastefulness judgment. Standalone from the rest of the app.
+model TasteCard {
+  id             Int         @id @default(autoincrement())
+  kind           String // "context" | "choice"
+  slug           String      @unique
+  label          String // display label, e.g. "A Cigar"
+  imagePrompt    String? // FAL prompt subject used to generate the pictogram
+  imageUrl       String? // e.g. "/taste-cards/cigar.png"
+  active         Boolean     @default(true)
+  sortOrder      Int         @default(0)
+  createdAt      DateTime    @default(now())
+  votesAsContext TasteVote[] @relation("TasteVoteContext")
+  votesAsChoice  TasteVote[] @relation("TasteVoteChoice")
+
+  @@index([kind, active])
+}
+
+/// TastePlayer - Anonymous player identity held in a cookie. No relation
+/// to User on purpose: profiles are unlisted-by-default via unguessable id.
+model TastePlayer {
+  id        String      @id @default(cuid())
+  handle    String? // optional self-chosen display name
+  createdAt DateTime    @default(now())
+  votes     TasteVote[]
+}
+
+/// TasteVote - One 1-5 tastefulness judgment of a choice in a context.
+model TasteVote {
+  id        Int         @id @default(autoincrement())
+  playerId  String
+  contextId Int
+  choiceId  Int
+  score     Int // 1 tasteless · 2 appropriate · 3 tasteful
+  createdAt DateTime    @default(now())
+  player    TastePlayer @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  context   TasteCard   @relation("TasteVoteContext", fields: [contextId], references: [id], onDelete: Cascade)
+  choice    TasteCard   @relation("TasteVoteChoice", fields: [choiceId], references: [id], onDelete: Cascade)
+
+  @@unique([playerId, contextId, choiceId])
+  @@index([contextId, choiceId])
+  @@index([playerId, createdAt])
+}
+
+/// CaptureSession - One run of the extension scraping images from a
+/// labeled source (a Twitter handle, a Tumblr URL, an arbitrary web
+/// page). Multiple sessions stack into a user's library.
+model CaptureSession {
+  id          Int       @id @default(autoincrement())
+  userId      String
+  sourceLabel String // e.g. "twitter:@handle", "https://example.com"
+  status      String    @default("running") // "running" | "done" | "failed"
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  images      Image[]
+
+  @@index([userId, startedAt])
+}
+
+/// Image - One scraped image. The library row. `embedding` is the
+/// Cohere multimodal CLIP vector (1024 floats); null until the embed
+/// worker fills it in. `bytesHash` is the SHA-256 of the image bytes,
+/// used to dedupe identical images across capture sessions and users.
+model Image {
+  id               Int            @id @default(autoincrement())
+  userId           String
+  sessionId        Int
+  sourceUrl        String // the page the image was scraped from
+  sourceText       String? // scraped title/caption/alt text used for semantic embedding
+  sourcePlatform   String? // normalized platform: tumblr, x, youtube, instagram, etc.
+  sourceHandle     String? // normalized source handle/channel/blog when parseable
+  sourceDisplay    String? // compact display label: @pieratt, gimmickbook, youtube
+  sourceHref       String? // canonical internal/external source landing page
+  sourcePath       String? // source-specific post/video path or id
+  caption          String? // vision caption used to create the semantic embedding
+  originalImageUrl String? // the source/CDN URL captured before permanent caching
+  imageUrl         String // renderable URL; starts as source URL, later Cloudinary URL
+  bytesHash        String // stable dedupe key; source URL hash before byte cache, byte hash after cache
+  contentHash      String? // sha256(bytes) once server cache has fetched the image
+  cacheStatus      String         @default("pending") // "pending" | "cached" | "failed"
+  cacheError       String?
+  cachedAt         DateTime?
+  width            Int?
+  height           Int?
+  embedding        Float[] // null when not yet embedded
+  embeddedAt       DateTime?
+  createdAt        DateTime       @default(now())
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session          CaptureSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bytesHash]) // per-user dedup
+  @@index([userId, createdAt])
+  @@index([userId, sourcePlatform, sourceHandle])
+  @@index([sourceHref])
+  @@index([sessionId])
+  @@index([embeddedAt])
+}
+
+/// EmbedJob - Tracks a server-side embedding worker chain for a user.
+/// One row per user (`@@unique([userId])`). Status transitions:
+///   start: 'idle' -> 'running' (via /api/embed/start)
+///   loop:  'running' (heartbeat ticks on each batch)
+///   done:  'running' -> 'done' (last loop link, queue drained)
+///   fail:  'running' -> 'failed' (unauthorized / fatal error)
+///
+/// `heartbeat` is bumped at every batch boundary. The Vercel cron
+/// sweep treats anything older than 90s as abandoned and resumes
+/// the chain. This is the "laptop sleep proof" property — even if
+/// the user closes the tab and never reopens it, the cron picks
+/// up where the chain stopped within a minute.
+model EmbedJob {
+  id            Int      @id @default(autoincrement())
+  userId        String   @unique
+  status        String   @default("idle") // 'idle' | 'running' | 'done' | 'failed'
+  startedAt     DateTime @default(now())
+  heartbeatAt   DateTime @default(now())
+  phase         String   @default("fresh") // 'fresh' | 'retry'
+  totalEmbedded Int      @default(0)
+  totalFailed   Int      @default(0)
+  lastError     String?
+
+  @@index([status, heartbeatAt])
+}
+
+/// UserCluster - One karpathy cluster of a user's images. Re-runnable:
+/// re-clustering drops top-level rows for the user and writes fresh ones.
+/// `centroid` is the mean of the member images' embeddings (kept for
+/// future MacroCluster joining, which is deferred — see plan).
+///
+/// `customLabel` is an owner-edited name that overrides the AI-generated
+/// `name` for display. Persists across re-cluster runs as long as the
+/// cluster id survives (re-clustering re-mints ids, so customLabel is
+/// effectively per-run for now; future work: stable cluster ids).
+///
+/// `reviewCategory` is the owner's manual fate for the cluster:
+/// "mind" | "art" | "body" | "soul" | "trash". Null means unreviewed.
+/// `reviewCategories` is the multi-select successor; `reviewCategory`
+/// is kept as a legacy single-choice bridge for older rows/code paths.
+///
+/// `parentClusterId` is set on fractal child clusters — created when the
+/// owner zooms into a single cluster and re-runs k-means on JUST those
+/// members. Children inherit the parent's `userId`. A child's parent
+/// remains in the DB so the user can collapse / re-expand the zoom.
+model UserCluster {
+  id               Int           @id @default(autoincrement())
+  userId           String
+  name             String // AI-generated label, e.g. "vibe festival"
+  customLabel      String? // Owner rename override
+  reviewCategory   String? // Owner fate: mind | art | body | soul | trash
+  reviewCategories String[]      @default([]) // Multi-select owner fates
+  parentClusterId  Int? // null for top-level; set for fractal children
+  centroid         Float[] // 1024 floats
+  memberImageIds   Int[] // ordered list of Image.id
+  size             Int           @default(0) // memberImageIds.length, denorm for sort
+  generatedAt      DateTime      @default(now())
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent           UserCluster?  @relation("ClusterFractal", fields: [parentClusterId], references: [id], onDelete: Cascade)
+  children         UserCluster[] @relation("ClusterFractal")
+
+  @@index([userId, size])
+  @@index([userId, generatedAt])
+  @@index([userId, reviewCategory])
+  @@index([parentClusterId])
+}
+
+/// UserClusterGroup - Editorial headings over the math-generated
+/// UserCluster rows. The groups are re-derivable from centroids, but the
+/// label is an editorial object and should persist across deploys.
+model UserClusterGroup {
+  id          Int      @id @default(autoincrement())
+  userId      String
+  groupKey    String
+  label       String
+  clusterIds  Int[]
+  size        Int      @default(0)
+  generatedAt DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupKey])
+  @@index([userId, generatedAt])
+}
+
+/// ClusterSnapshot - Frozen named copy of a user's cluster collection
+/// at a moment in time. Lets the owner save a clustering they like
+/// (e.g. "broad-clean-25", "exacting-150"), keep iterating with new
+/// re-cluster runs, then roll back to any saved snapshot. The whole
+/// cluster array is JSON-blobbed so we don't need a snapshot↔cluster
+/// junction table; restore is destructive (replaces current clusters
+/// with the snapshot's frozen ones).
+///
+/// Snapshots only freeze top-level clusters. Fractal children are
+/// re-derivable so we don't bloat the blob with them.
+model ClusterSnapshot {
+  id         Int      @id @default(autoincrement())
+  userId     String
+  name       String // user-chosen label
+  clusters   Json // [{ name, customLabel?, reviewCategory?, centroid, memberImageIds, size }]
+  k          Int // number of clusters at snapshot time
+  imageCount Int // sum of sizes
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+/// A Potluck: a page that gathers the replies to one post on X into a
+/// list. The maker copies the potluck's address into a post; the page
+/// finds that post by the address and reads what people bring.
+model Potluck {
+  id           String        @id @default(cuid())
+  /// The short name in the address: wvrld.com/potluck/{slug}.
+  slug         String        @unique
+  /// What the answers are read for: `books` or `oatmeal`.
+  kind         String        @default("books")
+  /// The member who started it (User.id). Kept loose: no relation.
+  userId       String?
+  /// The post on X that carries the address, once it is found.
+  rootPostId   String?
+  rootHandle   String?
+  rootName     String?
+  rootAvatar   String?
+  rootText     String?
+  rootPostedAt DateTime?
+  /// The newest reply already fetched, so the next look asks only for later ones.
+  newestPostId String?
+  /// When X was last asked. Also the claim that keeps two looks from running at once.
+  syncedAt     DateTime?
+  /// How the last look went: `ok`, `credits` (X account has none), `error`.
+  syncState    String?
+  /// Keys of the things the maker has marked as done (read, made).
+  readKeys     Json?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  posts        PotluckPost[]
+
+  @@index([userId])
+}
+
+/// One post in a Potluck's thread: the first post or an answer to it.
+model PotluckPost {
+  id        String    @id @default(cuid())
+  potluckId String
+  potluck   Potluck   @relation(fields: [potluckId], references: [id], onDelete: Cascade)
+  /// The post's id on X.
+  postId    String
+  authorId  String?
+  handle    String
+  name      String
+  avatar    String?
+  text      String
+  /// Pictures on the post: [{ url, alt }].
+  media     Json?
+  /// The post this one answers.
+  replyToId String?
+  postedAt  DateTime
+  /// What was found in it: [{ key, title, creator, cover, link, quote }]. Null until it is read.
+  items     Json?
+  /// When it was read for items.
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([potluckId, postId])
+  @@index([potluckId, postedAt])
+}

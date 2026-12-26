@@ -1,0 +1,896 @@
+/*
+ * Exploders Club on a phone. Everything here sits under one breakpoint and
+ * only rearranges what forum.css already draws: the name centred at the top,
+ * topics in a row beneath it, the account links on a bar along the bottom,
+ * and every page set in a single column at a size made for reading in the hand.
+ */
+
+/* A row of dashes typed as a divider is cut to the column instead of wrapping or pushing it wider. */
+.forum-md-rule {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+  color: var(--fff-faint);
+}
+
+/* Only phones show these; the desk has the side columns and the rail. */
+.forum-discussion-when,
+.forum-foot {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .forum-board {
+    --fff-col: calc(100% - 40px);
+    --fff-bar: 54px;
+    font-size: 15px;
+    line-height: 1.5;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* One column: masthead, page, way out. The bar floats over the bottom. */
+  .forum-board-main {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0 0 calc(var(--fff-bar) + env(safe-area-inset-bottom) + 28px);
+  }
+
+  .forum-stage {
+    min-width: 0;
+    flex: 1;
+  }
+
+  /* Masthead: the lockup centred at the very top, topics splayed under it. */
+  .forum-rail {
+    position: static;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: max(14px, env(safe-area-inset-top)) 0 18px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--fff-line);
+  }
+
+  .forum-lockup {
+    width: 148px;
+  }
+
+  /* The bomb is placed by hand inside the 168px lockup; keep it over the same spot at 148. */
+  .forum-lockup-bomb {
+    top: 39px;
+    left: 54px;
+  }
+
+  .forum-rail-nav {
+    align-items: center;
+    width: 100%;
+    gap: 0;
+  }
+
+  .forum-rail-rule {
+    display: none;
+  }
+
+  /* One row, centred while it fits; if it ever outgrows the screen it slides sideways
+     instead of dropping a lone topic onto a second line. */
+  .forum-topics {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 6px;
+    width: 100%;
+    padding: 0 12px;
+    box-sizing: border-box;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .forum-topics::-webkit-scrollbar {
+    display: none;
+  }
+
+  .forum-topics > a {
+    flex: none;
+  }
+
+  .forum-topics > a:first-child {
+    margin-left: auto;
+  }
+
+  .forum-topics > a:last-child {
+    margin-right: auto;
+  }
+
+  /* No hover on glass: the resting state has to be readable by itself. */
+  .forum-board .forum-topics a {
+    min-height: 40px;
+    padding: 0 9px;
+    gap: 7px;
+    opacity: 0.6;
+  }
+
+  .forum-topics:hover > a,
+  .forum-topics:focus-within > a {
+    opacity: 0.6;
+  }
+
+  .forum-board .forum-topics a.is-current,
+  .forum-board .forum-topics a:active {
+    opacity: 1;
+  }
+
+  /* The account links: a bar pinned to the bottom, under the thumb. */
+  .forum-rail-account {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: space-around;
+    gap: 0;
+    height: calc(var(--fff-bar) + env(safe-area-inset-bottom));
+    padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left));
+    border-top: 1px solid var(--fff-line);
+    background: #0a0a0a;
+    line-height: 1;
+  }
+
+  .forum-rail-account > *,
+  .forum-rail-account:hover > *,
+  .forum-rail-account:focus-within > * {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    opacity: 0.6;
+  }
+
+  .forum-rail-account > .is-current,
+  .forum-rail-account > *:active,
+  .forum-rail-account > *:has([aria-expanded='true']) {
+    opacity: 1;
+  }
+
+  .forum-board .forum-rail-account .forum-rail-item,
+  .forum-rail-account .forum-rail-settings-wrap > *,
+  .forum-rail .forum-rail-account .olde-west-link.olde-west-settings {
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The roll on a phone: who and whether they are around, with the line about them underneath. */
+  .forum-members-labels,
+  .forum-member {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .forum-member-joined,
+  .forum-members-labels .forum-member-about,
+  .forum-member-about:empty {
+    display: none;
+  }
+
+  .forum-member {
+    row-gap: 0;
+    padding: 4px 0;
+    font-size: 15px;
+  }
+
+  .forum-board a.forum-member-who {
+    min-height: 40px;
+  }
+
+  .forum-member-about {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 0 0 8px 30px;
+    font-size: 13px;
+  }
+
+  /* Leaving is not a thumb-bar action. It waits at the foot of the page. */
+  .forum-rail-account > .forum-rail-signout,
+  .forum-rail-account:hover > .forum-rail-signout,
+  .forum-rail-account > .forum-rail-changes,
+  .forum-rail-account:hover > .forum-rail-changes {
+    display: none;
+  }
+
+  /* The bottom bar is full: the changelog waits down here, by the way out. */
+  .forum-board a.forum-foot-changes {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    color: var(--fff-faint);
+    font-size: 13px;
+  }
+
+  .forum-foot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-top: 56px;
+  }
+
+  /* Who was last around: one centred line above the way out. */
+  .forum-rail-active {
+    display: none;
+  }
+
+  .forum-foot-active {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 4px 14px;
+    width: var(--fff-col);
+    font-size: 13px;
+  }
+
+  .forum-foot-active .forum-active-label {
+    flex: 1 0 100%;
+    margin-bottom: 0;
+    text-align: center;
+    font-size: 12px;
+  }
+
+  .forum-board .forum-foot-active a.forum-active-row {
+    min-height: 32px;
+    align-items: center;
+  }
+
+  .forum-foot-signout {
+    min-height: 44px;
+    padding: 0 16px;
+    border: none;
+    background: none;
+    color: var(--fff-faint);
+    font: inherit;
+    font-size: 13px;
+    opacity: 0.7;
+    cursor: pointer;
+  }
+
+  .forum-foot-signout:active {
+    color: var(--fff-ink);
+    opacity: 1;
+  }
+
+  /* Page heads */
+  .forum-page-head {
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+
+  .forum-page-head h1 {
+    font-size: 15px;
+  }
+
+  .forum-board .forum-page-head a.forum-page-new {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    color: var(--fff-dim);
+  }
+
+  /* The board: each thread is a block. Title up to two lines, then who and when. */
+  .forum-table,
+  .forum-table tbody,
+  .forum-table tr,
+  .forum-table td {
+    display: block;
+  }
+
+  .forum-table td {
+    padding: 0;
+  }
+
+  .forum-table tr {
+    position: relative;
+    padding: 15px 0 14px;
+  }
+
+  /* A thumb aims at the row, not the words: the title's link covers the whole block,
+     and the faces and topic inside it stay their own links on top. */
+  .forum-table .forum-discussion-title::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .forum-table .forum-face,
+  .forum-table .forum-discussion-meta a,
+  .forum-table .forum-row-crumb a,
+  .forum-table a.forum-row-crumb {
+    position: relative;
+    z-index: 1;
+  }
+
+  .forum-table thead,
+  .forum-table .forum-col-replies,
+  .forum-table .forum-col-views,
+  .forum-table .forum-col-last {
+    display: none;
+  }
+
+  /* The row, not the title block, is what a thumb presses and what the dot hangs off. */
+  .forum-table .forum-discussion {
+    position: static;
+  }
+
+  .forum-unread {
+    left: -13px;
+    top: calc(15px + 0.68em);
+  }
+
+  .forum-discussion {
+    --forum-owner-face: 22px;
+    --forum-owner-gap: 11px;
+  }
+
+  .forum-discussion-copy {
+    overflow: visible;
+  }
+
+  .forum-discussion-line {
+    align-items: flex-start;
+  }
+
+  .forum-discussion-line .forum-discussion-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 16px;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Who, where, how many, when. It may run to a second line, and a line never opens
+     with a separator: each one sits in a gutter to the left of its word, and the
+     gutter at the start of a line is clipped away. */
+  .forum-discussion-meta {
+    --sep: 16px;
+    flex-wrap: wrap;
+    gap: 3px 0;
+    margin-top: 5px;
+    margin-left: calc(var(--forum-owner-face) + var(--forum-owner-gap) - var(--sep));
+    clip-path: inset(0 0 0 var(--sep));
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: normal;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .forum-discussion-meta a {
+    pointer-events: auto;
+  }
+
+  .forum-discussion-meta > * {
+    margin-left: 7px;
+  }
+
+  .forum-discussion-meta > :first-child {
+    margin-left: var(--sep);
+  }
+
+  .forum-discussion-meta .forum-mark {
+    font-size: 13px;
+  }
+
+  .forum-discussion-when {
+    display: contents;
+  }
+
+  .forum-discussion-when > span {
+    white-space: nowrap;
+  }
+
+  .forum-discussion-when > span::before {
+    content: '·';
+    display: inline-block;
+    width: var(--sep);
+    text-align: center;
+  }
+
+  .forum-row-crumb,
+  .forum-post-crumb {
+    margin-left: calc(var(--forum-owner-face) + var(--forum-owner-gap));
+    font-size: 13px;
+  }
+
+  /* A thread: the title wraps and is balanced, never cut off. */
+  .forum-page-head h1.forum-thread-title {
+    overflow: visible;
+    font-size: 27px;
+    line-height: 1.14;
+    letter-spacing: -0.01em;
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+
+  .forum-page-head .forum-thread-byline {
+    gap: 7px;
+    margin-top: 14px;
+    font-size: 13px;
+  }
+
+  .forum-thread-head .forum-post-actions {
+    margin-top: 6px;
+  }
+
+  .forum-comment {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 22px 0 14px;
+  }
+
+  .forum-comment-author {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .forum-board .forum-comment-name {
+    color: var(--fff-ink);
+  }
+
+  /* Post bodies are the thing people came to read: a step up, with room between lines. */
+  .forum-board .forum-comment .forum-comment-text {
+    font-size: 16px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  .forum-md {
+    gap: 14px;
+  }
+
+  .forum-md-image,
+  .forum-md-image.is-inline {
+    max-width: 100%;
+  }
+
+  /* A little shorter on a phone, so two tall ones still sit side by side. Still never cut. */
+  .forum-md-gallery {
+    max-width: 100%;
+  }
+
+  .forum-md-gallery .forum-md-image {
+    max-height: 200px;
+  }
+
+  .forum-spoiler.is-image {
+    max-width: 100%;
+  }
+
+  .forum-embed-image img {
+    max-height: 70vh;
+  }
+
+  .forum-quote {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+
+  .forum-post-actions {
+    align-items: center;
+    gap: 22px;
+    margin-top: 8px;
+    font-size: 13px;
+  }
+
+  .forum-post-actions > * {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .forum-post-actions .forum-like {
+    min-width: 32px;
+    gap: 6px;
+  }
+
+  .forum-post-actions .forum-like svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .forum-post-actions .forum-reply-button {
+    gap: 5px;
+  }
+
+  .forum-quote-drop {
+    width: 40px;
+    height: 36px;
+  }
+
+  .forum-quote.is-draft {
+    padding-right: 40px;
+  }
+
+  /* Writing: a full-width field at 16px, so the phone does not zoom in on focus. */
+  .forum-thread + .forum-compose,
+  .forum-thread + .forum-signin-note {
+    margin-top: 32px;
+  }
+
+  .forum-compose-entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .forum-compose-avatar {
+    display: none;
+  }
+
+  .forum-compose textarea,
+  .forum-compose.is-page textarea,
+  .forum-compose.is-reply textarea {
+    padding: 13px 14px;
+    font-size: 16px;
+    line-height: 1.5;
+    border-radius: 4px;
+  }
+
+  /* 16px, like the post under it, so a phone does not zoom in when the field is pressed. */
+  .forum-compose-title {
+    padding: 12px 14px;
+    font-size: 16px;
+    border-radius: 4px;
+  }
+
+  .forum-compose.is-reply textarea {
+    min-height: 132px;
+  }
+
+  .forum-compose.is-page textarea {
+    min-height: 36vh;
+  }
+
+  /* The page already says New Post; the field's own label would only repeat it. */
+  .forum-compose.is-page > label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .forum-compose > label {
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+
+  .forum-compose-row {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .forum-compose-meta:empty {
+    display: none;
+  }
+
+  .forum-compose-meta {
+    flex: 1 0 100%;
+    color: var(--fff-dim);
+    font-size: 13px;
+  }
+
+  .forum-compose-tools {
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .forum-md-tools {
+    gap: 8px;
+  }
+
+  .forum-md-btn {
+    width: 40px;
+    height: 40px;
+    font-size: 15px;
+  }
+
+  .forum-compose-image {
+    width: auto;
+    height: 40px;
+    padding: 0 14px;
+  }
+
+  /* The topic gets a line to itself above the buttons. */
+  .forum-compose-tools .forum-topic-pick {
+    order: -1;
+    flex: 1 0 100%;
+    gap: 8px;
+    margin: 0 0 4px;
+  }
+
+  /* No hover to reveal a topic's name, so each choice wears it. */
+  .forum-topic-choose {
+    display: none;
+  }
+
+  .forum-topic-pick button {
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 13px;
+    border: 1px solid var(--fff-line);
+    border-radius: 999px;
+    color: var(--fff-ink);
+    font-size: 14px;
+    opacity: 0.6;
+  }
+
+  .forum-topic-pick button::after {
+    content: attr(aria-label);
+  }
+
+  .forum-topic-pick button.is-on {
+    border-color: rgba(237, 237, 237, 0.55);
+    opacity: 1;
+  }
+
+  .forum-compose-post {
+    height: 42px;
+    margin-left: auto;
+    padding: 0 24px;
+    font-size: 15px;
+  }
+
+  .forum-compose-tools .forum-text-button {
+    min-height: 42px;
+    margin: 0 4px 0 auto;
+  }
+
+  .forum-compose-tools .forum-text-button + .forum-compose-post {
+    margin-left: 4px;
+  }
+
+  /* Editing has Cancel as well as Save: the formatting buttons take a line, the two answers the next. */
+  .forum-edit .forum-md-tools {
+    flex: 1 0 100%;
+  }
+
+  .forum-compose-preview img {
+    width: 104px;
+    height: 78px;
+  }
+
+  .forum-compose-preview button {
+    width: 26px;
+    height: 26px;
+  }
+
+  .forum-compose-preview .forum-compose-spoil {
+    height: 26px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+
+  .forum-edit-top {
+    align-items: center;
+  }
+
+  .forum-edit-delete {
+    min-height: 36px;
+    font-size: 12px;
+    opacity: 0.8;
+  }
+
+  /* Profile */
+  .forum-banner {
+    margin-bottom: 20px;
+  }
+
+  .forum-bio {
+    gap: 14px;
+    margin-top: 0;
+    margin-bottom: 26px;
+  }
+
+  .forum-bio h1 {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .forum-bio-copy {
+    gap: 5px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Invites: each link is a block. Link and copy on one line, who took it and Anon on the next. */
+  .forum-invites,
+  .forum-invites tbody {
+    display: block;
+    max-width: none;
+  }
+
+  .forum-invites thead {
+    display: none;
+  }
+
+  .forum-invites tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--fff-line);
+  }
+
+  .forum-invites tbody tr:first-child {
+    border-top: 1px solid var(--fff-line);
+  }
+
+  .forum-invites td,
+  .forum-invites td.forum-invites-copy,
+  .forum-invites td.forum-invites-who,
+  .forum-invites td.forum-invites-anon {
+    display: flex;
+    align-items: center;
+    width: auto;
+    min-height: 36px;
+    padding: 0 !important;
+    border: none;
+  }
+
+  .forum-invites-link {
+    overflow-wrap: anywhere;
+  }
+
+  .forum-invites-copy {
+    justify-content: flex-end;
+  }
+
+  .forum-invites-copy button {
+    justify-content: flex-end;
+    min-width: 44px;
+    min-height: 36px;
+    font-size: 13px;
+  }
+
+  .forum-invites-who {
+    font-size: 13px;
+  }
+
+  .forum-invites td.forum-invites-anon {
+    justify-content: flex-end;
+    gap: 8px;
+    color: var(--fff-dim);
+    font-size: 13px;
+  }
+
+  .forum-invites td.forum-invites-anon::before {
+    content: 'Anon';
+  }
+
+  .forum-invites-anon input {
+    width: 20px;
+    height: 20px;
+  }
+
+  .forum-invites-note {
+    margin: -4px 0 22px;
+  }
+
+  /* The door */
+  .forum-gate {
+    padding: 20px;
+  }
+
+  .forum-gate-veil {
+    padding: 20px;
+  }
+
+  .forum-gate .forum-login input,
+  .forum-gate-label input,
+  .forum-login input {
+    height: 48px;
+    font-size: 16px;
+  }
+
+  /* One answer per screen, the full width of the card. */
+  .forum-gate-button {
+    width: 100%;
+    height: 48px;
+    padding: 0 22px;
+    font-size: 16px;
+  }
+
+  .forum-gate-card {
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+  }
+
+  .forum-login .forum-text-button {
+    min-height: 40px;
+  }
+
+  /* A picture opened to full size keeps a thin margin. */
+  .forum-zoom {
+    padding: 10px;
+  }
+
+  /* Settings on a phone: 16px fields so the screen does not zoom, and buttons a thumb can find. */
+  .forum-settings-page {
+    max-width: none;
+  }
+
+  .forum-settings-page .sand-modal-input,
+  .forum-settings-page input,
+  .forum-settings-page textarea,
+  .forum-settings-page select {
+    font-size: 16px !important;
+  }
+
+  .forum-settings-page .olde-settings-add {
+    min-height: 44px;
+  }
+
+  .forum-settings-page .olde-settings-foot .sand-modal-btn {
+    min-height: 44px;
+    padding-left: 24px;
+    padding-right: 24px;
+    font-size: 15px;
+  }
+}
+
+/* The narrowest phones: a little less air, so the topics still share one row. */
+@media (max-width: 350px) {
+  .forum-board {
+    --fff-col: calc(100% - 32px);
+  }
+
+  .forum-topics {
+    gap: 2px;
+    padding: 0 8px;
+  }
+
+  .forum-board .forum-topics a {
+    padding: 0 6px;
+    gap: 5px;
+  }
+
+  /* Five words across a small phone: a size down, and the bar's own margins given to them. */
+  .forum-rail-account {
+    padding-left: max(4px, env(safe-area-inset-left));
+    padding-right: max(4px, env(safe-area-inset-right));
+    font-size: 13px;
+  }
+}
+
+/* Touch has no hover, so anything that only appeared under a cursor stays in view. */
+@media (hover: none) {
+  .forum-banner-dots {
+    opacity: 1;
+  }
+}
+
+/* The shared settings button hides its word on narrow screens. Here the word is the button. */
+.forum-rail .olde-west-link.olde-west-settings .olde-west-label {
+  display: inline !important;
+}

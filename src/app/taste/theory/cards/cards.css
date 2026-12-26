@@ -1,0 +1,275 @@
+/*
+ * The images for posting p(taste). Each card is 1600 by 900 (the link picture
+ * 1200 by 630), white, drawn from the same numbers as the page. In the list
+ * they are shown small; alone (?only=duck) a card sits at the top left of the
+ * window at full size, to be photographed.
+ */
+.tc-page {
+  --tt-sans: var(--tt-face-sans, 'Helvetica Neue'), 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --tt-mono: var(--tt-face-mono, ui-monospace), ui-monospace, 'SF Mono', Menlo, monospace;
+}
+.tc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 12px 0 80px;
+}
+.tc-list .tc {
+  zoom: 0.35;
+}
+.tc {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 1600px;
+  height: 900px;
+  padding: 60px 80px 56px;
+  overflow: hidden;
+  background: #fff;
+  font-family: var(--tt-sans);
+  font-variant-numeric: lining-nums;
+  color: #111;
+  -webkit-font-smoothing: antialiased;
+}
+.tc.only {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2147483647;
+}
+.tc header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--tt-mono);
+  font-size: 24px;
+  line-height: 1.2;
+}
+.tc-mark {
+  font-weight: 600;
+}
+.tc-url {
+  color: #777;
+}
+.tc h2 {
+  margin: 30px 0 0;
+  font-family: var(--tt-sans);
+  font-size: 68px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  color: #111;
+}
+.tc-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: 0;
+}
+.tc footer {
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+/* The boxes, at the size they are given */
+.tc .tt-box {
+  display: block;
+  flex: none;
+  width: auto;
+  height: auto;
+}
+.tc .tt-box .box {
+  stroke-width: 3;
+}
+.tc .tt-box .name {
+  font-size: 18px;
+  fill: #333;
+}
+.tc .tt-box .num {
+  font-size: 20px;
+}
+.tc-p {
+  font-family: var(--tt-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+/* One duck, four times */
+.tc-three {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+.tc-three .tc-p {
+  margin-top: 22px;
+  font-size: 92px;
+}
+.tc-at {
+  margin-top: 10px;
+  font-size: 30px;
+  line-height: 1.2;
+  color: #555;
+}
+.tc-at b {
+  font-weight: 500;
+  color: #111;
+}
+
+/* The sum, beside its box */
+.tc-how {
+  display: flex;
+  gap: 80px;
+  align-items: center;
+  width: 100%;
+}
+.tc-sum {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr repeat(5, auto);
+  align-items: baseline;
+  font-family: var(--tt-mono);
+  font-size: 30px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.tc-sum > span {
+  padding-left: 20px;
+  text-align: right;
+}
+.tc-sum > .name {
+  padding-left: 0;
+  font-family: var(--tt-sans);
+  letter-spacing: -0.02em;
+  text-align: left;
+}
+.tc-sum > .head {
+  padding-bottom: 10px;
+  font-family: var(--tt-mono);
+  font-size: 18px;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #777;
+}
+.tc-sum > .op {
+  color: #999;
+}
+.tc-sum > .total {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 3px solid #111;
+  font-weight: 600;
+}
+.tc-sum > .label {
+  grid-column: 1 / 6;
+  padding-left: 0;
+  text-align: left;
+}
+
+/* Nine tries */
+.tc-nine {
+  display: grid;
+  grid-template-columns: 300px repeat(3, 1fr);
+  gap: 26px 0;
+  align-items: center;
+  width: 100%;
+}
+.tc-nine .head {
+  font-size: 28px;
+  line-height: 1.2;
+  color: #555;
+}
+.tc-nine .thing {
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.tc-nine .cell {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+}
+.tc-nine .tc-p {
+  font-size: 54px;
+}
+
+/* The same duck in the same situation, twice */
+.tc-two {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+.tc-cap {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 18px;
+  font-size: 30px;
+  line-height: 1.2;
+  color: #555;
+}
+.tc-cap .tc-p {
+  font-size: 72px;
+  color: #111;
+}
+
+/* The link picture */
+.tc.og {
+  width: 1200px;
+  height: 630px;
+  padding: 50px 64px 46px;
+}
+.tc-og-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.tc.og h2 {
+  margin: 0;
+  font-size: 100px;
+}
+.tc.og h2 span {
+  margin-left: 10px;
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: #777;
+}
+.tc-og-by {
+  padding-top: 14px;
+  font-family: var(--tt-mono);
+  font-size: 19px;
+  line-height: 1.5;
+  text-align: right;
+  color: #777;
+}
+.tc.og .tc-three .tc-p {
+  margin-top: 16px;
+  font-size: 68px;
+}
+.tc.og .tc-at {
+  margin-top: 6px;
+  font-size: 25px;
+}
+
+/* Both places, three ways each */
+.tc-six {
+  grid-template-columns: 240px repeat(3, 1fr);
+  gap: 30px 0;
+}
+.tc-six .head {
+  font-size: 26px;
+}
+.tc-six .tc-p {
+  font-size: 60px;
+}
+/* One situation, three ways */
+.tc-trio .tc-cap {
+  font-size: 24px;
+}
+.tc-trio .tc-cap .tc-p {
+  font-size: 60px;
+}

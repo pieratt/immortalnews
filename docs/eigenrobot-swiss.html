@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- This page renders inside a sandboxed iframe. X/Twitter (and many
+       other hosts) will not load in-frame — every outbound link MUST open
+       in a new window. Keep <base target="_blank"> and put
+       target="_blank" rel="noopener" on every <a>. -->
+  <base target="_blank" />
+  <title>Wvrld Headline</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --ink: #f0f0f0;
+      --ink-soft: rgba(240, 240, 240, 0.72);
+      --ink-mute: rgba(240, 240, 240, 0.5);
+      --ink-faint: rgba(240, 240, 240, 0.4);
+      --rule: rgba(240, 240, 240, 0.14);
+      --rule-strong: rgba(240, 240, 240, 0.3);
+      --measure: 58ch;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'PP Neue Montreal', system-ui, sans-serif;
+      font-size: 17px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .page {
+      width: min(960px, 100% - 48px);
+      margin-inline: auto;
+      padding: 96px 0 120px;
+    }
+
+    /* ---------- Header lockup (shared Wvrld opening) ---------- */
+    header { margin-bottom: 72px; }
+    .eyebrow {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: clamp(34px, 6vw, 64px);
+      font-weight: 650;
+      letter-spacing: -0.04em;
+      line-height: 1.02;
+      max-width: 18ch;
+      margin-bottom: 24px;
+      text-wrap: balance;
+    }
+    .deck {
+      font-size: 21px;
+      line-height: 1.4;
+      color: var(--ink-soft);
+      max-width: 36ch;
+      letter-spacing: -0.01em;
+    }
+
+    /* ---------- Section scaffold: label rail + content ---------- */
+    section {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr);
+      gap: 32px 48px;
+      padding: 40px 0 56px;
+      border-top: 1px solid var(--rule-strong);
+    }
+    .rail {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      line-height: 1.5;
+      padding-top: 4px;
+    }
+    .rail .no {
+      display: block;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-faint);
+      margin-bottom: 2px;
+    }
+
+    /* ---------- Prose (synthesis) ---------- */
+    .prose p {
+      max-width: var(--measure);
+      color: var(--ink-soft);
+    }
+    .prose p + p { margin-top: 1.3em; }
+    .lede {
+      font-size: 19px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    /* ---------- Top Five insights: countdown ledger ----------
+       .no holds ONLY the numeral (1–5). Title → .kicker. Feature text →
+       .body. REQUIRED: each item ends with a .proof blockquote — the
+       supporting quote for that point, with a linked source in its cite. */
+    .ledger { list-style: none; padding: 0; }
+    .ledger li {
+      display: grid;
+      grid-template-columns: minmax(64px, auto) minmax(0, 1fr);
+      gap: 24px;
+      padding: 22px 0;
+      border-top: 1px solid var(--rule);
+      align-items: start;
+    }
+    .ledger li:first-child { border-top: 0; padding-top: 0; }
+    .ledger .no {
+      font-size: 34px;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .ledger .kicker {
+      display: block;
+      font-weight: 600;
+      font-size: 17px;
+      color: var(--ink);
+      margin: 4px 0 2px;
+    }
+    .ledger .body {
+      display: block;
+      font-size: 16px;
+      color: var(--ink-soft);
+      max-width: var(--measure);
+    }
+    /* Supporting quote for each insight: quiet, hung off a hairline. */
+    .ledger .proof {
+      margin-top: 12px;
+      padding-left: 16px;
+      border-left: 2px solid var(--rule);
+      max-width: var(--measure);
+    }
+    .ledger .proof p {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink-soft);
+      text-indent: -0.45em;
+    }
+    .ledger .proof cite {
+      display: block;
+      margin-top: 6px;
+      font-style: normal;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+    }
+    .ledger .proof cite a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .ledger .proof cite a:hover { color: var(--ink); }
+
+    /* ---------- Top Five Works: inventory rows ---------- */
+    .works { list-style: none; padding: 0; }
+    .works li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 32px;
+      padding: 18px 0;
+      border-top: 1px solid var(--rule);
+      align-items: baseline;
+    }
+    .works li:first-child { border-top: 0; padding-top: 0; }
+    .works .title {
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .works .title a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .works .title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .works .date {
+      grid-column: 2;
+      grid-row: 1;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--ink-mute);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .works .desc {
+      grid-column: 1 / -1;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink-soft);
+      max-width: var(--measure);
+    }
+    .works .open {
+      font-size: 13px;
+      color: var(--ink-mute);
+      text-decoration: none;
+      margin-left: 10px;
+    }
+    .works .open:hover { color: var(--ink); }
+
+    /* ---------- Quotes: grid of 6–9 ---------- */
+    .quotes {
+      list-style: none;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 0 48px;
+    }
+    .quotes li {
+      padding: 24px 0;
+      border-top: 1px solid var(--rule);
+    }
+    .quotes blockquote p {
+      font-size: 17px;
+      line-height: 1.5;
+      font-weight: 500;
+      color: var(--ink);
+      text-indent: -0.45em;
+    }
+    /* REQUIRED: every cite carries a linked source — name links to the
+       page the quote was found on. No unlinked attributions. */
+    .quotes blockquote cite {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-style: normal;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+    }
+    .quotes blockquote cite a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .quotes blockquote cite a:hover { color: var(--ink); }
+    .quotes .avatar {
+      flex: 0 0 auto;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #2a2a2a;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: 0;
+      color: rgba(240, 240, 240, 0.65);
+      text-transform: none;
+    }
+    .quotes img.avatar { display: block; }
+
+    /* ---------- Sources & Notes: mini small-text table ---------- */
+    .sources table {
+      width: 100%;
+      max-width: var(--measure);
+      border-collapse: collapse;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-mute);
+    }
+    .sources th {
+      text-align: left;
+      vertical-align: top;
+      white-space: nowrap;
+      padding: 7px 20px 7px 0;
+      border-top: 1px solid var(--rule);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+    }
+    .sources td {
+      vertical-align: top;
+      padding: 7px 0;
+      border-top: 1px solid var(--rule);
+    }
+    .sources tr:first-child th,
+    .sources tr:first-child td { border-top: 0; padding-top: 0; }
+    .sources a { color: inherit; }
+
+    @media (max-width: 720px) {
+      .page { padding-top: 64px; }
+      section {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        padding: 32px 0 44px;
+      }
+      .rail .no { display: inline; margin-right: 8px; }
+      .quotes { grid-template-columns: 1fr; }
+      .ledger li { grid-template-columns: minmax(44px, auto) minmax(0, 1fr); gap: 16px; }
+      .ledger .no { font-size: 28px; }
+      .works li { grid-template-columns: 1fr; }
+      .works .date { grid-column: 1; grid-row: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <header>
+      <p class="eyebrow">Top Five · Standing by</p>
+      <h1>Wvrld Headline</h1>
+      <p class="deck">This is a short description that goes on for a few sentences because the real subject has not arrived yet, and the page is waiting with its structure intact.</p>
+    </header>
+
+    <section>
+      <div class="rail"><span class="no">01</span>Synthesis</div>
+      <div class="prose">
+        <p class="lede">This is temporary copy. It holds the shape of an article while the prompt is still thinking — a calm stand-in so no prior subject bleeds through. You are looking at scaffolding, not a finished portrait.</p>
+        <p>When generation finishes, this synthesis will be replaced with two paragraphs that answer why anyone should care: the particular life, and the larger pattern it belongs to. Until then, treat every line below as rehearsal.</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="rail"><span class="no">02</span>Top Five Insights</div>
+      <!-- Each item: numeral (.no, digit ONLY), title (.kicker), feature
+           text (.body), and a REQUIRED supporting quote (.proof) whose
+           cite links to the quote's source. -->
+      <ol class="ledger">
+        <li>
+          <span class="no">1</span>
+          <div>
+            <span class="kicker">A First Pattern</span>
+            <span class="body">This is a short description that goes on for a few sentences because the page needs weight while it waits for real insight. Each finished insight arrives with its own evidence, quoted and linked below.</span>
+            <blockquote class="proof">
+              <p>&ldquo;I have noticed several times that it is to beginners that strange things happen, and often, I think, to beginners only.&rdquo;</p>
+              <cite><a href="https://clippings.cargo.site/" target="_blank" rel="noopener">Robert Aickman · Cold Hand in Mine · via Clippings ↗</a></cite>
+            </blockquote>
+          </div>
+        </li>
+        <li>
+          <span class="no">2</span>
+          <div>
+            <span class="kicker">A Second Pattern</span>
+            <span class="body">Placeholder facts sit here so the ledger keeps its rhythm — big number, clear title, one plain sentence, one sourced quote.</span>
+            <blockquote class="proof">
+              <p>&ldquo;As a man's real power grows and his knowledge widens, ever the way he can follow grows narrower: until at last he chooses nothing, but does only and wholly what he must do.&rdquo;</p>
+              <cite><a href="https://clippings.cargo.site/" target="_blank" rel="noopener">Ursula K. Le Guin · A Wizard of Earthsea · via Clippings ↗</a></cite>
+            </blockquote>
+          </div>
+        </li>
+        <li>
+          <span class="no">3</span>
+          <div>
+            <span class="kicker">A Third Pattern</span>
+            <span class="body">Nothing on this list is about a real person yet; it is only proving that the countdown can be scanned, evidence included.</span>
+            <blockquote class="proof">
+              <p>&ldquo;It is sometimes of great Use for a Man to pretend he is deceiv'd; for when we let a subtile Fellow see that we are sensible of his Tricks, it gives him occasion to be more refin'd.&rdquo;</p>
+              <cite><a href="https://clippings.cargo.site/" target="_blank" rel="noopener">Abel Boyer · The English Theophrastus, 1702 · via Clippings ↗</a></cite>
+            </blockquote>
+          </div>
+        </li>
+        <li>
+          <span class="no">4</span>
+          <div>
+            <span class="kicker">A Fourth Pattern</span>
+            <span class="body">When the subject lands, these five kickers become the things worth knowing — specific, entertaining, or beautiful examples, each backed by a quote.</span>
+            <blockquote class="proof">
+              <p>&ldquo;If you want to outwit the devil, it is extremely important that you don't give him advance notice.&rdquo;</p>
+              <cite><a href="https://clippings.cargo.site/" target="_blank" rel="noopener">Alan Watts · via Clippings ↗</a></cite>
+            </blockquote>
+          </div>
+        </li>
+        <li>
+          <span class="no">5</span>
+          <div>
+            <span class="kicker">A Fifth Pattern</span>
+            <span class="body">Until then, this line remains self-aware temporary text: useful noise, ready to be overwritten.</span>
+            <blockquote class="proof">
+              <p>&ldquo;The Search must come to an end before anything can happen.&rdquo;</p>
+              <cite><a href="https://clippings.cargo.site/" target="_blank" rel="noopener">Krishnamurti · via Clippings ↗</a></cite>
+            </blockquote>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section>
+      <div class="rail"><span class="no">03</span>Top Five Works</div>
+      <!-- Each item: linked title, date when verified, feature text.
+           The title anchor MUST point at the actual work, and MUST open
+           in a new window (target="_blank" rel="noopener"). -->
+      <ul class="works">
+        <li>
+          <span class="title"><a href="#" target="_blank" rel="noopener">First Work Title</a><span class="open" aria-hidden="true">↗</span></span>
+          <span class="date">Year</span>
+          <span class="desc">Feature text about an output that has not been chosen yet — written with the same care as the intro, not a caption.</span>
+        </li>
+        <li>
+          <span class="title"><a href="#" target="_blank" rel="noopener">Second Work Title</a><span class="open" aria-hidden="true">↗</span></span>
+          <span class="date">Year</span>
+          <span class="desc">Inventory row: linked title, date when verified, feature text.</span>
+        </li>
+        <li>
+          <span class="title"><a href="#" target="_blank" rel="noopener">Third Work Title</a><span class="open" aria-hidden="true">↗</span></span>
+          <span class="date">Year</span>
+          <span class="desc">Books, posts, albums, companies — whatever the subject actually made.</span>
+        </li>
+        <li>
+          <span class="title"><a href="#" target="_blank" rel="noopener">Fourth Work Title</a><span class="open" aria-hidden="true">↗</span></span>
+          <span class="date">Year</span>
+          <span class="desc">This is a short description that goes on for a few sentences because etc…</span>
+        </li>
+        <li>
+          <span class="title"><a href="#" target="_blank" rel="noopener">Fifth Work Title</a><span class="open" aria-hidden="true">↗</span></span>
+          <span class="date">Year</span>
+          <span class="desc">Standing by for the real top five.</span>
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="rail"><span class="no">04</span>Quotations</div>
+      <!-- Stand-in quotes from Folkert Gorter's Clippings while subject
+           quotes load. REQUIRED: every cite links to the quote's source;
+           include only quotes that can be sourced. -->
+      <ul class="quotes">
+        <li>
+          <blockquote>
+            <p>&ldquo;The present is always invisible because it’s environmental. No environment is perceptible, simply because it saturates the whole field of attention.&rdquo;</p>
+            <cite>
+              <span class="avatar" aria-hidden="true">M</span>
+              <a href="https://clippings.cargo.site/" target="_blank" rel="noopener">Marshall McLuhan · via Clippings ↗</a>
+            </cite>
+          </blockquote>
+        </li>
+        <li>
+          <blockquote>
+            <p>&ldquo;Concepts are not discovered but the result of a catastrophe, from turning away, tiredness, distress, and distrust.&rdquo;</p>
+            <cite>
+              <span class="avatar" aria-hidden="true">C</span>
+              <a href="https://clippings.cargo.site/" target="_blank" rel="noopener">Andrew Culp · Dark Deleuze ↗</a>
+            </cite>
+          </blockquote>
+        </li>
+        <li>
+          <blockquote>
+            <p>&ldquo;Life appears: a complex dampness, destined to an intricate future and charged with secret virtues, capable of challenge and creation.&rdquo;</p>
+            <cite>
+              <span class="avatar" aria-hidden="true">C</span>
+              <a href="https://clippings.cargo.site/" target="_blank" rel="noopener">Roger Caillois · The Writing of Stones ↗</a>
+            </cite>
+          </blockquote>
+        </li>
+        <li>
+          <blockquote>
+            <p>&ldquo;Outside the window, evening rain is heard; it is the banana leaf that speaks of it first.&rdquo;</p>
+            <cite>
+              <span class="avatar" aria-hidden="true">B</span>
+              <a href="https://clippings.cargo.site/" target="_blank" rel="noopener">Bai Juyi · 772–846 CE ↗</a>
+            </cite>
+          </blockquote>
+        </li>
+        <li>
+          <blockquote>
+            <p>&ldquo;He knew, as sailors come to, not to stare hard but to let the faintest suggestion of form and light in at the periphery of his gaze.&rdquo;</p>
+            <cite>
+              <span class="avatar" aria-hidden="true">N</span>
+              <a href="https://clippings.cargo.site/" target="_blank" rel="noopener">Peter Nichols · A Voyage For Madmen ↗</a>
+            </cite>
+          </blockquote>
+        </li>
+        <li>
+          <blockquote>
+            <p>&ldquo;The work is the death mask of its conception.&rdquo;</p>
+            <cite>
+              <span class="avatar" aria-hidden="true">B</span>
+              <a href="https://clippings.cargo.site/" target="_blank" rel="noopener">Walter Benjamin · via Clippings ↗</a>
+            </cite>
+          </blockquote>
+        </li>
+        <li>
+          <blockquote>
+            <p>&ldquo;Only that which can change can continue.&rdquo;</p>
+            <cite>
+              <span class="avatar" aria-hidden="true">C</span>
+              <a href="https://clippings.cargo.site/" target="_blank" rel="noopener">James P. Carse · Finite and Infinite Games ↗</a>
+            </cite>
+          </blockquote>
+        </li>
+        <li>
+          <blockquote>
+            <p>&ldquo;Be careful what you cast out — the vacancy is quickly filled.&rdquo;</p>
+            <cite>
+              <span class="avatar" aria-hidden="true">S</span>
+              <a href="https://clippings.cargo.site/" target="_blank" rel="noopener">Austin Osman Spare · via Clippings ↗</a>
+            </cite>
+          </blockquote>
+        </li>
+        <li>
+          <blockquote>
+            <p>&ldquo;Our organic bodies are, in this sense, nothing but temporary coagulations in these flows: we capture in our bodies a certain portion of the flow at birth, then release it again when we die.&rdquo;</p>
+            <cite>
+              <span class="avatar" aria-hidden="true">D</span>
+              <a href="https://clippings.cargo.site/" target="_blank" rel="noopener">Manuel DeLanda · A Thousand Years of Nonlinear History ↗</a>
+            </cite>
+          </blockquote>
+        </li>
+      </ul>
+    </section>
+
+    <section class="sources">
+      <div class="rail"><span class="no">05</span>Audit &amp; Notes</div>
+      <!-- AUDIT TABLE SHAPE IS SACRED — do not invent columns.
+           Keep this exact two-column layout: <th scope="row">label</th><td>…</td>
+           Policy rows first (Status, Research date, Model / tokens, …),
+           then one row per source with IDs S1, S2, S3… in the th.
+           Never emit a header row like Source | URL | Date | Details | Verified.
+           Every body citation must point at one of these IDs.
+           Every link: target="_blank" rel="noopener". -->
+      <table>
+        <tr>
+          <th scope="row">Status</th>
+          <td>Stand-in page for layout and Test states — not a finished research note.</td>
+        </tr>
+        <tr>
+          <th scope="row">Research date</th>
+          <td>Standing by — filled in when the real subject is generated.</td>
+        </tr>
+        <tr>
+          <th scope="row">Model / tokens</th>
+          <td>None yet; no research has been performed for this shell.</td>
+        </tr>
+        <tr>
+          <th scope="row">Quote policy</th>
+          <td>All quotations above are drawn from <a href="https://clippings.cargo.site/" target="_blank" rel="noopener">Clippings</a>, collected by Folkert Gorter — the collection source for every quote on this page. Real pages include only quotes that can be sourced, with links.</td>
+        </tr>
+        <tr>
+          <th scope="row">Scope</th>
+          <td>When a real subject is generated, replace headline, synthesis, Top Five, Works, and Quotations; keep this structure.</td>
+        </tr>
+        <tr>
+          <th scope="row">Images</th>
+          <td>None in stand-in mode; fair-use note added when images appear.</td>
+        </tr>
+        <tr>
+          <th scope="row">No-doxxing</th>
+          <td>No personal identity information disclosed in stand-in mode.</td>
+        </tr>
+        <tr>
+          <th scope="row">S1</th>
+          <td><a href="https://clippings.cargo.site/" target="_blank" rel="noopener">Clippings — collected by Folkert Gorter</a> · accessed August 2026 · extracted: every stand-in quote on this page · primary · verified.</td>
+        </tr>
+      </table>
+    </section>
+
+  </div>
+</body>
+</html>

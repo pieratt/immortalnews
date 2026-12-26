@@ -1,0 +1,303 @@
+/* The Skin choice on Settings. These are the only rules in this folder that apply without a skin. */
+.forum-skins {
+  max-width: 520px;
+  margin-top: 44px;
+  padding-top: 40px;
+  border-top: 1px solid var(--fff-line);
+}
+
+.forum-skins-title {
+  margin: 0 0 8px;
+  color: var(--fff-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.forum-skins-hint {
+  max-width: 52ch;
+  margin: 0 0 18px;
+  color: rgba(237, 237, 237, 0.6);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.forum-skins-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--fff-line);
+}
+
+.forum-skin {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--fff-line);
+  cursor: pointer;
+}
+
+.forum-skin input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: #ededed;
+  cursor: pointer;
+}
+
+.forum-skin-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.forum-skin-name {
+  color: var(--fff-ink);
+  font-weight: 700;
+}
+
+.forum-skin-by {
+  color: var(--fff-dim);
+  font-weight: 400;
+}
+
+.forum-board .forum-skin-by a {
+  color: var(--fff-ink);
+}
+
+.forum-skin-about {
+  color: var(--fff-dim);
+}
+
+@media (max-width: 720px) {
+  .forum-skins {
+    max-width: none;
+  }
+
+  .forum-skin {
+    padding: 16px 0;
+  }
+
+  .forum-skin input {
+    width: 20px;
+    height: 20px;
+    margin-top: 0;
+  }
+}
+
+.forum-skin-workshop {
+  margin-top: 4px;
+}
+
+.forum-board .forum-skin-workshop a {
+  color: var(--fff-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* A skin's workshop. Like the picker, it looks the same whichever skin is on. */
+.forum-workshop {
+  max-width: 640px;
+}
+
+.forum-workshop p {
+  margin: 0;
+}
+
+.forum-workshop .forum-workshop-lede {
+  max-width: 60ch;
+  margin: -16px 0 28px;
+  color: var(--fff-dim);
+}
+
+.forum-workshop .forum-workshop-warn {
+  max-width: 60ch;
+  margin: 0 0 28px;
+  color: var(--fff-ink);
+}
+
+.forum-workshop .forum-text-button {
+  color: var(--fff-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.forum-workshop-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.forum-workshop-ask label,
+.forum-workshop-history h2 {
+  margin: 0;
+  color: var(--fff-ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.forum-workshop textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--fff-line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fff-ink);
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.forum-workshop textarea:focus {
+  border-color: var(--fff-dim);
+  outline: none;
+}
+
+.forum-workshop-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.forum-workshop-button {
+  padding: 8px 18px;
+  border: 1px solid var(--fff-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fff-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.forum-workshop-button.is-main {
+  border-color: var(--fff-ink);
+  background: var(--fff-ink);
+  color: #0a0a0a;
+}
+
+.forum-workshop-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.forum-workshop-left,
+.forum-workshop-hint,
+.forum-workshop-version,
+.forum-workshop-summary {
+  color: var(--fff-dim);
+}
+
+.forum-workshop-problem,
+.forum-workshop-note {
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--fff-line);
+}
+
+.forum-workshop .forum-workshop-problem {
+  margin-top: 20px;
+  border-color: var(--fff-ink);
+}
+
+.forum-workshop-note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.forum-workshop-state {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--fff-line);
+}
+
+.forum-workshop-history {
+  margin-top: 44px;
+}
+
+.forum-workshop-history ol {
+  margin: 12px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--fff-line);
+  list-style: none;
+}
+
+.forum-workshop-history li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--fff-line);
+}
+
+.forum-workshop-version {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.forum-workshop-history li.is-now .forum-workshop-version {
+  color: var(--fff-ink);
+}
+
+.forum-workshop-prompt {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.forum-workshop-sheet {
+  margin-top: 36px;
+}
+
+.forum-workshop-sheet summary {
+  color: var(--fff-ink);
+  cursor: pointer;
+}
+
+.forum-workshop-sheet .forum-workshop-hint {
+  max-width: 60ch;
+  margin: 12px 0;
+}
+
+.forum-workshop .forum-workshop-sheet textarea {
+  margin-bottom: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre;
+}
+
+.forum-workshop-ends {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 36px;
+}
+
+@media (max-width: 720px) {
+  .forum-workshop {
+    max-width: none;
+  }
+
+  .forum-workshop textarea {
+    font-size: 16px;
+  }
+
+  .forum-workshop-button {
+    min-height: 44px;
+  }
+
+  .forum-workshop-version {
+    flex-direction: column;
+    gap: 6px;
+  }
+}

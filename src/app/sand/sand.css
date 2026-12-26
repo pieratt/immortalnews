@@ -1,0 +1,7986 @@
+.public-thing-shell {
+  --thing-bg: #000000;
+  --thing-panel: #1c1c1f;
+  --sand-page-background: #000000;
+  --thing-line: rgba(244, 237, 249, 0.14);
+  --thing-text: rgba(246, 241, 249, 0.92);
+  --thing-muted: rgba(235, 226, 242, 0.58);
+  /* One left-nav width on front, profile, and object pages. */
+  --sand-nav-width: 300px;
+  display: grid;
+  /* Object pages: fixed feed + a coordinated chat/object workspace. */
+  grid-template-columns: var(--sand-nav-width) minmax(0, 1fr);
+  width: 100%;
+  min-width: 720px;
+  height: calc(100dvh - var(--construction-bar-h, 0px));
+  padding-top: 6px;
+  overflow: hidden;
+  background: var(--sand-page-background);
+  color: var(--thing-text);
+  font: 13px/1.45 Arial, sans-serif;
+}
+
+/* Chat-first Things: feed + conversation only — no object stage, no Making rail. */
+.public-thing-shell.chat-only {
+  grid-template-columns: var(--sand-nav-width) minmax(0, 1fr);
+}
+
+/* Type index with an object open inline: feed | index list | object. */
+.public-thing-shell.type-browse-open {
+  grid-template-columns: var(--sand-nav-width) minmax(0, 1fr) minmax(0, 1.15fr);
+}
+
+/* Sidebar collapsed — ChatGPT-style: hide the left rail entirely. */
+.public-thing-shell.is-nav-collapsed {
+  --sand-nav-width: 0px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.public-thing-shell.is-nav-collapsed.type-browse-open {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+
+.public-thing-shell.is-nav-collapsed .public-thing-projects {
+  display: none;
+}
+
+.public-thing-shell a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Scroll objects: one shared page wash — black for ~80%, desaturated purple
+   in the bottom ~20%. Child panes stay transparent so nav / object / prompt
+   all read the same continuum (not a restarted gradient per column). */
+.public-thing-shell.is-scroll-object {
+  --sand-page-background: transparent;
+  --sand-scroll-purple: #2c2436;
+  background-color: #000000;
+  background-image: linear-gradient(
+    180deg,
+    #000000 0%,
+    #000000 80%,
+    var(--sand-scroll-purple) 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.public-thing-shell.is-scroll-object .public-thing-projects,
+.public-thing-shell.is-scroll-object .public-feed-masthead,
+.public-thing-shell.is-scroll-object .sand-brand-masthead,
+.public-thing-shell.is-scroll-object .object-workspace,
+.public-thing-shell.is-scroll-object .object-workspace-pane,
+.public-thing-shell.is-scroll-object .object-workspace-object,
+.public-thing-shell.is-scroll-object .public-thing-stage,
+.public-thing-shell.is-scroll-object .public-thing-canvas,
+.public-thing-shell.is-scroll-object .public-thing-stage iframe,
+.public-thing-shell.is-scroll-object .public-chat-stage,
+.public-thing-shell.is-scroll-object .object-edit-rail,
+.public-thing-shell.is-scroll-object .object-edit-rail-tabs,
+.public-thing-shell.is-scroll-object .zine-prompt-editor,
+.public-thing-shell.is-scroll-object .zine-prompt-editor > header,
+.public-thing-shell.is-scroll-object .zine-prompt-editor textarea,
+.public-thing-shell.is-scroll-object .zine-prompt-editor footer {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+.public-thing-shell.is-scroll-object .public-chat-stage[data-theme='front'] {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* Match host dark atmosphere so the browser does not paint a light/gray
+   iframe canvas behind transparent object documents. */
+.public-thing-shell.is-scroll-object .public-thing-stage iframe {
+  color-scheme: dark;
+}
+
+/* Postcard: iframe fills the pane; the card itself is ~600px / 3:2 inside the document. */
+.public-thing-shell.is-postcard-object .public-thing-stage {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  grid-template-rows: none;
+}
+.public-thing-shell.is-postcard-object .object-workspace-object > .public-thing-stage {
+  height: 100%;
+}
+.public-thing-shell.is-postcard-object .public-thing-canvas {
+  /* Bleed: the iframe is the card's only render surface, so it must be much
+     larger than the visual slot — the long drop shadow (~110px below) and the
+     mid-flip 3D bulge (~80px top/bottom) would otherwise clip at its edge.
+     Negative margins keep the layout rhythm identical to the 460px strip. */
+  --postcard-canvas-bleed: 150px;
+  width: 100%;
+  flex: none;
+  height: calc(min(460px, 62vw) + var(--postcard-canvas-bleed) * 2);
+  min-height: calc(300px + var(--postcard-canvas-bleed) * 2);
+  margin-top: max(16px, calc(50dvh - 250px - var(--postcard-canvas-bleed)));
+  margin-bottom: calc(-1 * var(--postcard-canvas-bleed));
+}
+.public-thing-shell.is-postcard-object .public-thing-stage iframe {
+  color-scheme: dark;
+  background: transparent;
+  width: 100%;
+  height: 100%;
+}
+/* Related postcards float beneath the full-viewport card pane in the same
+   centered column as the front-page gallery: 920px page, 28px page padding,
+   avatar-rail inset — so the cards render at exactly the home grid size. */
+.sand-postcard-more {
+  --sand-side-rail: 40px;
+  --sand-side-gap: 12px;
+  box-sizing: border-box;
+  width: min(920px, 100%);
+  margin: 0 auto;
+  flex: none;
+  padding: 8px calc(28px + var(--sand-side-rail) + var(--sand-side-gap)) 140px;
+}
+
+@media (max-width: 1100px) {
+  .sand-postcard-more {
+    --sand-side-rail: 36px;
+    --sand-side-gap: 10px;
+    width: min(820px, 100%);
+  }
+}
+
+@media (max-width: 860px) {
+  .sand-postcard-more {
+    --sand-side-rail: 32px;
+    --sand-side-gap: 8px;
+    width: 100%;
+    padding-left: calc(16px + var(--sand-side-rail) + var(--sand-side-gap));
+    padding-right: calc(16px + var(--sand-side-rail) + var(--sand-side-gap));
+  }
+}
+
+.sand-masthead.sand-postcard-maker {
+  flex: none;
+  width: min(920px, 100%);
+  margin: 128px auto 0;
+  padding: 0 28px;
+  box-sizing: border-box;
+  /* The canvas bleed overlaps this strip's top — lift the links above the
+     (transparent, shadow-only) iframe so they stay clickable. */
+  position: relative;
+  z-index: 1;
+}
+
+/* Templates + model live behind pickers in the composer's bottom row. */
+.sand-post-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sand-inline-personality,
+.sand-inline-upload {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--maker-surface) 88%, var(--maker-bg));
+  color: var(--maker-text);
+  font: 12px/1.2 var(--maker-font);
+}
+
+.sand-inline-personality:hover,
+.sand-inline-personality:focus,
+.sand-inline-upload:hover,
+.sand-inline-upload:focus-within {
+  border-color: color-mix(in srgb, var(--maker-text) 28%, transparent);
+}
+
+.sand-inline-upload {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--maker-text) 18%, transparent);
+  cursor: pointer;
+}
+
+.public-chat-composer-box.is-access-locked {
+  background: color-mix(in srgb, #9aa4b2 16%, var(--maker-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #9aa4b2 32%, transparent);
+}
+
+.public-chat-composer-box.is-access-locked textarea {
+  color: color-mix(in srgb, var(--maker-text) 90%, #c5ccd6);
+}
+
+.public-chat-composer-box.is-access-locked textarea::placeholder {
+  color: color-mix(in srgb, #c5ccd6 72%, var(--maker-text));
+  opacity: 1;
+}
+
+.sand-recent-chats-label {
+  margin: 0 0 14px;
+  color: color-mix(in srgb, var(--maker-text) 55%, transparent);
+  font: 400 13px/1 var(--maker-font);
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+
+@media (max-width: 680px) {
+  .sand-post-type-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sand-post-type {
+    min-height: 142px;
+  }
+}
+
+/* Left column: scrollable feed above a fixed account nook. Masthead sticks
+   inside the scroll pane; the nook stays pinned to the bottom. */
+.public-thing-projects {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--sand-page-background);
+}
+
+.sand-projects-scroll {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* Invisible until hover / active scroll (see .sand-autohide-scroll). */
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.sand-projects-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sand-projects-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sand-projects-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: transparent;
+  transition: background 2.4s ease;
+}
+
+.sand-projects-scroll:hover,
+.sand-projects-scroll.is-scrolling {
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.sand-projects-scroll:hover::-webkit-scrollbar-thumb,
+.sand-projects-scroll.is-scrolling::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  transition: background 180ms ease;
+}
+
+.sand-projects-scroll:hover::-webkit-scrollbar-thumb:hover,
+.sand-projects-scroll.is-scrolling::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Left-column masthead. Sticky so the brand / profile lockup never scrolls away. */
+.public-feed-masthead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex: none;
+  background: var(--thing-panel);
+}
+
+.public-feed-masthead > a {
+  font: 26px/1 Georgia, serif;
+  letter-spacing: -0.03em;
+}
+
+/* Site brand: Chat-style wordmark — bold, left-aligned, no logo. */
+.sand-brand-masthead {
+  align-items: flex-start;
+  padding: 16px 14px 12px;
+  text-align: left;
+}
+
+.sand-brand-masthead > a {
+  font: 700 17px/1.2 Arial, Helvetica Neue, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.public-thing-projects.is-condensed .sand-brand-masthead {
+  padding: 12px 14px;
+}
+
+.public-thing-projects.is-condensed .sand-brand-masthead > a {
+  font-size: 17px;
+}
+
+.public-feed-masthead .public-feed-header-actions {
+  margin-top: 8px;
+}
+
+.public-profile-avatar.is-ai {
+  position: relative;
+  cursor: pointer;
+}
+
+.public-feed-masthead .public-profile-avatar {
+  transition: width 180ms ease, height 180ms ease, margin 180ms ease;
+}
+
+/* Condensed masthead: once the column scrolls, the lockup collapses into a
+   slim sticky bar — small avatar, name, + button on one line. */
+.public-thing-projects.is-condensed .public-feed-masthead {
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  text-align: left;
+}
+
+.public-thing-projects.is-condensed .public-feed-masthead .public-profile-avatar {
+  width: 26px;
+  height: 26px;
+  margin-bottom: 0;
+}
+
+.public-thing-projects.is-condensed .public-feed-masthead > small,
+.public-thing-projects.is-condensed .public-feed-masthead-bio,
+.public-thing-projects.is-condensed .public-feed-masthead-meta {
+  display: none;
+}
+
+.public-thing-projects.is-condensed .public-feed-masthead > a {
+  font-size: 17px;
+}
+
+.public-thing-projects.is-condensed .public-feed-masthead .public-feed-header-actions {
+  margin-top: 0;
+  margin-left: auto;
+}
+
+.public-feed-header-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.public-feed-header-actions > a,
+.public-feed-header-actions > .public-new-chat {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(12, 12, 12, 0.72);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.public-feed-header-actions > a:hover,
+.public-feed-header-actions > .public-new-chat:hover {
+  background: rgba(0, 0, 0, 0.07);
+  color: #111;
+}
+
+.public-feed-header-actions > .public-new-chat:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.public-new-chat-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.sand-access-notice {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  width: min(280px, 70vw);
+  padding: 10px 12px;
+  border: 1px solid rgba(160, 148, 176, 0.22);
+  border-radius: 10px;
+  background: #121014;
+  color: #ebe6f0;
+}
+
+.sand-access-notice p {
+  margin: 0 0 8px;
+  font: 12px/1.45 'PP Neue Montreal', Arial, sans-serif;
+  color: rgba(232, 220, 248, 0.82);
+}
+
+.sand-access-notice__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sand-access-notice__link,
+.sand-access-notice__dismiss {
+  font: 12px/1 'PP Neue Montreal', Arial, sans-serif;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.sand-access-notice__link {
+  text-decoration: underline;
+  opacity: 0.85;
+}
+
+.sand-access-notice__dismiss {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0.55;
+}
+
+.sand-access-notice__dismiss:hover,
+.sand-access-notice__link:hover {
+  opacity: 1;
+  color: white;
+}
+
+.public-profile-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 15px 12px 13px;
+  text-align: center;
+}
+
+.public-profile-avatar {
+  display: block;
+  width: 60px;
+  height: 60px;
+  margin-bottom: 9px;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.public-profile-header > a {
+  max-width: 100%;
+  overflow: hidden;
+  font: 700 15px/1.2 Arial, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.public-profile-header > small {
+  margin-top: 2px;
+}
+
+.public-feed-masthead-bio {
+  margin: 8px 0 0;
+  max-width: 28ch;
+  color: rgba(12, 12, 12, 0.72);
+  font: 500 12px/1.4 Arial, sans-serif;
+  text-wrap: pretty;
+}
+
+.public-feed-masthead-meta {
+  display: grid;
+  gap: 3px;
+  margin-top: 6px;
+  margin-bottom: 16px;
+  color: rgba(12, 12, 12, 0.48);
+  font: 500 11px/1.35 Arial, sans-serif;
+}
+
+.public-feed-masthead-meta p {
+  margin: 0;
+}
+
+.public-feed-masthead-meta a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.public-feed-masthead-meta a:hover {
+  color: rgba(12, 12, 12, 0.88);
+}
+
+.public-thing-projects small {
+  color: var(--thing-muted);
+}
+
+.public-thing-projects nav {
+  flex: none;
+  padding: 10px 8px;
+}
+
+.public-projects-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 7px;
+  color: rgba(12, 12, 12, 0.58);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Demure ascii pager on the nav list label row: `80  <  1/6  >`.
+   Bare text glyphs, no chrome — a permanent fixture of the left nav. */
+.sand-nav-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+}
+
+.sand-nav-pager > small {
+  margin-right: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.sand-nav-pager > b {
+  min-width: 3ch;
+  color: rgba(12, 12, 12, 0.45);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.sand-nav-pager > b > i {
+  padding: 0 1px;
+  font-style: normal;
+  opacity: 0.5;
+}
+
+.sand-nav-pager > button {
+  padding: 0 3px;
+  border: 0;
+  background: none;
+  color: rgba(12, 12, 12, 0.55);
+  font: inherit;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sand-nav-pager > button:hover {
+  color: rgba(12, 12, 12, 0.9);
+}
+
+.public-feed-row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  margin: 1px 0;
+  padding: 0 4px 0 0;
+  overflow: hidden;
+  border-radius: 8px;
+  color: rgba(12, 12, 12, 0.72);
+  transition: background 160ms ease, color 160ms ease, opacity 160ms ease;
+}
+
+
+.public-feed-row-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.public-feed-row-hit {
+  display: flex;
+  min-width: 0;
+  width: 100%;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px 1px 3px;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.public-feed-avatar-link {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: 6px 0 6px 6px;
+  border-radius: 8px;
+}
+
+.public-feed-avatar-link:hover .public-feed-avatar {
+  transform: scale(1.07);
+}
+
+/* Hover: quiet wash. Selected: inverted like a chat bubble. */
+.public-feed-row:hover {
+  background: var(--row-bg, rgba(0, 0, 0, 0.08));
+  color: var(--row-text, #111);
+}
+
+.public-feed-row.active {
+  background: #1a1a1a;
+  color: #f0ebe6;
+}
+
+.public-feed-row:hover .public-feed-title {
+  color: var(--row-text, #111);
+}
+
+.public-feed-row.active .public-feed-title,
+.public-feed-row.active .public-feed-meta,
+.public-feed-row.active .public-feed-user,
+.public-feed-row.active .public-feed-when,
+.public-feed-row.active .public-feed-vibe {
+  color: #f0ebe6;
+}
+
+.public-feed-row.active .public-feed-row-tools .sand-reaction-btn {
+  color: rgba(240, 235, 230, 0.55);
+}
+
+/* Kind colors stay brand-true; rest quiet until the row is hovered/active. */
+.public-feed-row:hover .public-feed-kind,
+.public-feed-row.active .public-feed-kind {
+  opacity: 1;
+}
+
+.public-feed-avatar {
+  display: block;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.14), 0 4px 12px rgba(0, 0, 0, 0.18);
+  transition: transform 120ms ease;
+}
+
+.public-feed-avatar img,
+.public-profile-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.public-feed-avatar:hover {
+  transform: scale(1.07);
+}
+
+.public-feed-title {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.public-feed-row.is-renaming .public-feed-row-hit {
+  cursor: text;
+}
+
+.public-feed-title-input {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  margin: 0;
+  padding: 1px 4px;
+  border: 1px solid rgba(200, 239, 0, 0.55);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f0ebe6;
+  font: 650 13px/1.3 'PP Neue Montreal', system-ui, sans-serif;
+  outline: none;
+}
+
+.public-feed-title-input:focus {
+  border-color: rgba(200, 239, 0, 0.9);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.public-feed-rename-error {
+  display: block;
+  padding: 0 4px 4px;
+  color: #ff8a9a;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+/* Row 2: kind/handle + heart/star — title stays full width above. */
+.public-feed-meta-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 6px 3px;
+}
+
+.public-feed-meta-row.has-inline-avatar {
+  /* Align with title text when the avatar sits inside the title hit. */
+  padding-left: calc(3px + 28px + 5px);
+}
+
+.public-feed-meta {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: rgba(12, 12, 12, 0.48);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.public-feed-vibe {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: inherit;
+  font-weight: 600;
+}
+
+.public-feed-vibe em {
+  font-style: normal;
+}
+
+.public-feed-vibe .sand-type-icon,
+.public-feed-vibe .sand-type-icon-sandbox {
+  display: block;
+  width: 11px;
+  height: 11px;
+}
+
+.public-feed-vibe.is-gallery { color: rgba(218, 28, 92, 0.92); }
+.public-feed-vibe.is-research { color: rgba(100, 140, 40, 0.95); }
+.public-feed-vibe.is-page,
+.public-feed-vibe.is-zine { color: rgba(0, 130, 180, 0.95); }
+.public-feed-vibe.is-scroll { color: rgba(196, 164, 132, 0.95); }
+.public-feed-vibe.is-postcard { color: rgba(228, 90, 60, 0.95); }
+.public-feed-vibe.is-blank { color: rgba(180, 120, 20, 0.95); }
+.public-feed-vibe.is-analysis { color: rgba(120, 90, 200, 0.95); }
+
+.public-feed-row.active .public-feed-vibe {
+  color: #f0ebe6;
+}
+
+/* Username uses the house sans; time stays on the compact mono track. */
+.public-feed-user {
+  font-family: 'PP Neue Montreal', system-ui, sans-serif;
+}
+
+.public-feed-when {
+  font-variant-numeric: tabular-nums;
+}
+
+.public-feed-row:hover .public-feed-meta {
+  color: color-mix(in srgb, var(--row-text, #111) 62%, transparent);
+}
+
+.public-feed-row.active .public-feed-meta {
+  color: rgba(240, 235, 230, 0.72);
+}
+
+.public-feed-kind {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  color: rgba(12, 12, 12, 0.52);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.75;
+  transition: opacity 160ms ease;
+}
+
+.public-feed-kind b {
+  display: inline-grid;
+  min-width: 11px;
+  place-items: center;
+  font: 800 10.5px/1 Arial, sans-serif;
+  text-align: center;
+}
+
+.public-feed-kind em {
+  font-style: normal;
+}
+
+.public-feed-kind.is-chat,
+.public-feed-kind.is-text {
+  color: rgba(138, 196, 255, 0.78);
+}
+
+.public-feed-kind.is-object,
+.public-feed-kind.is-music {
+  color: rgba(255, 196, 120, 0.78);
+}
+
+.public-feed-kind.is-gallery { color: rgba(218, 28, 92, 0.92); }
+.public-feed-kind.is-research { color: rgba(141, 198, 63, 0.92); }
+.public-feed-kind.is-analysis { color: rgba(184, 135, 255, 0.92); }
+.public-feed-kind.is-page { color: rgba(0, 174, 239, 0.92); }
+.public-feed-kind.is-scroll { color: rgba(196, 164, 132, 0.92); }
+.public-feed-kind.is-postcard { color: rgba(228, 90, 60, 0.92); }
+.public-feed-kind.is-blank { color: rgba(251, 176, 64, 0.92); }
+/* Legacy zine-typed artifacts present as Page. */
+.public-feed-kind.is-zine { color: rgba(255, 201, 74, 0.92); }
+.public-feed-kind.is-blank { color: rgba(110, 214, 194, 0.92); }
+
+.public-feed-kind .sand-type-icon-sandbox {
+  width: 11px;
+  height: 11px;
+}
+
+
+.public-wvrld-mark {
+  padding: 14px 16px;
+  border-top: 1px solid var(--thing-line);
+  font: 20px/1 Georgia, serif;
+}
+
+/* Floating corner lockup: avatar + name, quiet chevron, gear. Tucked into
+   the bottom-left of the left column with a deliberate black card surface. */
+.sand-account-nook {
+  display: flex;
+  z-index: 4;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: 0 10px 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: #1a1a1a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  color: #f0ebe6;
+}
+
+.sand-account-identity {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: flex-end;
+  gap: 9px;
+  padding: 3px 5px;
+  border-radius: 8px;
+}
+
+.sand-account-identity:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.sand-account-avatar {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.sand-account-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sand-account-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sand-account-copy strong,
+.sand-account-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sand-account-copy strong {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.sand-account-copy small {
+  color: var(--thing-muted);
+  font-size: 10.5px;
+  line-height: 1.2;
+}
+
+/* Admin-only profile switcher, disguised as a quiet chevron. */
+.sand-account-switch {
+  position: relative;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  place-items: center;
+  border-radius: 5px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.sand-account-switch:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.sand-account-switch > svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.sand-account-switch select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sand-account-nook .maker-theme-settings-trigger {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.sand-account-nook .maker-theme-settings-trigger:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Hide the text label — a second grid child was shoving the gear off-canvas. */
+.sand-account-nook .maker-theme-settings-trigger span {
+  display: none;
+}
+
+.maker-theme-settings-trigger .maker-settings-icon {
+  display: none;
+}
+
+.sand-account-nook .maker-theme-settings-trigger .maker-settings-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  overflow: visible;
+}
+
+/* Interior pages: stretched WV brand above masthead / type list.
+   Compact — no fill, little air before the profile avatar. */
+.sand-home-wordmark {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: block;
+  width: calc(100% - 16px);
+  height: 15.6px;
+  margin: 8px 8px 4px;
+  padding: 0;
+  box-sizing: content-box;
+  color: rgba(12, 12, 12, 0.78);
+  background: transparent;
+  transition: color 160ms ease;
+}
+
+.sand-home-wordmark:hover {
+  color: #111;
+}
+
+.sand-home-wordmark .sand-stretched-word {
+  height: 100%;
+}
+
+/* Profile lockup under the brand — no panel fill behind the avatar block. */
+.sand-projects-scroll:has(> .sand-nav-brand-row) .public-feed-masthead,
+.sand-projects-scroll:has(> .sand-home-wordmark) .public-feed-masthead,
+.public-feed-masthead:has(.public-profile-header) {
+  background: transparent;
+}
+
+.sand-projects-scroll:has(> .sand-nav-brand-row) .public-feed-masthead {
+  /* Sit under the sticky WV brand row when the column scrolls. */
+  top: 36px;
+}
+
+.sand-projects-scroll:has(> .sand-nav-brand-row) .public-profile-header,
+.sand-projects-scroll:has(> .sand-home-wordmark) .public-profile-header {
+  padding-top: 6px;
+}
+
+/* ── Row actions: the ... menu on feed rows ─────────────────────── */
+/* … then heart · star · type (equal 6px; type at the far right). */
+.public-feed-row-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  margin-top: 0;
+  margin-left: auto;
+  padding-right: 2px;
+}
+
+.public-feed-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.public-feed-row-type {
+  display: grid;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  place-items: center;
+  opacity: 0.45;
+  transition: opacity 160ms ease;
+}
+
+.public-feed-row-type .sand-type-icon {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+.public-feed-row:hover .public-feed-row-type,
+.public-feed-row.active .public-feed-row-type {
+  opacity: 0.85;
+}
+
+.public-feed-row-type.is-gallery { color: rgba(218, 28, 92, 0.92); }
+.public-feed-row-type.is-research { color: rgba(141, 198, 63, 0.92); }
+.public-feed-row-type.is-analysis { color: rgba(184, 135, 255, 0.92); }
+.public-feed-row-type.is-page,
+.public-feed-row-type.is-zine { color: rgba(0, 174, 239, 0.92); }
+.public-feed-row-type.is-scroll { color: rgba(196, 164, 132, 0.92); }
+.public-feed-row-type.is-postcard { color: rgba(228, 90, 60, 0.92); }
+.public-feed-row-type.is-blank { color: rgba(251, 176, 64, 0.92); }
+.public-feed-row-type.is-text,
+.public-feed-row-type.is-chat { color: rgba(138, 196, 255, 0.78); }
+.public-feed-row-type.is-music,
+.public-feed-row-type.is-object { color: rgba(255, 196, 120, 0.78); }
+
+.public-feed-row-tools .sand-reactions {
+  opacity: 1;
+  gap: 6px;
+}
+
+.public-feed-row-tools .sand-reaction-btn {
+  min-width: 28px;
+  min-height: 18px;
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 0;
+  color: rgba(12, 12, 12, 0.42);
+}
+
+.public-feed-row:hover .public-feed-row-tools .sand-reaction-btn {
+  color: rgba(12, 12, 12, 0.62);
+}
+
+.public-feed-row-tools .sand-reaction-btn:hover {
+  background: transparent;
+  color: rgba(12, 12, 12, 0.88);
+}
+
+.public-feed-row-tools .sand-reaction-btn.active,
+.public-feed-row:hover .public-feed-row-tools .sand-reaction-btn.active {
+  color: #e0245e;
+}
+
+.public-feed-row-tools .sand-reaction-btn:nth-of-type(2).active,
+.public-feed-row:hover .public-feed-row-tools .sand-reaction-btn:nth-of-type(2).active {
+  color: #d9a521;
+}
+
+.public-feed-row-tools .sand-reaction-btn b {
+  min-width: 12px;
+  font-size: 10px;
+  color: inherit;
+}
+
+.sand-row-actions-btn {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: color-mix(in srgb, var(--row-text, #fff) 38%, transparent);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.sand-row-actions-btn svg {
+  display: block;
+}
+
+.public-feed-row:hover .sand-row-actions-btn,
+.sand-row-actions-btn:focus-visible {
+  opacity: 1;
+}
+
+.sand-row-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+}
+
+.sand-row-menu {
+  position: fixed;
+  z-index: 301;
+  display: flex;
+  min-width: 150px;
+  flex-direction: column;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9px;
+  background: #1d1d1d;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+}
+
+.sand-row-menu button {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  font: 500 12.5px/1.2 Arial, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sand-row-menu button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sand-row-menu button.danger {
+  color: #ff8080;
+}
+
+.sand-row-menu button.danger:hover {
+  background: rgba(255, 96, 96, 0.12);
+}
+
+.sand-row-menu-error {
+  padding: 5px 10px;
+  color: #ff8080;
+  font-size: 11px;
+}
+
+.sand-row-confirm-backdrop {
+  --sand-modal-bg: #121014;
+  --sand-modal-border: rgba(160, 148, 176, 0.22);
+  --sand-modal-text: #ebe6f0;
+  --sand-modal-muted: rgba(220, 210, 232, 0.55);
+  --sand-modal-error: #e8a0b0;
+  --sand-modal-scrim: rgba(0, 0, 0, 0.72);
+  position: fixed;
+  inset: 0;
+  z-index: 310;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: var(--sand-modal-scrim);
+}
+
+.sand-row-confirm {
+  display: flex;
+  width: min(360px, calc(100vw - 40px));
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--sand-modal-border);
+  border-radius: 10px;
+  background: var(--sand-modal-bg);
+  color: var(--sand-modal-text);
+  font: 13px/1.5 'PP Neue Montreal', system-ui, sans-serif;
+}
+
+.sand-row-confirm strong {
+  font-size: 15px;
+}
+
+.sand-row-confirm p {
+  margin: 0;
+  color: var(--sand-modal-muted);
+}
+
+.sand-row-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.sand-row-confirm-actions button {
+  padding: 7px 14px;
+  border: 1px solid var(--sand-modal-border);
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(239, 234, 246, 0.88);
+  font: 600 12.5px/1 'PP Neue Montreal', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.sand-row-confirm-actions button:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sand-row-confirm-actions button.danger {
+  border-color: rgba(232, 160, 176, 0.45);
+  background: rgba(160, 64, 96, 0.22);
+  color: var(--sand-modal-error);
+}
+
+.sand-row-confirm-actions button.danger:hover {
+  background: rgba(160, 64, 96, 0.36);
+}
+
+.sand-row-confirm-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.object-workspace {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sand-page-background);
+}
+
+.object-workspace.panels-1,
+.object-workspace.is-chat-solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.object-workspace.panels-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.object-workspace.panels-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.object-workspace-pane {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+.object-workspace-pane[hidden] {
+  display: none !important;
+}
+
+.object-workspace-pane + .object-workspace-pane {
+  border-left: 1px solid var(--thing-line);
+}
+
+/* Draggable column divider — a wide invisible hit area straddling the pane's
+   left border, with a slim highlight bar on hover/drag. */
+.object-workspace-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  z-index: 40;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.object-workspace-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  background: transparent;
+  transition: background 0.12s ease;
+}
+
+.object-workspace-resizer:hover::after,
+.object-workspace.is-resizing .object-workspace-resizer::after {
+  background: rgba(127, 127, 127, 0.45);
+}
+
+/* While dragging: iframes must not swallow pointer events, and text must
+   not get selected under the cursor. */
+.object-workspace.is-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.object-workspace.is-resizing iframe {
+  pointer-events: none;
+}
+
+.object-workspace-side,
+.object-workspace-chat,
+.object-workspace-prompt {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.object-workspace-chat > .public-chat-stage,
+.object-workspace-object > .public-thing-stage,
+.object-workspace-prompt > .zine-prompt-editor,
+.object-workspace-prompt > .object-edit-rail {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.object-edit-rail {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: #000;
+}
+
+/* Tabs live in PaneHeader; the rail is just a stacked edit surface. */
+.object-edit-rail-bare {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.object-edit-rail-tabs {
+  display: flex;
+  gap: 0;
+  min-height: 34px;
+  padding: 0 10px;
+  border-bottom: 1px solid #26292e;
+  background: #000;
+}
+
+.object-edit-rail-tab {
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: rgba(243, 238, 247, 0.55);
+  font: 700 11px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.object-edit-rail-tab:hover {
+  color: rgba(243, 238, 247, 0.85);
+}
+
+.object-edit-rail-tab.active {
+  color: rgba(243, 238, 247, 0.95);
+  border-bottom-color: #7fda95;
+}
+
+.object-edit-rail-pane {
+  min-height: 0;
+  height: 100%;
+}
+
+.object-edit-rail-pane[hidden] {
+  display: none !important;
+}
+
+.object-edit-rail-pane > .zine-prompt-editor {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.object-workspace-chat[hidden],
+.object-workspace-prompt[hidden] {
+  display: none !important;
+}
+
+.object-workspace-controls button.active,
+.object-workspace-controls button[aria-pressed='true'] {
+  background: rgba(127, 127, 127, 0.16);
+  color: rgba(230, 230, 230, 0.95);
+}
+
+.object-workspace-controls,
+.sand-pane-header {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 22px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  pointer-events: none;
+  /* Room for the floating control row (icons + CHAT/PROMPT/HTML + ×). */
+  --sand-pane-chrome-clearance: 52px;
+}
+
+.sand-pane-header-identity,
+.sand-pane-header-actions,
+.sand-pane-header-window {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.sand-pane-header-identity {
+  margin-right: auto;
+  justify-content: flex-start;
+}
+
+/* Tools + expand/× stay tucked into the top-right as one sequence. */
+.sand-pane-header-actions {
+  margin-left: 0;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.sand-pane-header-window {
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.object-workspace-type-mark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 6px;
+  background: rgba(18, 18, 18, 0.55);
+  color: rgba(230, 230, 230, 0.92);
+}
+
+.object-workspace-type-mark .sand-type-icon {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+/* Small-viewBox marks (~2.6) keep authored stroke; Scroll is still 24×24. */
+.object-workspace-type-mark .sand-type-icon [stroke] {
+  stroke-width: 0.32;
+}
+
+.object-workspace-type-mark .sand-type-icon-scroll [stroke] {
+  stroke-width: 2.4;
+}
+
+.sand-pane-header-title {
+  max-width: min(180px, 28vw);
+  overflow: hidden;
+  color: rgba(220, 220, 220, 0.88);
+  font: 600 11px/1 Inconsolata, 'Geist Mono', monospace;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.object-workspace-controls button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(127, 127, 127, 0.78);
+  font: 600 10px/1 Inconsolata, 'Geist Mono', monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.object-workspace-controls .sand-reactions {
+  gap: 12px;
+}
+
+.object-workspace-controls .sand-reaction-btn {
+  display: grid;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  place-items: center;
+}
+
+.object-workspace-controls .sand-reaction-btn > span[aria-hidden='true'] {
+  font-size: 18px;
+}
+
+.object-workspace-controls .sand-reaction-btn b {
+  display: none;
+}
+
+.object-workspace-controls .public-thing-byline-avatar {
+  width: 24px;
+  height: 24px;
+}
+
+.object-workspace-controls .public-thing-byline {
+  width: 32px;
+  height: 32px;
+  justify-content: center;
+  margin-right: 0;
+  flex-shrink: 0;
+}
+
+.object-workspace-controls button:hover {
+  background: rgba(127, 127, 127, 0.1);
+  color: rgba(127, 127, 127, 1);
+}
+
+.object-workspace-controls button:disabled {
+  cursor: default;
+  opacity: 0.25;
+}
+
+.object-workspace-controls .object-workspace-close,
+.object-workspace-controls .object-workspace-expand,
+.object-workspace-controls .object-workspace-chrome-action,
+.sand-icon-close {
+  display: grid;
+  height: 30px;
+  place-items: center;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 6px;
+  background: rgba(18, 18, 18, 0.55);
+  color: rgba(220, 220, 220, 0.88);
+}
+
+.object-workspace-controls .object-workspace-close,
+.object-workspace-controls .object-workspace-expand,
+.sand-icon-close {
+  width: 30px;
+  padding: 0;
+  font: 500 22px/1 Arial, sans-serif;
+}
+
+.object-workspace-controls .object-workspace-chrome-action {
+  min-width: 72px;
+  padding: 0 10px;
+  font: 600 10px/1 Inconsolata, 'Geist Mono', monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.object-version-menu {
+  position: relative;
+}
+
+.object-version-trigger {
+  min-width: 52px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+
+.object-version-popover {
+  position: fixed;
+  right: auto;
+  z-index: 10050;
+  padding: 10px;
+  border: 1px solid rgba(200, 200, 200, 0.28);
+  border-radius: 8px;
+  background: rgba(14, 14, 14, 0.96);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  color: rgba(235, 235, 235, 0.92);
+}
+
+.object-version-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 0 2px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.object-version-popover-head strong {
+  font: 650 11px/1 Inconsolata, 'Geist Mono', monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(235, 235, 235, 0.88);
+}
+
+.object-version-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(320px, 50vh);
+  overflow: auto;
+}
+
+.object-version-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  margin: 0 0 2px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.object-version-row:hover,
+.object-version-row.is-current {
+  background: rgba(127, 127, 127, 0.16);
+}
+
+.object-version-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.object-version-row-main b {
+  font: 650 12px/1 Inconsolata, 'Geist Mono', monospace;
+  letter-spacing: 0.04em;
+  color: rgba(245, 245, 245, 0.95);
+}
+
+.object-version-row-main em {
+  font: 500 10px/1 Inconsolata, 'Geist Mono', monospace;
+  color: rgba(200, 200, 200, 0.55);
+  font-style: normal;
+}
+
+.object-version-row-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font: 600 10px/1 Inconsolata, 'Geist Mono', monospace;
+  letter-spacing: 0.03em;
+  color: rgba(210, 210, 210, 0.62);
+}
+
+.object-version-pill {
+  display: inline-grid;
+  place-items: center;
+  min-height: 16px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font: 700 9px/1 Inconsolata, 'Geist Mono', monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.object-version-pill.is-live {
+  background: rgba(90, 160, 120, 0.22);
+  color: rgba(170, 230, 190, 0.95);
+}
+
+.object-version-pill.is-draft {
+  background: rgba(180, 140, 60, 0.22);
+  color: rgba(235, 205, 130, 0.95);
+}
+
+.object-version-popover-foot {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.object-version-publish {
+  width: 100%;
+  min-height: 32px;
+  border: 1px solid rgba(200, 200, 200, 0.35);
+  border-radius: 6px;
+  background: rgba(127, 127, 127, 0.16);
+  color: rgba(245, 245, 245, 0.95);
+  font: 650 10px/1 Inconsolata, 'Geist Mono', monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.object-version-publish:hover {
+  background: rgba(127, 127, 127, 0.28);
+}
+
+.object-version-publish:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.object-version-error {
+  margin: 8px 2px 0;
+  color: rgba(255, 160, 140, 0.95);
+  font: 500 11px/1.3 Inconsolata, 'Geist Mono', monospace;
+}
+
+.object-workspace-rail-chrome {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.object-workspace-icon-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.object-workspace-controls .object-workspace-icon-action {
+  display: grid;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+  place-items: center;
+}
+
+.object-workspace-controls .object-workspace-icon-action svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  stroke-width: 1.7;
+}
+
+.object-workspace-rail-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  margin-left: 0;
+  border: 1px solid rgba(200, 200, 200, 0.28);
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(18, 18, 18, 0.55);
+}
+
+.object-workspace-rail-tabs .object-workspace-chrome-action {
+  min-width: 58px;
+  height: 28px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.object-workspace-rail-tabs .object-workspace-chrome-action + .object-workspace-chrome-action {
+  border-left: 1px solid rgba(200, 200, 200, 0.22);
+}
+
+.object-workspace-controls .object-workspace-chrome-action.active,
+.object-workspace-controls .object-workspace-chrome-action[aria-pressed='true'],
+.object-workspace-controls .object-workspace-chrome-action[aria-selected='true'] {
+  background: rgba(40, 40, 40, 0.88);
+  border-color: rgba(200, 200, 200, 0.45);
+  color: rgba(240, 240, 240, 0.96);
+}
+
+.object-workspace-rail-tabs .object-workspace-chrome-action.active,
+.object-workspace-rail-tabs .object-workspace-chrome-action[aria-selected='true'] {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: transparent;
+  color: #fff;
+}
+
+.object-workspace-controls .object-workspace-expand svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  stroke-width: 2.6;
+}
+
+.object-workspace.is-expanded {
+  position: fixed;
+  inset: var(--construction-bar-h, 0px) 0 0;
+  z-index: 10000;
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100vw;
+  height: calc(100dvh - var(--construction-bar-h, 0px));
+}
+
+.object-workspace.is-expanded .object-workspace-object,
+.object-workspace.is-expanded .object-workspace-side {
+  border-left: 0;
+}
+
+body:has(.object-workspace.is-expanded) .public-thing-projects {
+  visibility: hidden;
+}
+
+.object-workspace.is-expanded .object-workspace-controls {
+  position: fixed;
+  top: calc(var(--construction-bar-h, 0px) + 14px);
+  left: 16px;
+  right: 22px;
+}
+
+.object-workspace-expanded-byline {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+}
+
+.public-thing-expanded-byline {
+  display: inline-flex;
+  padding: 0 4px;
+  color: rgba(255, 255, 255, 0.72);
+  font: 600 10px/1 Inconsolata, 'Geist Mono', monospace;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+
+.public-thing-expanded-byline:hover {
+  color: #fff;
+}
+
+.object-workspace-controls .object-workspace-close:hover,
+.object-workspace-controls .object-workspace-expand:hover,
+.object-workspace-controls .object-workspace-chrome-action:hover:not(:disabled),
+.sand-icon-close:hover {
+  border-color: rgba(180, 180, 180, 0.55);
+  background: rgba(40, 40, 40, 0.75);
+  color: #fff;
+}
+
+
+/* PaneHeader floats over pane content — push scroll/edit surfaces below it. */
+.object-workspace-side:has(> .sand-pane-header) > .object-workspace-chat > .public-chat-stage,
+.object-workspace-side:has(> .sand-pane-header) > .object-workspace-prompt {
+  padding-top: var(--sand-pane-chrome-clearance, 52px);
+  box-sizing: border-box;
+}
+
+.public-chat-stage:has(> .sand-pane-header) {
+  padding-top: var(--sand-pane-chrome-clearance, 52px);
+  box-sizing: border-box;
+}
+
+/* PaneHeader sits above the editor filename strip; give the strip room. */
+/* Prompt pane has no × — only expand needs clearance. */
+.object-workspace-side.is-showing-prompt .zine-prompt-editor > header {
+  position: relative;
+  padding-right: 72px;
+}
+
+.object-workspace.is-expanded-side .object-workspace-side > .object-workspace-controls {
+  position: fixed;
+  top: calc(var(--construction-bar-h, 0px) + 14px);
+  left: 16px;
+  right: 22px;
+}
+
+.public-chat-stage:has(> .sand-pane-header),
+.public-chat-stage:has(> .object-workspace-controls) {
+  position: relative;
+}
+
+/* Object chrome matches global Sand; the iframe document can still diverge. */
+/* The object is the page: no title strip, no inset padding, no second border
+   (the workspace pane already draws the seam). The iframe is the whole panel
+   and the tools float over it — never a separate band above the content. */
+.public-thing-stage {
+  --maker-bg: #000000;
+  --maker-surface: #1c1c1f;
+  --maker-text: #f3eef7;
+  --maker-font: 'PP Neue Montreal', system-ui, sans-serif;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  background: var(--sand-page-background);
+  color: var(--maker-text);
+  font-family: var(--maker-font);
+}
+
+.public-thing-canvas {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: transparent;
+}
+
+.zine-prompt-editor {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #000000;
+  color: #d8dde6;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.zine-prompt-editor > header {
+  display: flex;
+  min-height: 40px;
+  padding: 10px 12px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: #000000;
+}
+
+.zine-prompt-editor header > .zine-prompt-header-actions {
+  display: flex;
+  min-width: auto;
+  flex: none;
+  gap: 6px;
+}
+
+.zine-prompt-footer-row {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.zine-prompt-footer-left {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.zine-prompt-editor button.upload {
+  min-height: 30px;
+  padding: 6px 11px;
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: color-mix(in srgb, var(--maker-text, #e2e7ef) 78%, transparent);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.zine-prompt-editor button.upload:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.12);
+  color: #e2e7ef;
+}
+
+.zine-prompt-file {
+  color: #7fda95;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.zine-prompt-hint {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.zine-prompt-editor button {
+  flex: none;
+  min-height: 30px;
+  padding: 6px 11px;
+  border: 1px solid #3a414d;
+  border-radius: 3px;
+  background: #161a20;
+  color: #d8dde6;
+  font: 600 12px/1.2 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  cursor: pointer;
+}
+
+.zine-prompt-editor button:hover:not(:disabled) {
+  border-color: #697485;
+  background: #20252d;
+}
+
+/* Matched pair: same size/weight; Test is the preferred (brighter) action. */
+.zine-prompt-actions {
+  display: flex;
+  margin-left: auto;
+  gap: 6px;
+}
+
+.zine-prompt-editor button.save,
+.zine-prompt-editor button.test {
+  min-width: 72px;
+  min-height: 34px;
+  padding: 7px 16px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.zine-prompt-editor button.save {
+  border-color: #1a6b63;
+  background: #2a9d8f;
+  color: #041512;
+  box-shadow: none;
+  text-shadow: none;
+  filter: none;
+}
+
+.zine-prompt-editor button.save:hover:not(:disabled) {
+  border-color: #1f857b;
+  background: #34b4a4;
+  color: #03110f;
+}
+
+/* After Test: teal save, soft opacity breath — no glow / drop-shadow. */
+.zine-prompt-editor button.save.is-test-pending:not(:disabled) {
+  border-color: #0f5c55;
+  background: #2dd4bf;
+  background-image: none;
+  color: #042f2e;
+  box-shadow: none;
+  text-shadow: none;
+  filter: none;
+  animation: sand-save-breath 3.6s ease-in-out infinite;
+}
+
+.zine-prompt-editor button.save.is-test-pending:hover:not(:disabled) {
+  border-color: #0d4f49;
+  background: #5eead4;
+  color: #022c22;
+}
+
+.zine-prompt-editor button.save.is-saving,
+.zine-prompt-editor button.save.is-test-pending.is-saving {
+  animation: none;
+  border-color: #0f5c55;
+  background: #14b8a6;
+  background-image: none;
+  color: #042f2e;
+  opacity: 1;
+}
+
+@keyframes sand-save-breath {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+.zine-prompt-editor button.test {
+  border-color: #8ce99a;
+  background: #8ce99a;
+  color: #06140a;
+}
+
+.zine-prompt-editor button.test:hover:not(:disabled) {
+  border-color: #b6f2c0;
+  background: #b6f2c0;
+  color: #06140a;
+}
+
+.zine-prompt-editor button.revert {
+  margin-right: auto;
+  color: #b9c1cc;
+}
+
+.zine-prompt-editor button.stop {
+  min-width: 72px;
+  min-height: 34px;
+  padding: 7px 16px;
+  border-color: #8a3a3a;
+  background: #3a1616;
+  color: #f0c4c4;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.zine-prompt-editor button.stop:hover:not(:disabled) {
+  border-color: #c45a5a;
+  background: #5a2020;
+  color: #ffe0e0;
+}
+
+/* Admin-only: writes the design back to the site-wide baseline prompt. */
+.zine-prompt-editor button.master {
+  border-color: #4a6b53;
+  color: #7fda95;
+}
+
+.zine-prompt-editor button.master:hover:not(:disabled) {
+  border-color: #7fda95;
+  background: rgba(127, 218, 149, 0.08);
+}
+
+.zine-prompt-editor button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* Markdown editing best practice: ~14px monospace, 1.7 line height,
+   generous padding, soft wrap. Comfortable to read AND write. */
+.zine-prompt-editor textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 22px 24px 28px;
+  resize: none;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: #000000;
+  color: #e2e7ef;
+  caret-color: #8ce99a;
+  font: 14px/1.7 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  overflow-wrap: break-word;
+  tab-size: 2;
+}
+
+.zine-prompt-editor textarea:focus {
+  box-shadow: none;
+}
+
+.postcard-editor-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 16px 20px;
+}
+
+.postcard-editor .postcard-editor-field {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.postcard-editor .postcard-editor-field > span {
+  color: rgba(226, 231, 239, 0.62);
+  font: 700 11px/1.2 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.postcard-editor .postcard-editor-field input,
+.postcard-editor .postcard-editor-field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  outline: none;
+  background: #0a0a0a;
+  color: #e2e7ef;
+  caret-color: #8ce99a;
+  font: 15px/1.45 "PP Neue Montreal", system-ui, sans-serif;
+}
+
+.postcard-editor .postcard-editor-count-wrap {
+  position: relative;
+  display: block;
+}
+
+.postcard-editor .postcard-editor-count-wrap textarea {
+  padding-bottom: 26px;
+}
+
+.postcard-editor .postcard-editor-count {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  color: rgba(226, 231, 239, 0.42);
+  font: 600 10px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.postcard-editor .postcard-editor-field textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.postcard-editor .postcard-editor-field textarea.is-compact {
+  min-height: 0;
+  height: auto;
+}
+
+.postcard-editor .postcard-editor-field textarea.is-links {
+  min-height: 132px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.postcard-editor .postcard-editor-field input:focus,
+.postcard-editor .postcard-editor-field textarea:focus {
+  border-color: rgba(127, 218, 149, 0.55);
+}
+
+.postcard-editor-background-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.postcard-editor-background-tools small {
+  flex: 1 1 180px;
+  color: rgba(226, 231, 239, 0.5);
+  font: 500 12px/1.35 "PP Neue Montreal", system-ui, sans-serif;
+}
+
+.postcard-editor-hint {
+  flex: none;
+  color: rgba(226, 231, 239, 0.5);
+  font: 500 12px/1.35 "PP Neue Montreal", system-ui, sans-serif;
+}
+
+.postcard-editor-history {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.postcard-editor-history-thumb {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  background: #111;
+  cursor: pointer;
+}
+
+.postcard-editor-history-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.postcard-editor-history-thumb:hover:not(:disabled) {
+  border-color: rgba(127, 218, 149, 0.55);
+}
+
+.postcard-editor-history-thumb.is-active {
+  border-color: rgba(127, 218, 149, 0.85);
+}
+
+.postcard-editor-history-thumb:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+/* Postcard color controls — labeled swatches opening a react-colorful popover. */
+.postcard-editor-color-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.postcard-color-field {
+  position: relative;
+}
+
+.postcard-color-swatch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(226, 231, 239, 0.85);
+  font: 500 12px/1.2 "PP Neue Montreal", system-ui, sans-serif;
+  cursor: pointer;
+  text-align: left;
+}
+
+.postcard-color-swatch:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.postcard-color-swatch:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.postcard-color-chip {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22) inset;
+}
+
+.postcard-color-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.postcard-color-hex {
+  flex: none;
+  font: 500 11px/1 Inconsolata, ui-monospace, monospace;
+  color: rgba(226, 231, 239, 0.5);
+}
+
+.postcard-color-swatch.is-custom .postcard-color-hex {
+  color: rgba(127, 218, 149, 0.85);
+}
+
+.postcard-color-pop {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: #121316;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+}
+
+.postcard-color-pop .react-colorful {
+  width: 190px;
+  height: 150px;
+}
+
+.postcard-color-pop-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.postcard-color-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(226, 231, 239, 0.9);
+  font: 500 12px/1 Inconsolata, ui-monospace, monospace;
+}
+
+.postcard-color-input:focus {
+  outline: none;
+  border-color: rgba(127, 218, 149, 0.6);
+}
+
+.postcard-color-tool {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0 7px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(226, 231, 239, 0.8);
+  font: 500 11px/1 "PP Neue Montreal", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.postcard-color-tool:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.34);
+  color: rgba(226, 231, 239, 0.95);
+}
+
+.postcard-color-tool:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.postcard-editor-gradient-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 2px 2px 4px;
+  color: rgba(226, 231, 239, 0.7);
+  font: 500 12px/1.2 "PP Neue Montreal", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.postcard-editor-gradient-toggle.is-disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.postcard-editor-gradient-toggle input {
+  margin: 0;
+  accent-color: #7fda95;
+}
+
+.zine-prompt-editor footer {
+  display: flex;
+  min-width: 0;
+  padding: 9px 10px;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #000000;
+}
+
+.zine-prompt-editor footer small {
+  align-self: stretch;
+  min-height: 16px;
+  color: #98a1af;
+  font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Inline "Copy error" chip after a failed save/rebuild status message —
+   sized to the footer's small text, not the editor's full button scale. */
+.zine-prompt-editor footer small .zine-prompt-copy-error {
+  min-height: 0;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid #3a414d;
+  border-radius: 2px;
+  background: transparent;
+  color: #b9c1cc;
+  font: 700 8px/1.2 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.zine-prompt-editor footer small .zine-prompt-copy-error:hover {
+  border-color: #697485;
+  color: #f1f4f8;
+}
+
+.zine-prompt-editor footer > div:not(.zine-prompt-footer-row) {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.public-thing-stage iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  /* Keep the iframe canvas dark so transparent documents reveal the host
+     page wash (Scroll gradient / black) instead of a browser-gray plate. */
+  color-scheme: dark;
+}
+
+/* Identity thumbprint — an avatar-only maker link leading the overlaid object
+   tool row. No text label; the name lives in the tooltip. */
+.public-thing-byline {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: color-mix(in srgb, var(--maker-text, #fff) 62%, transparent);
+  font: 600 11px/1 var(--maker-font, Arial, sans-serif);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.public-thing-byline:hover {
+  color: var(--maker-text, #fff);
+}
+
+.public-thing-byline-avatar {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 50%;
+  color: #fff;
+  font: 700 9px/1 Arial, sans-serif;
+}
+
+.public-thing-byline-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ── Chat-first stage: one global Sand chrome for every profile ──── */
+.public-chat-stage {
+  /* Flat-black page; off-white chrome; charcoal chat fills. */
+  --maker-bg: #000000;
+  --maker-surface: #1c1c1f;
+  --maker-accent: #d4c4df;
+  --maker-text: #f1ebf5;
+  /* Shared fill for bubbles + composer — off-black on the dark page. */
+  --sand-chat-fill: #1c1c1f;
+  --sand-chat-fill-hover: #29292d;
+  --sand-chat-ink: #f0ebe6;
+  --maker-font: 'PP Neue Montreal', system-ui, sans-serif;
+  --maker-thread-pad: 28px 0 36px;
+  --maker-msg-gap: 28px;
+  --maker-card-gap: 12px;
+  --maker-type-scale: 1;
+  --maker-pattern: none;
+  --maker-pattern-size: auto;
+  --maker-page-max: 760px;
+  --maker-page-align: center;
+  /* Avatar rails outside the shared content column (composer + bubbles). */
+  --sand-side-rail: 40px;
+  --sand-side-gap: 12px;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background-color: var(--maker-bg);
+  background-image: var(--maker-pattern);
+  background-size: var(--maker-pattern-size);
+  color: var(--maker-text);
+  font-family: var(--maker-font);
+}
+
+/* Global Sand page atmosphere: flat black. */
+.public-chat-stage[data-theme='front'] {
+  background-color: #000000;
+  background-image: var(--sand-page-background);
+  background-size: 100% 100%;
+}
+
+/* Sand stages: scrollbar hidden until hover / scroll. Prompt textarea keeps
+   a quiet always-on thumb (editing surface). */
+.public-chat-stage {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: auto;
+}
+
+.zine-prompt-editor textarea {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.public-chat-stage::-webkit-scrollbar,
+.zine-prompt-editor textarea::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.public-chat-stage::-webkit-scrollbar-track,
+.zine-prompt-editor textarea::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.public-chat-stage::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: transparent;
+  transition: background 2.4s ease;
+}
+
+.public-chat-stage:hover,
+.public-chat-stage.is-scrolling {
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.public-chat-stage:hover::-webkit-scrollbar-thumb,
+.public-chat-stage.is-scrolling::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  transition: background 180ms ease;
+}
+
+.public-chat-stage:hover::-webkit-scrollbar-thumb:hover,
+.public-chat-stage.is-scrolling::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.zine-prompt-editor textarea::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.zine-prompt-editor textarea::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.public-chat-page {
+  width: min(var(--maker-page-max), 100%);
+  margin-left: auto;
+  margin-right: auto;
+  padding: var(--maker-thread-pad);
+  padding-left: 28px;
+  padding-right: 28px;
+  padding-bottom: 48px;
+}
+
+/* Front + profile gallery pages: keep a comfortable scroll buffer under the
+   composer so the last cards / prompt never sit flush against the viewport. */
+.sand-front-stage .public-chat-page,
+.sand-profile-stage .public-chat-page {
+  padding-bottom: 300px;
+}
+
+.object-workspace-chat .public-chat-stage.public-object-conversation {
+  --maker-page-max: 100%;
+  --maker-thread-pad: 16px 0 24px;
+  --maker-msg-gap: 18px;
+  border-left: 0;
+  height: 100%;
+}
+
+.object-workspace-chat .public-object-conversation .public-chat-page {
+  width: min(var(--maker-page-max), 100%);
+  padding-left: 16px;
+  padding-right: 12px;
+  padding-bottom: 120px;
+}
+
+/* Closing the object panel restores the centered single-column chat layout. */
+.object-workspace.is-chat-solo .object-workspace-chat .public-chat-stage.public-object-conversation {
+  --maker-page-max: 760px;
+  --maker-thread-pad: 28px 0 36px;
+  --maker-msg-gap: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.object-workspace.is-chat-solo .object-workspace-chat .public-object-conversation .public-chat-page {
+  width: min(var(--maker-page-max), 100%);
+  padding-left: 28px;
+  padding-right: 28px;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.theme-byline {
+  margin: 0 0 22px;
+  color: color-mix(in srgb, var(--maker-text) 55%, transparent);
+  font-family: var(--maker-font);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.theme-byline a {
+  color: color-mix(in srgb, var(--maker-text) 78%, transparent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.theme-byline a:hover {
+  text-decoration: none;
+  color: var(--maker-text);
+}
+
+.theme-byline em {
+  font-style: italic;
+  font-weight: 400;
+}
+
+.public-chat-msg {
+  width: 100%;
+  margin: 0 0 var(--maker-msg-gap);
+  font-size: calc(16px * var(--maker-type-scale));
+}
+
+.public-chat-msg > small {
+  display: block;
+  margin-bottom: 8px;
+  color: color-mix(in srgb, var(--maker-text) 42%, transparent);
+  font: 600 11px/1 var(--maker-font);
+}
+
+/* Thread pages (non-feed) stack user salvos to the right. Feed rows use the
+   3-column rail grid instead — don't let this flex rule override that. */
+.public-chat-msg.user:not(.sand-feed-msg) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.public-chat-msg.user > small {
+  width: 100%;
+  max-width: 92%;
+  text-align: right;
+}
+
+.public-chat-salvo {
+  width: 100%;
+  max-width: 92%;
+  padding: 18px 20px 20px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--sand-chat-fill);
+  color: var(--sand-chat-ink, #f0ebe6);
+  transition: background 0.16s ease;
+}
+
+.public-chat-salvo:hover {
+  background: var(--sand-chat-fill-hover);
+}
+
+.public-chat-salvo h1 {
+  margin: 0;
+  color: var(--sand-chat-ink, #f0ebe6);
+  font-family: var(--maker-font);
+  font-size: calc(24px * var(--maker-type-scale));
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.public-chat-body {
+  margin: 12px 0 0;
+  color: color-mix(in srgb, var(--sand-chat-ink, #f0ebe6) 78%, transparent);
+  font-family: var(--maker-font);
+  font-size: calc(18px * var(--maker-type-scale));
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.public-chat-followup > p {
+  margin: 0;
+  color: var(--sand-chat-ink, #f0ebe6);
+  white-space: pre-wrap;
+}
+
+.public-chat-continuation.assistant {
+  margin-bottom: calc(var(--maker-msg-gap) * 1.25);
+}
+
+.public-chat-continuation a {
+  color: var(--maker-accent);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.public-chat-assistant > p {
+  margin: 0 0 16px;
+  max-width: 54ch;
+  color: color-mix(in srgb, var(--sand-chat-ink, #f0ebe6) 88%, transparent);
+  font-family: var(--maker-font);
+  font-size: calc(16px * var(--maker-type-scale));
+  font-weight: 500;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.public-chat-assistant strong {
+  color: var(--sand-chat-ink, #f0ebe6);
+  font-weight: 700;
+}
+
+.public-chat-assistant em {
+  font-style: italic;
+}
+
+.public-chat-pending {
+  width: 100%;
+}
+
+.public-chat-thinking-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--maker-accent) 18%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--maker-surface) 76%, transparent);
+  color: color-mix(in srgb, var(--maker-text) 58%, transparent);
+  font-family: var(--maker-font);
+  font-size: calc(13px * var(--maker-type-scale));
+}
+
+.public-chat-thinking-dots,
+.public-chat-send-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.public-chat-thinking-dots i,
+.public-chat-send-dots i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: public-chat-dot 1.05s ease-in-out infinite;
+}
+
+.public-chat-thinking-dots i:nth-child(2),
+.public-chat-send-dots i:nth-child(2) {
+  animation-delay: 0.14s;
+}
+
+.public-chat-thinking-dots i:nth-child(3),
+.public-chat-send-dots i:nth-child(3) {
+  animation-delay: 0.28s;
+}
+
+.public-chat-send-dots {
+  color: var(--maker-bg);
+}
+
+.public-chat-send-dots i {
+  width: 3px;
+  height: 3px;
+}
+
+@keyframes public-chat-dot {
+  0%, 60%, 100% {
+    opacity: 0.5;
+    transform: translateY(0) scale(0.82);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1);
+  }
+}
+
+.public-chat-composer {
+  margin-top: 28px;
+  padding: 0;
+  border-top: 0;
+  background: transparent;
+}
+
+.public-chat-composer-box {
+  width: 100%;
+  margin: 0;
+  padding: 14px 16px 14px;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  background: var(--sand-chat-fill);
+  color: var(--sand-chat-ink, #f2f2f2);
+  box-shadow: none;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.public-chat-composer-box:hover,
+.public-chat-composer-box:focus-within {
+  background: var(--sand-chat-fill-hover);
+  border-color: color-mix(in srgb, var(--sand-chat-ink, #f2f2f2) 16%, transparent);
+}
+
+.public-chat-composer-box textarea {
+  display: block;
+  width: 100%;
+  /* Match query bubbles: Montreal Regular, 15px / 1.5. */
+  min-height: calc(3 * 1.5em);
+  /* JS follows wrapped content to the same twenty-row ceiling. */
+  max-height: calc(29em + 12px);
+  resize: none;
+  overflow-y: hidden;
+  padding: 2px 6px 12px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--sand-chat-ink, #f2f2f2);
+  font-family: 'PP Neue Montreal', system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.public-chat-composer-box textarea::placeholder {
+  color: color-mix(in srgb, var(--sand-chat-ink, #f2f2f2) 42%, transparent);
+  font-family: inherit;
+  font-weight: 400;
+}
+
+.public-chat-composer-box textarea:disabled {
+  opacity: 0.65;
+}
+
+.public-chat-composer-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 4px 2px 6px;
+}
+
+.public-chat-composer-box.has-inline-avatar .public-chat-composer-row {
+  gap: 8px;
+  padding: 0 4px 0 0;
+}
+
+.public-chat-composer-box .public-chat-composer-avatar.sand-feed-avatar {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+}
+
+.public-chat-composer-handle {
+  flex: none;
+  padding: 0 0 5px;
+  color: color-mix(in srgb, var(--sand-chat-ink, #f2f2f2) 78%, transparent);
+  font-family: 'PP Neue Montreal', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.public-chat-composer-row small {
+  flex: none;
+  padding: 0 4px 5px 2px;
+  color: color-mix(in srgb, var(--sand-chat-ink, #f2f2f2) 55%, transparent);
+  font-family: 'PP Neue Montreal', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.public-chat-composer-row > button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sand-chat-ink, #f2f2f2);
+  color: #111;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.public-chat-composer-row > button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ── Composer pickers — Templates + Model share one pill/menu system.
+   Two quiet select pills in the bottom-right; each opens a rich menu
+   (icon / name / one-line blurb per option). ── */
+.sand-composer-pickers {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.sand-picker {
+  position: relative;
+  flex: none;
+}
+
+.sand-picker-trigger {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--sand-chat-ink, #f2f2f2) 12%, transparent);
+  color: color-mix(in srgb, var(--sand-chat-ink, #f2f2f2) 82%, transparent);
+  font-family: 'PP Neue Montreal', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+
+.sand-picker-trigger:hover,
+.sand-picker-trigger[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--sand-chat-ink, #f2f2f2) 18%, transparent);
+  color: color-mix(in srgb, var(--sand-chat-ink, #f2f2f2) 95%, transparent);
+}
+
+.sand-picker-trigger:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Active template fills with the type color. */
+.sand-picker-trigger.has-selection {
+  background: color-mix(in srgb, var(--picker-accent) 28%, transparent);
+  color: color-mix(in srgb, var(--sand-chat-ink, #f2f2f2) 95%, transparent);
+}
+
+.sand-picker-trigger.has-selection:hover,
+.sand-picker-trigger.has-selection[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--picker-accent) 38%, transparent);
+}
+
+.sand-picker-trigger-glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--picker-accent, currentColor);
+}
+
+.sand-picker-trigger-glyph .sand-type-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.sand-picker-caret {
+  font-size: 11px;
+  line-height: 1;
+  opacity: 0.55;
+}
+
+.sand-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.sand-picker-menu {
+  position: absolute;
+  right: 0;
+  z-index: 61;
+  display: grid;
+  min-width: 240px;
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--maker-text, #eee) 14%, transparent);
+  border-radius: 12px;
+  background: var(--maker-bg, #141619);
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.45);
+  font-family: 'PP Neue Montreal', system-ui, sans-serif;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sand-picker-menu.opens-up {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+
+.sand-picker-menu.opens-down {
+  top: calc(100% + 8px);
+  bottom: auto;
+}
+
+.sand-picker-group + .sand-picker-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--maker-text, #eee) 10%, transparent);
+}
+
+.sand-picker-group-label {
+  display: block;
+  padding: 4px 9px 2px;
+  color: color-mix(in srgb, var(--maker-text, #eee) 42%, transparent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sand-picker-option,
+.sand-picker-keys {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--maker-text, #eee);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sand-picker-option:hover,
+.sand-picker-keys:hover {
+  background: color-mix(in srgb, var(--maker-text, #eee) 8%, transparent);
+}
+
+.sand-picker-option.selected {
+  background: color-mix(in srgb, var(--picker-accent, var(--maker-text, #eee)) 10%, transparent);
+}
+
+.sand-picker-option-glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--picker-accent, currentColor);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.sand-picker-option-glyph .sand-type-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.sand-picker-option-main {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.sand-picker-option-main strong {
+  color: var(--maker-text, #eee);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.sand-picker-option-main small {
+  color: color-mix(in srgb, var(--maker-text, #eee) 52%, transparent);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.sand-picker-option-mark {
+  margin-left: auto;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+/* Unsynced provider — whole row stays quiet until a key is added. */
+.sand-picker-option.locked {
+  opacity: 0.5;
+}
+
+.sand-picker-option.locked:hover {
+  opacity: 0.7;
+}
+
+.sand-picker-keys {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--maker-text, #eee) 10%, transparent);
+  border-radius: 0;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.55;
+}
+
+.sand-picker-keys:hover {
+  opacity: 0.85;
+}
+
+.public-chat-composer-error {
+  width: 100%;
+  margin: 8px 0 0;
+  color: #ff8c8c;
+  font-size: 11px;
+}
+
+.public-chat-composer-error button,
+.sand-build-error-retry,
+.sand-build-error-copy-btn {
+  margin-left: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.public-chat-composer-error button:hover,
+.sand-build-error-retry:hover:not(:disabled),
+.sand-build-error-copy-btn:hover {
+  opacity: 0.85;
+}
+
+.sand-build-error-retry:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.sand-build-error-copy {
+  margin: 0;
+}
+
+.sand-build-error-actions {
+  display: inline;
+}
+
+.sand-build-error-actions .sand-build-error-retry,
+.sand-build-error-actions .sand-build-error-copy-btn,
+.public-chat-composer-error .sand-build-error-copy-btn {
+  margin-left: 0.65em;
+}
+
+/* ── Theme styling: same chat template everywhere, different skins ── */
+
+/* MINIMAL — bare paper */
+.public-chat-stage[data-theme='minimal'] {
+  --maker-page-max: 520px;
+}
+.public-chat-stage[data-theme='minimal'] .public-chat-salvo {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.public-chat-stage[data-theme='minimal'] .public-chat-composer-box {
+  border-radius: 0;
+  border-width: 0 0 1px;
+  box-shadow: none;
+  background: transparent;
+}
+
+/* EDITORIAL — cream magazine, stacked covers */
+.public-chat-stage[data-theme='editorial'] {
+  --maker-page-max: 640px;
+}
+.public-chat-stage[data-theme='editorial'] .public-chat-salvo {
+  padding: 0 0 20px;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid color-mix(in srgb, var(--maker-text) 18%, transparent);
+}
+.public-chat-stage[data-theme='editorial'] .public-chat-salvo h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: calc(36px * var(--maker-type-scale));
+  font-weight: 500;
+}
+
+/* GARDEN — soft clearing, rounded surfaces */
+.public-chat-stage[data-theme='garden'] {
+  --maker-page-max: 720px;
+}
+.public-chat-stage[data-theme='garden'] .public-chat-salvo {
+  border-radius: 28px;
+  padding: 28px 24px;
+  background: color-mix(in srgb, var(--maker-surface) 92%, white);
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--maker-accent) 12%, transparent);
+}
+
+/* GEOCITIES — 1999 surfaces (chunky borders, hot colors) */
+.public-chat-stage[data-theme='geocities'] {
+  --maker-page-max: 920px;
+  border-left: 4px ridge #c0c0c0;
+  font-family: 'Comic Sans MS', 'Chalkboard SE', cursive;
+}
+.public-chat-stage[data-theme='geocities'] .public-chat-salvo {
+  border: 3px outset #c0c0c0;
+  border-radius: 0;
+  background: #000;
+  box-shadow: 4px 4px 0 #ff00ff;
+}
+.public-chat-stage[data-theme='geocities'] .public-chat-salvo h1 {
+  color: #ffff00;
+  text-shadow: 2px 2px #ff00ff;
+}
+.public-chat-stage[data-theme='geocities'] .public-chat-composer-box {
+  border: 3px inset #c0c0c0;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: none;
+  color: #000;
+}
+.public-chat-stage[data-theme='geocities'] .public-chat-composer-box textarea {
+  color: #000;
+  font-family: 'Comic Sans MS', 'Chalkboard SE', cursive;
+}
+
+/* TERMINAL — CRT log surfaces */
+.public-chat-stage[data-theme='terminal'] {
+  --maker-page-max: 900px;
+}
+.public-chat-stage[data-theme='terminal'] .public-chat-salvo {
+  padding: 12px 14px;
+  font-family: 'Geist Mono', ui-monospace, monospace;
+}
+
+/* CINEMA — letterboxed strip */
+.public-chat-stage[data-theme='cinema'] {
+  --maker-page-max: 560px;
+  background-image:
+    linear-gradient(90deg, #000 0%, #000 12%, transparent 12%, transparent 88%, #000 88%, #000 100%),
+    var(--maker-pattern);
+}
+.public-chat-stage[data-theme='cinema'] .public-chat-salvo {
+  border-radius: 0;
+  background: color-mix(in srgb, var(--maker-surface) 88%, black);
+  border: 1px solid color-mix(in srgb, var(--maker-accent) 30%, transparent);
+}
+
+/* RADIO — warm playlist rows */
+.public-chat-stage[data-theme='radio'] {
+  --maker-page-max: 680px;
+}
+.public-chat-stage[data-theme='radio'] .public-chat-salvo {
+  border-radius: 18px;
+  background: linear-gradient(180deg, #3a2c22, #1a1410);
+}
+
+/* ZINE — xerox paste-up surfaces */
+.public-chat-stage[data-theme='zine'] {
+  --maker-page-max: 580px;
+}
+.public-chat-stage[data-theme='zine'] .public-chat-salvo {
+  border-radius: 0;
+  background: var(--maker-surface);
+  border: 2px solid var(--maker-text);
+  box-shadow: 6px 6px 0 var(--maker-accent);
+}
+
+/* HUD — scanlines, panel borders */
+.public-chat-stage[data-theme='hud'] {
+  --maker-page-max: 860px;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 3px,
+      rgba(0, 0, 0, 0.12) 3px,
+      rgba(0, 0, 0, 0.12) 4px
+    ),
+    var(--maker-pattern);
+}
+.public-chat-stage[data-theme='hud'] .public-chat-salvo {
+  border-radius: 0;
+  border: 1px solid color-mix(in srgb, var(--maker-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--maker-surface) 80%, black);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--maker-accent) 20%, transparent);
+}
+
+/* GOLD — formal warm stage */
+.public-chat-stage[data-theme='gold'] {
+  --maker-page-max: 520px;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--maker-accent) 22%, transparent), transparent 45%),
+    linear-gradient(180deg, #2a1a0c, var(--maker-bg) 40%);
+}
+.public-chat-stage[data-theme='gold'] .public-chat-salvo {
+  border-radius: 0;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--maker-accent) 35%, transparent);
+  padding: 28px 22px;
+}
+
+@media (max-width: 900px) {
+  .public-chat-stage[data-theme='cinema'] {
+    background-image: var(--maker-pattern);
+  }
+}
+
+.fork-thing-control {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.fork-thing-control button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.88);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fork-thing-control button:disabled {
+  opacity: 0.5;
+}
+
+.fork-thing-control small {
+  max-width: 120px;
+  color: #ff8c8c;
+  text-align: right;
+}
+
+.public-source-links {
+  display: grid;
+  gap: 7px;
+}
+
+.public-source-links a {
+  overflow-wrap: anywhere;
+  color: rgba(255, 255, 255, 0.9);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.28);
+  text-underline-offset: 2px;
+}
+
+.public-code-response > p {
+  margin-bottom: 8px !important;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.public-code-block {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 7px;
+  background: #0a0a0a;
+}
+
+.public-code-block > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 9px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+  background: #181818;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.public-code-block > header small {
+  margin: 0;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+
+.public-thing-projects {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.public-thing-stage iframe {
+  scrollbar-width: thin;
+}
+
+.things-profile {
+  min-height: 100dvh;
+  padding: 54px 20px;
+  background: #000000;
+  color: rgba(240, 240, 240, 0.94);
+  font: 12px/1.5 Arial, sans-serif;
+}
+
+.things-profile a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.things-profile > header,
+.things-profile > section,
+.things-profile > footer {
+  width: min(480px, 100%);
+  margin: 0 auto;
+}
+
+.things-profile > header {
+  margin-bottom: 42px;
+  text-align: center;
+}
+
+.things-profile > header img {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.things-profile h1 {
+  margin: 12px 0 2px;
+  font: 32px/1 Georgia, serif;
+}
+
+.things-profile > header div,
+.things-profile > header span,
+.things-profile > header p,
+.things-profile small,
+.things-profile-empty {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.things-profile > header p {
+  max-width: 42ch;
+  margin: 12px auto;
+}
+
+.things-profile > section > a {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.13);
+}
+
+.things-profile > section > a:last-of-type {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.13);
+}
+
+.things-profile h2 {
+  margin: 0;
+  font: 22px/1.1 Georgia, serif;
+}
+
+.things-profile section p {
+  margin: 5px 0 0;
+}
+
+.things-profile small {
+  flex: none;
+}
+
+.things-profile > footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 44px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.things-network-shell {
+  --network-line: rgba(255, 255, 255, 0.12);
+  --network-muted: rgba(255, 255, 255, 0.52);
+  display: grid;
+  grid-template-columns: 164px minmax(0, 1fr) calc((100vw - 164px) / 2);
+  width: 100%;
+  min-width: 600px;
+  height: calc(100dvh - var(--construction-bar-h, 0px));
+  overflow: hidden;
+  background: #000000;
+  color: rgba(240, 240, 240, 0.94);
+  font: 11px/1.45 Arial, sans-serif;
+}
+
+.things-network-shell a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.things-network-sidebar {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border-right: 1px solid var(--network-line);
+  background: #121212;
+}
+
+.things-network-sidebar > header {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 13px 11px 11px;
+  border-bottom: 1px solid var(--network-line);
+}
+
+.things-network-sidebar > header a {
+  font: 18px/1 Georgia, serif;
+}
+
+.things-network-sidebar > header span,
+.things-network-sidebar small,
+.things-network-main header p,
+.things-network-main header > span,
+.things-network-context p,
+.things-recent-list small,
+.things-recent-list time {
+  color: var(--network-muted);
+}
+
+.things-network-sidebar nav {
+  flex: 1;
+  padding-top: 9px;
+}
+
+.things-network-sidebar nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 11px;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.things-network-sidebar nav a:hover,
+.things-network-sidebar nav a.active {
+  background: rgba(255, 255, 255, 0.08);
+  color: white;
+}
+
+.things-network-make {
+  padding: 10px 11px;
+  border-top: 1px solid var(--network-line);
+}
+
+.things-network-main {
+  min-width: 0;
+  overflow-y: auto;
+  background: #171717;
+}
+
+.things-network-main > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--network-line);
+  background: #141414;
+}
+
+.things-network-main h1,
+.things-network-main p {
+  margin: 0;
+}
+
+.things-network-main h1 {
+  font: 600 14px/1.2 Arial, sans-serif;
+}
+
+.things-network-main header p {
+  margin-top: 3px;
+}
+
+.things-member-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--network-line);
+}
+
+.things-member-grid > a {
+  display: flex;
+  min-height: 128px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 9px;
+  background: #171717;
+  text-align: center;
+}
+
+.things-member-grid > a:hover {
+  background: #202020;
+}
+
+.things-member-avatar {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  overflow: hidden;
+  margin-bottom: 9px;
+  border-radius: 50%;
+  font: 20px/1 Georgia, serif;
+}
+
+.things-member-avatar img,
+.things-recent-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.things-member-grid strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.things-member-grid small {
+  color: var(--network-muted);
+}
+
+.things-recent-list > a {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--network-line);
+}
+
+.things-recent-list > a:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.things-recent-avatar {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #303030;
+}
+
+.things-recent-list > a > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.things-recent-list strong,
+.things-recent-list small {
+  display: block;
+}
+
+.things-recent-list p {
+  margin-top: 4px;
+}
+
+.things-recent-list time {
+  flex: none;
+  font-size: 9px;
+}
+
+.things-network-context {
+  padding: 18px;
+  border-left: 1px solid var(--network-line);
+  background: #101010;
+}
+
+.things-network-context h2 {
+  margin: 0;
+  font: 600 14px/1.25 Arial, sans-serif;
+}
+
+.things-network-context p {
+  max-width: 42ch;
+  margin: 10px 0 18px;
+  line-height: 1.6;
+}
+
+.things-network-context a {
+  text-decoration: underline;
+}
+
+/* ── Maker theme settings (profile / pieratt admin) ──────────────── */
+.maker-theme-settings-trigger {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 7px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.88);
+  font: 600 12px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+
+.maker-theme-settings-trigger small {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.maker-theme-settings-trigger:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.maker-theme-settings-trigger.locked {
+  border-color: rgba(255, 255, 255, 0.13);
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.maker-theme-settings-trigger.compact {
+  margin-top: 0;
+  padding: 5px 9px;
+  font-size: 11px;
+}
+
+.theme-byline .maker-theme-settings-trigger {
+  margin-left: 8px;
+}
+
+.maker-theme-settings-backdrop {
+  --sand-modal-bg: #121014;
+  --sand-modal-bg-deep: #0c0b0f;
+  --sand-modal-surface: #1a1720;
+  --sand-modal-border: rgba(160, 148, 176, 0.22);
+  --sand-modal-text: #ebe6f0;
+  --sand-modal-muted: rgba(220, 210, 232, 0.55);
+  --sand-modal-input: #1a1720;
+  --sand-modal-accent: #b8a9c9;
+  --sand-modal-error: #e8a0b0;
+  --sand-modal-scrim: rgba(0, 0, 0, 0.72);
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: var(--sand-modal-scrim);
+}
+
+.maker-theme-settings-modal {
+  display: grid;
+  width: min(560px, calc(100vw - 36px));
+  height: min(620px, calc(100dvh - 40px));
+  max-height: calc(100dvh - 40px);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  border: 1px solid var(--sand-modal-border);
+  border-radius: 10px;
+  background: var(--sand-modal-bg);
+  color: var(--sand-modal-text);
+  font: 12px/1.45 'PP Neue Montreal', system-ui, sans-serif;
+}
+
+.maker-theme-settings-modal > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 17px 12px;
+  border-bottom: 1px solid rgba(188, 168, 214, 0.14);
+}
+
+.maker-theme-settings-modal > header h2 {
+  margin: 0;
+  font: 700 16px/1.2 'PP Neue Montreal', system-ui, sans-serif;
+}
+
+.maker-theme-settings-modal > header p {
+  margin: 5px 0 0;
+  color: var(--sand-modal-muted);
+  font-size: 11px;
+}
+
+.maker-theme-settings-modal > header button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid var(--sand-modal-border);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(239, 234, 246, 0.88);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.maker-theme-settings-body {
+  min-height: 0;
+  padding: 18px 20px;
+  overflow: auto;
+}
+
+.maker-settings-tabs {
+  display: flex;
+  min-width: 0;
+  padding: 0 14px;
+  border-bottom: 1px solid rgba(188, 168, 214, 0.14);
+}
+
+.maker-settings-tabs > button {
+  min-width: 0;
+  flex: 1;
+  padding: 11px 5px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--sand-modal-muted, rgba(255, 255, 255, 0.55));
+  font: 600 11px/1 'PP Neue Montreal', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.maker-settings-tabs > button:hover {
+  color: rgba(239, 234, 246, 0.88);
+}
+
+.maker-settings-tabs > button.active {
+  border-bottom-color: var(--sand-modal-accent, rgba(255, 255, 255, 0.9));
+  color: var(--sand-modal-text, rgba(255, 255, 255, 0.95));
+}
+
+.maker-settings-panel[hidden] {
+  display: none;
+}
+
+.maker-theme-settings-body > .maker-settings-panel {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.maker-theme-settings-body > .maker-settings-panel + .maker-settings-panel:not([hidden]) {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.maker-theme-settings-modal > footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 17px 16px;
+  border-top: 1px solid rgba(188, 168, 214, 0.14);
+  background: var(--sand-modal-bg-deep, #100e16);
+}
+
+.maker-theme-settings-modal > footer button {
+  padding: 8px 12px;
+  border: 1px solid var(--sand-modal-border, rgba(255, 255, 255, 0.16));
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sand-modal-text, #f2f2f2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.maker-theme-settings-modal > footer button.primary {
+  border-color: rgba(184, 169, 201, 0.45);
+  background: var(--sand-modal-surface, #1a1720);
+  color: var(--sand-modal-accent, #b8a9c9);
+}
+
+.maker-theme-settings-modal > footer button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.maker-theme-settings-error {
+  margin: 10px 0 0;
+  color: var(--sand-modal-error, #e8a0b0);
+  font-size: 11px;
+}
+
+.maker-settings-locked p {
+  margin: 4px 0 10px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ── Avatar prefs (Cloudinary-backed) ────────────────────────────── */
+.maker-avatar-editor {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.maker-avatar-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.maker-avatar-tabs button {
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  font: 600 12px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+
+.maker-avatar-tabs button.active {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* Tab panes reuse the avatar row layout; the editor container owns the divider. */
+.maker-avatar-editor .maker-avatar-settings {
+  margin-top: 14px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* AI facet editor: big live preview + rotation steps + zoom slider. */
+.maker-facet-preview {
+  display: block;
+  flex: none;
+}
+
+.maker-facet-preview .sand-feed-avatar.is-ai {
+  display: block;
+  width: 88px;
+  height: 88px;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.maker-facet-rotations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.maker-facet-rotations button {
+  min-width: 40px;
+  padding: 6px 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.6);
+  font: 600 11px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+
+.maker-facet-rotations button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.maker-facet-rotations button.active {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.maker-facet-zoom {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.maker-facet-zoom span {
+  color: rgba(255, 255, 255, 0.55);
+  font: 600 11px/1 Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.maker-facet-zoom input[type='range'] {
+  width: 100%;
+  accent-color: rgba(255, 255, 255, 0.85);
+}
+
+.maker-avatar-settings {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.maker-avatar-preview {
+  display: block;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.maker-avatar-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.maker-avatar-settings > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.maker-avatar-settings strong {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 14px;
+}
+
+.maker-avatar-settings p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 12px;
+}
+
+.maker-avatar-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.maker-avatar-actions button {
+  padding: 7px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.88);
+  font: 600 12px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+
+.maker-avatar-actions button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.maker-avatar-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.maker-avatar-actions button.danger {
+  border-color: rgba(255, 140, 140, 0.4);
+  color: #ff8c8c;
+}
+
+.maker-avatar-error {
+  color: #ff8c8c;
+  font-size: 11px;
+}
+
+.maker-account-settings {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.maker-account-settings > div {
+  display: grid;
+  gap: 4px;
+}
+
+.maker-account-settings strong {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 14px;
+}
+
+.maker-account-settings p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 12px;
+}
+
+.maker-account-settings label {
+  display: grid;
+  gap: 6px;
+}
+
+.maker-account-settings label > span {
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 12px;
+}
+
+.maker-account-settings input,
+.maker-account-settings textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: #090909;
+  color: rgba(255, 255, 255, 0.82);
+  font: 500 13px/1.35 Arial, sans-serif;
+  resize: vertical;
+}
+
+.maker-account-settings label > small {
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+/* ── Personality settings chat (prompt → anchors) ────────────────── */
+.maker-personality-modal {
+  width: min(560px, calc(100vw - 36px));
+}
+
+/* ————— Sand profile — the default page every chat feeds into ————— */
+
+.sand-masthead {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 8px 0 44px;
+  text-align: center;
+}
+
+.sand-profile-stage .sand-masthead {
+  margin-bottom: 12px;
+}
+
+.sand-profile-stage .sand-front-composer {
+  margin-top: 0;
+  margin-bottom: 36px;
+}
+
+/* /new — Google-classic: one dominating composer, slightly above mid-viewport.
+   Left nav stays; the stage is otherwise empty. */
+.sand-new-chat-stage {
+  --maker-page-max: min(720px, 100%);
+  --maker-thread-pad: 0;
+}
+
+.sand-new-chat-stage .public-chat-page {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+  /* Extra bottom pad pulls the block a touch above true center.
+     Nudge ~10px up so /new matches the front-page composer seat. */
+  padding-top: clamp(14px, calc(6vh - 10px), 54px);
+  padding-bottom: clamp(82px, calc(22vh + 10px), 230px);
+}
+
+.sand-new-chat-stage .sand-new-page-composer {
+  width: 100%;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.sand-new-chat-stage .sand-new-page-composer .public-chat-composer-box {
+  padding: 18px 20px 16px;
+  border-radius: 26px;
+}
+
+.sand-new-chat-stage .sand-new-page-composer .public-chat-composer-box textarea {
+  min-height: calc(4 * 1.5em);
+  font-size: 17px;
+}
+
+/* Once a pending preview lands under the input, stop forcing a hero stage. */
+.sand-new-chat-stage:has(.public-chat-pending) .public-chat-page {
+  justify-content: flex-start;
+  min-height: 0;
+  padding-top: clamp(18px, calc(8vh - 10px), 62px);
+  padding-bottom: 300px;
+}
+
+.sand-profile-stage .sand-front-composer.sand-gallery-composer {
+  /* Front home: input sits under the thumbnail grid. */
+  margin-top: 36px;
+  margin-bottom: 28px;
+}
+
+/* Post pages reuse the profile masthead; keep name/handle links quiet. */
+.sand-post-masthead h1 a,
+.sand-post-masthead .sand-masthead-handle a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sand-post-masthead h1 a:hover,
+.sand-post-masthead .sand-masthead-handle a:hover {
+  color: var(--maker-text);
+}
+
+.sand-post-masthead .sand-masthead-avatar {
+  cursor: pointer;
+}
+
+
+.sand-masthead-avatar {
+  display: block;
+  overflow: hidden;
+  /* 20% smaller than the prior 88px lockup. */
+  width: 70px;
+  height: 70px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+}
+
+/* Front + profile + post main-column headers share this lockup. */
+.sand-masthead-front {
+  gap: 2px;
+}
+
+.sand-masthead-front h1 {
+  font-size: 24px;
+}
+
+/* Front-page hero: WV + bio in the center column (aligned with input).
+   Scoped to .sand-masthead-wordmark only — left-nav .sand-home-wordmark
+   is a separate instance and must not inherit these rules. */
+.sand-masthead-front.sand-masthead-wordmark {
+  display: grid;
+  grid-template-columns: var(--sand-side-rail) minmax(0, 1fr) var(--sand-side-rail);
+  column-gap: var(--sand-side-gap);
+  justify-items: stretch;
+  width: 100%;
+  gap: 10px var(--sand-side-gap);
+  text-align: center;
+}
+
+.sand-masthead-wordmark .sand-masthead-wish {
+  grid-column: 2;
+  position: relative;
+  width: 100%;
+}
+
+.sand-masthead-wordmark .sand-masthead-stretch {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  margin: 0;
+  font-size: 0;
+  line-height: 0;
+}
+
+.sand-masthead-wish-line {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sand-masthead-wordmark .sand-masthead-bio {
+  grid-column: 2;
+  position: static;
+  z-index: 1;
+  width: max-content;
+  max-width: 42ch;
+  margin: 12px auto 0;
+  transform: none;
+  text-align: center;
+  justify-self: center;
+}
+
+/*
+  Front-page WV wordmark — tweak here:
+
+    --sand-mark-w    width of the wordmark (+ bio band)
+    --sand-mark-gap  space under the bio before the composer
+*/
+.sand-site-home .sand-masthead-front.sand-masthead-wordmark {
+  --sand-mark-w: 400px;
+  --sand-mark-gap: 20px;
+  gap: 6px var(--sand-side-gap);
+  margin-bottom: var(--sand-mark-gap);
+}
+
+.sand-site-home .sand-masthead-wordmark .sand-masthead-wish {
+  width: min(var(--sand-mark-w), 100%);
+  justify-self: center;
+}
+
+/* Front page only — bio sits under the headline mark. */
+.sand-site-home .sand-masthead-front.sand-masthead-wordmark .sand-masthead-bio {
+  position: static;
+  top: auto;
+  left: auto;
+  width: max-content;
+  max-width: min(36ch, 100%);
+  margin: 14px auto 0;
+  transform: none;
+  color: color-mix(in srgb, var(--maker-text) 58%, transparent);
+  font: 500 16px/1.4 Georgia, 'Times New Roman', serif;
+  text-align: center;
+}
+
+.sand-profile-card-unit.is-postcard .sand-profile-card-title {
+  font: 500 16px/1.25 Georgia, 'Times New Roman', serif;
+  letter-spacing: 0;
+}
+
+.sand-masthead-front .sand-masthead-handle {
+  margin: 0;
+}
+
+.sand-masthead-front .sand-masthead-bio {
+  margin: 8px 0 0;
+  max-width: 36ch;
+  color: color-mix(in srgb, var(--maker-text) 48%, transparent);
+  font: 500 12px/1.4 var(--maker-font);
+  text-wrap: pretty;
+}
+
+.sand-masthead-profile .sand-masthead-bio {
+  max-width: 56ch;
+}
+
+.sand-masthead-bio a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sand-masthead-bio a:hover {
+  color: var(--maker-text);
+}
+
+.sand-masthead-front:not(.sand-masthead-profile):not(.sand-post-masthead):not(.sand-masthead-wordmark) .sand-masthead-bio {
+  margin-top: -2px;
+}
+
+.sand-masthead-front .sand-masthead-meta {
+  margin: 6px 0 0;
+}
+
+/* Profile page: match front-page bio → composer gap (98px). */
+.sand-profile-stage .sand-masthead-profile {
+  margin-bottom: 98px;
+}
+
+/* Post pages keep a tighter masthead → composer gap. */
+.sand-profile-stage .sand-masthead-front.sand-post-masthead,
+.sand-profile-stage .sand-masthead.sand-post-masthead {
+  margin-bottom: 16px;
+}
+
+.sand-profile-stage .sand-masthead-front:not(.sand-masthead-wordmark):not(.sand-masthead-profile):not(.sand-post-masthead) {
+  margin-bottom: 16px;
+}
+
+.sand-profile-stage .sand-masthead:not(.sand-masthead-wordmark):not(.sand-masthead-profile):not(.sand-post-masthead) {
+  margin-bottom: 16px;
+}
+
+
+.sand-masthead-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sand-masthead h1 {
+  margin: 0;
+  color: var(--maker-text);
+  font-family: var(--maker-font);
+  font-size: calc(32px * var(--maker-type-scale));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.sand-masthead-handle {
+  margin: 0;
+  color: color-mix(in srgb, var(--maker-text) 55%, transparent);
+  font: 600 13px/1 var(--maker-font);
+}
+
+.sand-masthead-bio {
+  margin: 6px 0 0;
+  max-width: 46ch;
+  color: color-mix(in srgb, var(--maker-text) 75%, transparent);
+  font-family: var(--maker-font);
+  font-size: calc(15px * var(--maker-type-scale));
+  line-height: 1.5;
+}
+
+.sand-masthead-meta {
+  margin: 6px 0 0;
+  color: color-mix(in srgb, var(--maker-text) 55%, transparent);
+  font: 500 12px/1.4 var(--maker-font);
+}
+
+.sand-masthead-meta a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sand-masthead-meta a:hover {
+  color: var(--maker-text);
+}
+
+.sand-masthead-stats {
+  margin: 4px 0 0;
+  color: color-mix(in srgb, var(--maker-text) 48%, transparent);
+  font: 500 12px/1 var(--maker-font);
+}
+
+.sand-masthead-actions {
+  margin-top: 12px;
+}
+
+.sand-masthead-actions .public-new-chat {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--maker-text) 22%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--maker-surface) 88%, transparent);
+  color: var(--maker-text);
+  font-size: 20px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.sand-masthead-actions .public-new-chat:hover {
+  border-color: color-mix(in srgb, var(--maker-accent) 60%, transparent);
+  background: var(--maker-surface);
+}
+
+.sand-masthead-actions .public-new-chat:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sand-entries {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+
+/* Maker profiles are portfolios, not transcript dumps. Each thing gets one
+   compact prompt/object cover; opening it reveals the full conversation. */
+.sand-profile-gallery-section {
+  display: grid;
+  gap: 14px;
+}
+
+/* Gallery + heading share the composer’s content column (not the
+   avatar rails). */
+.sand-profile-gallery-section > .sand-home-feed-heading,
+.sand-profile-gallery-section > .sand-home-feed-grid,
+.sand-profile-gallery-section > .sand-home-tagline,
+.sand-profile-gallery-section > .sand-home-members,
+.sand-profile-gallery-section > .sand-home-stats {
+  box-sizing: border-box;
+  padding-left: calc(var(--sand-side-rail) + var(--sand-side-gap));
+  padding-right: calc(var(--sand-side-rail) + var(--sand-side-gap));
+}
+
+/* The site tagline as a large headline under the carousel. */
+.sand-home-tagline {
+  margin: 30px 0 8px;
+  font-size: clamp(28px, 4.8vw, 46px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  text-align: center;
+  text-wrap: balance;
+  color: color-mix(in srgb, var(--maker-text) 92%, transparent);
+}
+
+/* Small dashboard row under the members: one stat card per number. */
+.sand-home-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 34px;
+}
+
+.sand-home-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  border: 1px solid color-mix(in srgb, var(--maker-text) 16%, transparent);
+  border-radius: 14px;
+}
+
+.sand-home-stat b {
+  font-size: clamp(26px, 3.6vw, 38px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--maker-text) 92%, transparent);
+}
+
+.sand-home-stat span {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: color-mix(in srgb, var(--maker-text) 55%, transparent);
+}
+
+@media (max-width: 560px) {
+  .sand-home-stats {
+    gap: 10px;
+  }
+
+  .sand-home-stat {
+    padding: 14px 14px;
+  }
+}
+
+/* Every member as an avatar, in the same padded column as the card grid. */
+.sand-home-members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 18px;
+  margin-bottom: 34px;
+}
+
+.sand-home-member {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.sand-home-member:hover {
+  z-index: 2;
+}
+
+.sand-home-member-face {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  transition: transform 180ms ease, opacity 180ms ease, box-shadow 180ms ease;
+}
+
+.sand-home-member-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Default (generated) avatars read as inactive until visited. */
+.sand-home-member-face.is-default {
+  opacity: 0.5;
+}
+
+/* Hover: the avatar pops up to make room for the name below. */
+.sand-home-member:hover .sand-home-member-face {
+  opacity: 1;
+  transform: translateY(-7px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.45);
+}
+
+.sand-home-member-name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%, -8px);
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: color-mix(in srgb, var(--maker-text) 85%, transparent);
+  transition: transform 180ms ease, opacity 180ms ease;
+}
+
+.sand-home-member:hover .sand-home-member-name {
+  opacity: 1;
+  transform: translate(-50%, -3px);
+}
+
+/* Featured postcard carousel — full-bleed strip below the masthead, above
+   the grid. Every slide is the live object document in an iframe; the page
+   behind all of them is the one default background so slides can glide
+   between makers without the backdrop jumping. */
+.sand-profile-gallery-section > .sand-home-hero {
+  /* The card sits centered in its frame with ~95px of transparent bleed on
+     top; pull the strip up so that dead band tucks under the masthead and
+     the card row lands near the viewport's vertical center. */
+  margin-top: -70px;
+  margin-bottom: 44px;
+}
+
+.sand-hero-carousel {
+  /* Slide viewport: card is min(600px, width - 48px) inside the document,
+     so the iframe carries its own bleed for shadow and mid-flip bulge.
+     Step < card width so neighbors tuck under the centered card — the
+     slide's inline z-index (10 - |offset|) keeps the pile order. */
+  --hero-slide-width: min(680px, 94vw);
+  --hero-slide-step: calc(var(--hero-slide-width) * 0.72);
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  overflow: clip;
+}
+
+@media (max-width: 640px) {
+  .sand-hero-carousel {
+    /* Narrower card on phones: the 94vw slide left only ~3vw of tappable
+       side-card sliver each side. 86vw opens that to ~7vw so the neighbors
+       are actually reachable (swipes work everywhere regardless). */
+    --hero-slide-width: 86vw;
+  }
+}
+
+.sand-hero-carousel-track {
+  position: relative;
+  /* Card height (3:2 of the in-document width) + room for the drop shadow
+     below and the 3D bulge while turning. */
+  height: calc(min(600px, var(--hero-slide-width) - 48px) * 2 / 3 + 190px);
+}
+
+.sand-hero-slide {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--hero-slide-width);
+  height: 100%;
+  margin-left: calc(var(--hero-slide-width) / -2);
+  transform: translateX(calc(var(--slide-offset) * var(--hero-slide-step))) scale(0.82);
+  opacity: 0.55;
+  transition:
+    transform 620ms cubic-bezier(0.22, 0.61, 0.21, 1),
+    opacity 620ms ease;
+  will-change: transform;
+}
+
+.sand-hero-slide.is-center {
+  transform: translateX(0) scale(1);
+  opacity: 1;
+}
+
+.sand-hero-slide:not(.is-center):hover {
+  opacity: 0.8;
+}
+
+.sand-hero-slide-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color-scheme: dark;
+}
+
+/* Side cards: the veil swallows the click and shifts the carousel. */
+.sand-hero-slide-veil {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sand-hero-meta {
+  /* The card is centered in the 590px track (~95px bleed below it, then the
+     shadow room); ride up into that band to sit just under the card edge. */
+  position: relative;
+  z-index: 12;
+  max-width: 640px;
+  margin: -84px auto 0;
+  padding: 0 24px;
+  animation: sand-hero-meta-in 360ms ease;
+}
+
+@keyframes sand-hero-meta-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Under the carousel: one left cluster reading Save, Like, @user —
+   no avatar, no title, no ⋯ actions. */
+.sand-hero-meta .sand-profile-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sand-hero-meta .sand-profile-card-avatar,
+.sand-hero-meta .sand-profile-card-title,
+/* Extra .sand-profile-card-tools hop outranks the shared display:grid rule
+   that sizes tool buttons later in this file. */
+.sand-hero-meta .sand-profile-card-tools .sand-row-actions-btn {
+  display: none;
+}
+
+/* Tools ride ahead of the username. */
+.sand-hero-meta .sand-profile-card-tools {
+  order: -1;
+}
+
+.sand-hero-meta .sand-profile-card-byline {
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* 2× icons; row-reverse puts the star (Save) before the heart (Like). */
+.sand-hero-meta .sand-profile-card-tools .public-feed-row-tools {
+  flex-direction: row-reverse;
+  gap: 8px;
+}
+
+.sand-hero-meta .sand-profile-card-tools .public-feed-row-tools .sand-reaction-btn {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+}
+
+.sand-hero-meta .sand-profile-card-tools .public-feed-row-tools .sand-reaction-btn > span[aria-hidden='true'] {
+  font-size: 28px;
+}
+
+/* ---- /stack test pages: the hero carousel rotated to a vertical feed. ---- */
+.sand-vstack-stage {
+  position: relative;
+  min-height: 100dvh;
+  background: var(--maker-bg, #000);
+}
+
+/* Twitter-style frame: the postcards operate inside a clearly-marked
+   centered column; fixed rails sit either side of it. --vstack-col is the
+   column width (a touch wider than the 600px card so the frame hairlines
+   never touch it). */
+.sand-vstack-stage.has-rails {
+  --vstack-col: min(700px, calc(100vw - 16px));
+}
+
+@media (min-width: 1121px) {
+  /* The column's frame: two full-height hairlines that stay put while the
+     stack cycles. Decorative only — kept faint on purpose. */
+  .sand-vstack-stage.has-rails::before,
+  .sand-vstack-stage.has-rails::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: color-mix(in srgb, var(--maker-text, #f1ebf5) 16%, transparent);
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .sand-vstack-stage.has-rails::before {
+    left: calc(50vw - var(--vstack-col) / 2);
+  }
+
+  .sand-vstack-stage.has-rails::after {
+    left: calc(50vw + var(--vstack-col) / 2);
+  }
+
+  /* Grid view: the left rail stays put; the right hairline walks out so
+     the 300px cards can fill the rest of the viewport. */
+  .sand-vstack-stage.has-rails.is-grid::after {
+    left: auto;
+    right: 24px;
+  }
+}
+
+.has-rails.is-grid .sand-vstack-rail.is-right {
+  display: none;
+}
+
+/* 300px postcard tiles filling the panel to the right of the left rail. */
+.sand-vstack-grid {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 300px);
+  justify-content: start;
+  align-content: start;
+  gap: 36px 24px;
+  padding: 40px 24px 80px;
+}
+
+@media (min-width: 1121px) {
+  .has-rails.is-grid .sand-vstack-grid {
+    margin-left: calc(50vw - var(--vstack-col) / 2);
+    width: calc(100vw - (50vw - var(--vstack-col) / 2) - 24px);
+    padding-left: 28px;
+    padding-right: 0;
+  }
+
+  .has-rails.is-grid .sand-vstack-below {
+    margin-left: calc(50vw - var(--vstack-col) / 2);
+    max-width: calc(100vw - (50vw - var(--vstack-col) / 2) - 24px);
+  }
+}
+
+.sand-vstack-grid-card {
+  width: 300px;
+  min-width: 0;
+}
+
+.sand-vstack-grid-face {
+  width: 300px;
+  height: 200px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.sand-vstack-grid-meta {
+  margin-top: 10px;
+  pointer-events: auto;
+}
+
+.sand-vstack {
+  /* Same slide box as the hero, but unlike the horizontal pile the cards
+     do NOT overlap: each card is followed by its attribution row on plain
+     background, then a modest gap before the next card. The next card is
+     drawn scaled to 0.82, so the ON-SCREEN gap between the featured card's
+     bottom and the next card's top is (step - 0.91 × card height). */
+  --vstack-slide-width: min(680px, 94vw);
+  --vstack-card-w: min(600px, calc(var(--vstack-slide-width) - 48px));
+  --vstack-card-h: calc(var(--vstack-card-w) * 2 / 3);
+  --vstack-slide-h: calc(var(--vstack-card-h) + 190px);
+  --vstack-step: calc(var(--vstack-card-h) * 0.91 + 64px);
+  /* The featured card starts at the top of the page: its center sits half
+     a card below a small top gap, instead of at the viewport's middle. */
+  --vstack-top: 56px;
+  --vstack-anchor: calc(var(--vstack-top) + var(--vstack-card-h) / 2);
+  position: relative;
+  width: 100%;
+  overflow: clip;
+}
+
+@media (max-width: 640px) {
+  .sand-vstack {
+    --vstack-slide-width: 86vw;
+  }
+}
+
+.sand-vstack-track {
+  position: relative;
+  height: 100dvh;
+  min-height: var(--vstack-slide-h);
+}
+
+.sand-vstack-slide {
+  position: absolute;
+  top: var(--vstack-anchor);
+  left: 50%;
+  width: var(--vstack-slide-width);
+  height: var(--vstack-slide-h);
+  margin-left: calc(var(--vstack-slide-width) / -2);
+  margin-top: calc(var(--vstack-slide-h) / -2);
+  transform: translateY(calc(var(--slide-offset) * var(--vstack-step))) scale(0.82);
+  opacity: 0.55;
+  transition:
+    transform 620ms cubic-bezier(0.22, 0.61, 0.21, 1),
+    opacity 620ms ease;
+  will-change: transform;
+}
+
+.sand-vstack-slide.is-center {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+/* The feed has a top: the card just seen fades to a whisper (profile/bio
+   chrome floats over it), the one before that clears out entirely. Upcoming
+   cards below keep the normal hero dimming. */
+.sand-vstack-slide.is-past {
+  opacity: 0.1;
+}
+
+.sand-vstack-slide.is-far {
+  opacity: 0;
+}
+
+.sand-vstack-slide:not(.is-center):not(.is-past):not(.is-far):hover {
+  opacity: 0.8;
+}
+
+/* Prev/next hit zones: track-level, stacked ABOVE the slides and confined
+   to the card column, meeting the centered card's edges. Neighbor clicks
+   can't be swallowed by the center iframe's transparent shadow/flip bleed,
+   and the shadows themselves aren't part of any hit area. The centered
+   card is left uncovered so its own document keeps the click-to-flip. */
+.sand-vstack-zone {
+  position: absolute;
+  z-index: 15;
+  left: 50%;
+  width: var(--vstack-card-w);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sand-vstack-zone.is-prev {
+  top: 0;
+  height: calc(var(--vstack-anchor) - var(--vstack-card-h) / 2 - 8px);
+}
+
+.sand-vstack-zone.is-next {
+  /* Starts below the attribution band so the like/save buttons riding the
+     centered slide stay clickable. */
+  top: calc(var(--vstack-anchor) + var(--vstack-card-h) / 2 + 50px);
+  bottom: 0;
+}
+
+/* Each slide carries its own attribution row (save/like + @user) pinned
+   just under its card, so it glides and dims with the card. The wrapper
+   itself is click-transparent; only its controls take the pointer (and
+   only on the centered slide — elsewhere the hit zones sit above). */
+.sand-vstack-meta {
+  position: absolute;
+  top: calc(50% + var(--vstack-card-h) / 2 + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+
+.sand-vstack-meta a,
+.sand-vstack-meta button {
+  pointer-events: auto;
+}
+
+/* Circular up/down steppers just outside the column's right hairline,
+   level with the featured card. */
+.sand-vstack-arrows {
+  position: absolute;
+  z-index: 17;
+  left: calc(50% + var(--vstack-col, var(--vstack-slide-width)) / 2 + 24px);
+  top: var(--vstack-anchor);
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sand-vstack-arrows button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--maker-text, #f1ebf5) 30%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--maker-text, #f1ebf5) 6%, transparent);
+  color: var(--maker-text, #f1ebf5);
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 140ms ease, background 140ms ease;
+}
+
+.sand-vstack-arrows button:hover:not(:disabled) {
+  opacity: 1;
+  background: color-mix(in srgb, var(--maker-text, #f1ebf5) 12%, transparent);
+}
+
+.sand-vstack-arrows button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+@media (max-width: 1120px) {
+  /* No room outside the column on narrow screens. */
+  .sand-vstack-arrows {
+    display: none;
+  }
+}
+
+/* Fixed rails either side of the column: the left one is the twitter-style
+   inline nav (logo up top, nav buttons, then the page's identity block);
+   the right one is the empty balancing frame. Neither scrolls with the
+   page. Width is whatever fits between the viewport edge and the column's
+   hairline, capped like twitter's nav rail. */
+.sand-vstack-rail {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  width: min(280px, calc(50vw - var(--vstack-col) / 2 - 44px));
+  padding: 30px 0;
+  display: flex;
+  flex-direction: column;
+  /* The nav column reads right-aligned, hugging the column's hairline. */
+  align-items: flex-end;
+  text-align: right;
+  gap: 26px;
+  color: var(--maker-text, #f1ebf5);
+}
+
+.sand-vstack-rail.is-left {
+  right: calc(50vw + var(--vstack-col) / 2 + 28px);
+}
+
+.sand-vstack-rail.is-right {
+  left: calc(50vw + var(--vstack-col) / 2 + 28px);
+  /* Empty frame — never allowed to swallow clicks meant for the
+     attribution meta that sits at its head. */
+  pointer-events: none;
+}
+
+.sand-vstack-rail-logo {
+  display: block;
+}
+
+.sand-vstack-rail-logo img {
+  display: block;
+  width: min(190px, 100%);
+  height: auto;
+  /* The anchor box can resolve wider than the drawn image; keep the mark
+     itself on the rail's right edge. */
+  margin-left: auto;
+}
+
+.sand-vstack-rail-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin-right: -14px;
+}
+
+.sand-vstack-rail-nav a,
+.sand-vstack-rail-nav button {
+  display: block;
+  margin: 0;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-align: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 140ms ease, background 140ms ease;
+}
+
+.sand-vstack-rail-nav a:hover,
+.sand-vstack-rail-nav button:hover,
+.sand-vstack-rail-nav button.is-on {
+  opacity: 1;
+  background: color-mix(in srgb, var(--maker-text, #f1ebf5) 8%, transparent);
+}
+
+/* Profile identity block at the top of the rail (/stack/[handle]). */
+.sand-vstack-rail-id {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.sand-vstack-rail-face {
+  display: block;
+  margin-bottom: 6px;
+  text-decoration: none;
+}
+
+.sand-vstack-head-avatar {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.sand-vstack-head-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sand-vstack-rail-name {
+  color: inherit;
+  text-decoration: none;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sand-vstack-rail-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sand-vstack-rail-handle {
+  font-size: 14px;
+  opacity: 0.55;
+}
+
+.sand-vstack-rail-bio {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  opacity: 0.72;
+}
+
+.sand-vstack-rail-bio a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Home + login cluster on profile stacks: the heartbreak mark sits where
+   the site nav would, 100px below the identity block (74px margin + the
+   rail's 26px gap), same right alignment. */
+.sand-vstack-rail-home {
+  margin-top: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.sand-vstack-rail-heart {
+  display: block;
+  color: inherit;
+  font-size: 32px;
+  line-height: 0;
+  opacity: 0.85;
+  transition: opacity 140ms ease;
+}
+
+.sand-vstack-rail-heart:hover {
+  opacity: 1;
+}
+
+.sand-vstack-rail-login {
+  display: inline-block;
+  padding: 8px 20px;
+  border: 1px solid color-mix(in srgb, var(--maker-text, #f1ebf5) 35%, transparent);
+  border-radius: 999px;
+  color: inherit;
+  text-decoration: none;
+  font-size: 14.5px;
+  font-weight: 600;
+  opacity: 0.85;
+  transition: opacity 140ms ease, background 140ms ease;
+}
+
+.sand-vstack-rail-login:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--maker-text, #f1ebf5) 8%, transparent);
+}
+
+@media (max-width: 1120px) {
+  /* Not enough room for rails — the right one goes, the left one becomes
+     a normal header block above the stack. */
+  .sand-vstack-rail.is-right {
+    display: none;
+  }
+
+  .sand-vstack-rail.is-left {
+    position: static;
+    width: auto;
+    padding: 26px 24px 0;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+  }
+
+  .sand-vstack-rail-logo img {
+    margin-inline: auto;
+  }
+
+  .sand-vstack-rail-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    margin-right: 0;
+  }
+
+  .sand-vstack-rail-id {
+    align-items: center;
+    text-align: center;
+    padding-top: 4px;
+  }
+
+  .sand-vstack-rail-home {
+    margin-top: 18px;
+    align-items: center;
+  }
+}
+
+/* The rest of the front page below the stack (tagline, members, stats,
+   footer) — same classes as home, in a centered column. */
+.sand-vstack-below {
+  box-sizing: border-box;
+  max-width: min(920px, 100%);
+  margin: 0 auto;
+  padding: 24px 24px 0;
+}
+
+/* Keep the tail of the page inside the framed column. */
+.has-rails .sand-vstack-below {
+  max-width: min(var(--vstack-col), 100%);
+}
+
+.sand-profile-gallery-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.sand-profile-gallery-heading.sand-home-feed-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sand-profile-gallery-heading h2 {
+  margin: 0;
+  color: var(--maker-text);
+  font: 650 15px/1.2 var(--maker-font);
+  letter-spacing: -0.01em;
+}
+
+.sand-profile-gallery-heading small {
+  color: color-mix(in srgb, var(--maker-text) 58%, transparent);
+  font: 600 11px/1 var(--maker-font);
+}
+
+/* Front home: Prompts / Chats — thick underline under the active label only. */
+.sand-home-feed-tabs {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 28px;
+  min-width: 0;
+}
+
+.sand-home-feed-tabs > button {
+  position: relative;
+  margin: 0;
+  padding: 0 2px 10px;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--maker-text) 48%, transparent);
+  font: 500 15px/1.2 var(--maker-font);
+  letter-spacing: -0.01em;
+  cursor: pointer;
+}
+
+.sand-home-feed-tabs > button:hover {
+  color: color-mix(in srgb, var(--maker-text) 78%, transparent);
+}
+
+.sand-home-feed-tabs > button.active,
+.sand-home-feed-tabs > button[aria-selected='true'] {
+  color: color-mix(in srgb, var(--maker-text) 92%, transparent);
+  font-weight: 500;
+}
+
+.sand-home-feed-tabs > button.active::after,
+.sand-home-feed-tabs > button[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  right: 12%;
+  bottom: 0;
+  left: 12%;
+  height: 3px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--maker-text) 92%, transparent);
+}
+
+.sand-home-feed-tab-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.sand-home-feed-tab-count,
+.sand-home-feed-tab-count small {
+  color: color-mix(in srgb, var(--maker-text) 48%, transparent);
+  font: 600 12px/1 var(--maker-font);
+}
+
+.sand-home-feed-tabs > button.active .sand-home-feed-tab-count,
+.sand-home-feed-tabs > button.active .sand-home-feed-tab-count small,
+.sand-home-feed-tabs > button[aria-selected='true'] .sand-home-feed-tab-count,
+.sand-home-feed-tabs > button[aria-selected='true'] .sand-home-feed-tab-count small {
+  color: color-mix(in srgb, var(--maker-text) 62%, transparent);
+}
+
+.sand-home-feed-sort {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sand-home-feed-sort > button {
+  margin: 0;
+  padding: 0 0 10px;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--maker-text) 42%, transparent);
+  font: 600 11px/1 Inconsolata, 'Geist Mono', monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.sand-home-feed-sort > button:hover {
+  color: color-mix(in srgb, var(--maker-text) 78%, transparent);
+}
+
+.sand-home-feed-sort > button.active,
+.sand-home-feed-sort > button[aria-pressed='true'] {
+  color: color-mix(in srgb, var(--maker-text) 88%, transparent);
+}
+
+.sand-home-feed-tabs-rule {
+  display: none;
+}
+
+.sand-home-feed-chats {
+  min-width: 0;
+}
+
+.sand-home-feed-chats[hidden],
+#home-feed-panel-prompts[hidden] {
+  display: none !important;
+}
+
+/* Front-page end mark — chrome logo + quiet tagline. */
+.sand-site-home .public-chat-page:has(.sand-home-footer) {
+  padding-bottom: 0;
+}
+
+.sand-home-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 300px 0;
+  text-align: center;
+}
+
+.sand-home-footer-mark {
+  display: block;
+  width: 100px;
+  height: auto;
+  opacity: 0.92;
+}
+
+.sand-home-footer-text {
+  margin: 0;
+  max-width: 42ch;
+  color: color-mix(in srgb, var(--maker-text) 42%, transparent);
+  font: 500 12px/1.35 var(--maker-font);
+  letter-spacing: 0.01em;
+}
+
+.sand-profile-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.sand-gallery-pager {
+  position: relative;
+  display: grid;
+}
+
+.sand-gallery-fade {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: 30px;
+  left: 0;
+  height: 190px;
+  background: linear-gradient(to bottom, transparent, var(--maker-bg) 92%);
+  pointer-events: none;
+}
+
+.sand-gallery-more {
+  position: relative;
+  z-index: 4;
+  justify-self: center;
+  margin-top: 12px;
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--maker-text) 78%, transparent);
+  font: 650 12px/1.2 var(--maker-font);
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sand-gallery-more:hover {
+  color: var(--maker-text);
+}
+
+/* Outer post card — holds a floating paper face + meta. Quiet until hover. */
+.sand-profile-card-unit {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px 10px 8px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  transition: background 160ms ease;
+}
+
+.sand-profile-card-unit:hover {
+  background: #0a0a0a;
+}
+
+/* Postcard feed face — the same 3:2 card as the object, shrunk, no title. */
+.sand-profile-card-unit.is-postcard .sand-profile-card-stage {
+  aspect-ratio: 3 / 2;
+  padding: 0;
+}
+.sand-profile-card-unit.is-postcard .sand-profile-card {
+  max-width: none;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+}
+.sand-profile-card-unit.is-postcard .sand-profile-card-frame {
+  background: transparent;
+}
+.sand-feed-msg.sand-feed-made-msg .sand-profile-card-unit.is-postcard .sand-profile-card {
+  max-width: 240px;
+}
+
+/* Stage where the prompt icon floats. */
+.sand-profile-card-stage {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 2 / 1;
+  padding: 8% 6%;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+/* 2:1 pill — fully rounded ends. */
+.sand-profile-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--maker-text);
+  text-decoration: none;
+  --sand-card-tilt: -2.2deg;
+  transform: rotate(var(--sand-card-tilt)) translateY(0);
+  transform-origin: 50% 50%;
+  clip-path: none;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08) inset,
+    0 14px 34px rgba(0, 0, 0, 0.38);
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  container-type: inline-size;
+}
+
+.sand-profile-card-unit:hover .sand-profile-card,
+.sand-profile-card:hover {
+  color: var(--maker-text);
+  text-decoration: none;
+  /* Keep the (freshly re-rolled) tilt — hovering picks the card up, it
+     settles wherever it moved to, like sorting through a pile. */
+  transform: rotate(var(--sand-card-tilt)) translateY(-8px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.1) inset,
+    0 22px 40px rgba(0, 0, 0, 0.48);
+}
+
+/* Shared corner light — one specular sweep from the top-right on every card
+   face so the whole grid reads as the same physical stock under one light
+   source. Sits above iframe/cover content; clipped by the face's radius. */
+.sand-profile-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    215deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.07) 24%,
+    rgba(255, 255, 255, 0) 52%
+  );
+  opacity: 0.75;
+  transition: opacity 220ms ease;
+}
+
+.sand-profile-card-unit:hover .sand-profile-card::after {
+  opacity: 1;
+}
+
+.sand-profile-card-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  /* Cover fills the paper face without stretching pixels. */
+  flex-shrink: 0;
+}
+
+.sand-profile-card-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+  /* Match facet body so any tile-edge flash isn't a white hairline. */
+  background: #0a0a0a;
+  color-scheme: dark;
+}
+
+.sand-card-edit-preview {
+  display: grid;
+  place-content: center;
+  min-height: 100%;
+  padding: 32px 24px;
+  box-sizing: border-box;
+}
+
+.sand-card-edit-preview-unit {
+  width: min(320px, 72vw);
+}
+
+.sand-card-edit-preview-unit.is-postcard {
+  width: min(520px, 86vw);
+}
+
+.sand-card-edit-preview-frame {
+  max-width: none;
+}
+
+/* No image / no custom face → quiet checkerboard. */
+.sand-profile-card.is-checker {
+  background-color: #0a0a0a;
+  background-image: repeating-conic-gradient(#1c1c1c 0% 25%, #0a0a0a 0% 50%);
+  background-size: 16px 16px;
+}
+
+/* Meta block under the floating app —
+   title on its own row; avatar + byline + tools on the row beneath. */
+.sand-profile-card-meta {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 5px;
+  min-width: 0;
+  padding: 0;
+}
+
+/* Thread reply card: title + byline only (AI avatar / BubbleMeta sit outside). */
+.sand-profile-card-meta.is-compact {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sand-profile-card-meta.is-compact .sand-profile-card-title,
+.sand-profile-card-meta.is-compact .sand-profile-card-row {
+  grid-column: 1;
+}
+
+.sand-profile-card-avatar {
+  display: block;
+  grid-column: 1;
+  grid-row: 2;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.sand-profile-card-avatar .public-feed-avatar {
+  width: 28px;
+  height: 28px;
+}
+
+/* Let title / row / tools place themselves on the parent grid. */
+.sand-profile-card-body {
+  display: contents;
+}
+
+.sand-profile-card-title {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: block;
+  overflow: hidden;
+  min-width: 0;
+  color: var(--maker-text);
+  font: 650 16px/1.25 var(--maker-font);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sand-profile-card-title:hover {
+  color: var(--maker-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sand-profile-card-row {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 18px;
+}
+
+.sand-profile-card-byline {
+  min-width: 0;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--maker-text) 58%, transparent);
+  font: 500 12px/18px var(--maker-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Type icon left of @user; label appears as a hover pill. */
+.sand-profile-card-type {
+  position: relative;
+  display: inline-grid;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  place-items: center;
+  color: color-mix(in srgb, var(--maker-text) 55%, transparent);
+  cursor: default;
+}
+
+.sand-profile-card-type em {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  min-height: 18px;
+  padding: 0 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(18, 18, 18, 0.96);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  color: inherit;
+  font: 650 10px/1 Inconsolata, 'Geist Mono', monospace;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%) translateY(2px);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.sand-profile-card-type:hover em,
+.sand-profile-card-type:focus-visible em {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.sand-profile-card-type .sand-type-icon,
+.sand-profile-card-type .sand-type-icon-sandbox {
+  display: block;
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+.sand-profile-card-type.is-gallery { color: rgba(218, 28, 92, 0.92); }
+.sand-profile-card-type.is-research { color: rgba(100, 140, 40, 0.95); }
+.sand-profile-card-type.is-page,
+.sand-profile-card-type.is-zine { color: rgba(0, 130, 180, 0.95); }
+.sand-profile-card-type.is-scroll { color: rgba(196, 164, 132, 0.95); }
+.sand-profile-card-type.is-postcard { color: rgba(228, 90, 60, 0.95); }
+.sand-profile-card-type.is-blank { color: rgba(180, 120, 20, 0.95); }
+.sand-profile-card-type.is-text { color: color-mix(in srgb, var(--maker-text) 55%, transparent); }
+
+.sand-profile-card-tools {
+  grid-column: 3;
+  grid-row: 2;
+  align-self: center;
+  justify-self: end;
+}
+
+.sand-profile-card-tools .public-feed-row-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: 0;
+  padding-right: 0;
+  opacity: 1;
+}
+
+/* Flatten wrappers so ⋯ · ♡ · ★ are true flex siblings. */
+.sand-profile-card-tools .public-feed-row-actions,
+.sand-profile-card-tools .sand-reactions {
+  display: contents;
+}
+
+/* Equal hit targets — hide count slots so they don't skew glyph spacing. */
+.sand-profile-card-tools .sand-row-actions-btn,
+.sand-profile-card-tools .public-feed-row-tools .sand-reaction-btn {
+  display: grid;
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  min-height: 16px;
+  place-items: center;
+  gap: 0;
+  padding: 0;
+  justify-content: center;
+}
+
+.sand-profile-card-tools .public-feed-row-tools .sand-reaction-btn b {
+  display: none;
+}
+
+.sand-profile-card-tools .public-feed-row-tools .sand-reaction-btn > span[aria-hidden='true'] {
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* Always show the ⋯ on gallery cards — feed rows still hide until hover. */
+.sand-profile-card-tools .sand-row-actions-btn {
+  opacity: 0.7;
+  color: rgba(235, 235, 235, 0.72);
+}
+
+.sand-profile-card-tools .public-feed-row-tools .sand-reaction-btn {
+  color: rgba(235, 235, 235, 0.62);
+}
+
+.sand-profile-card-unit:hover .sand-profile-card-tools .sand-row-actions-btn,
+.sand-profile-card-meta:hover .sand-profile-card-tools .sand-row-actions-btn,
+.sand-profile-card-tools .sand-row-actions-btn:hover,
+.sand-profile-card-tools .sand-row-actions-btn:focus-visible {
+  opacity: 1;
+  color: rgba(245, 245, 245, 0.95);
+}
+
+.sand-profile-card-unit:hover .sand-profile-card-tools .sand-reaction-btn,
+.sand-profile-card-tools .sand-reaction-btn:hover {
+  color: rgba(245, 245, 245, 0.9);
+}
+
+.sand-entry {
+  min-width: 0;
+}
+
+.sand-entry-call .public-chat-followup > p,
+.sand-entry-response .public-chat-assistant > p {
+  overflow-wrap: anywhere;
+}
+
+/* The only divider between sub-chats: a small centered date, chat.com style. */
+.sand-entry-when {
+  display: block;
+  margin: 0 auto 18px;
+  color: color-mix(in srgb, var(--maker-text) 40%, transparent);
+  font: 500 11px/1 var(--maker-font);
+  text-align: center;
+  text-decoration: none;
+}
+
+.sand-entry-when:hover {
+  color: color-mix(in srgb, var(--maker-text) 70%, transparent);
+}
+
+/* Calls always render as a plain chat bubble — right-aligned, tinted, rounded —
+   no matter how the theme restyles salvos on the full chat pages. */
+.sand-entry-call .public-chat-salvo.sand-call-bubble,
+.public-chat-stage .public-chat-salvo.sand-call-bubble {
+  width: fit-content;
+  max-width: 100%;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--sand-chat-fill);
+  color: var(--sand-chat-ink, #f2f2f2);
+  box-shadow: none;
+  font-family: var(--maker-font);
+  font-size: calc(15px * var(--maker-type-scale));
+  line-height: 1.5;
+  transition: background 0.16s ease;
+}
+
+.sand-entry-call .public-chat-salvo.sand-call-bubble:hover,
+.public-chat-stage .public-chat-salvo.sand-call-bubble:hover {
+  background: var(--sand-chat-fill-hover);
+}
+
+.sand-entry-call .sand-call-bubble a,
+.public-chat-stage .sand-call-bubble a,
+.public-chat-stage .public-chat-assistant a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sand-entry-call .sand-call-bubble a:hover,
+.public-chat-stage .sand-call-bubble a:hover,
+.public-chat-stage .public-chat-assistant a:hover,
+.public-chat-continuation a:hover {
+  color: var(--maker-accent);
+  text-decoration: none;
+}
+
+/* Long copy clamps via .sand-msg-clamp; expand control reveals the rest. */
+.sand-msg-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  -webkit-box-orient: vertical;
+}
+
+.sand-msg-expand {
+  display: inline-block;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: color-mix(in srgb, var(--maker-text, #f0ebe6) 55%, transparent);
+  font: 600 12px/1.2 var(--maker-font, 'PP Neue Montreal', system-ui, sans-serif);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  user-select: none;
+}
+
+.sand-msg-expand:hover {
+  color: color-mix(in srgb, var(--maker-text, #f0ebe6) 88%, transparent);
+}
+
+.sand-msg-image-link {
+  display: block;
+  margin: 4px 0 2px;
+  max-width: min(420px, 100%);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.sand-msg-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  vertical-align: middle;
+}
+
+.sand-entry-call .public-chat-followup > p.sand-msg-clamp {
+  margin: 0;
+}
+
+.sand-entry-response .public-chat-assistant > p.sand-msg-clamp {
+  margin: 0;
+}
+
+.sand-empty {
+  color: color-mix(in srgb, var(--maker-text) 55%, transparent);
+  font-family: var(--maker-font);
+}
+
+/* ── Front page: one running conversation of everyone's activity ─────
+   The stage keeps the neutral Sand chrome; each entry re-declares the
+   maker vars inline, so both bubbles carry that maker's own palette.
+   Side rails hold avatars outside the content column so composer, queries,
+   and replies share one vertical edge on each side. */
+.sand-front-stage {
+  /* ~Claude / ChatGPT reading width; thins with the stage column. */
+  --maker-page-max: min(920px, 100%);
+  --maker-thread-pad: 36px 0 56px;
+  --sand-side-rail: 40px;
+  --sand-side-gap: 12px;
+}
+
+/* Site front only: small top pad (+50px breathing room above the wordmark)
+   so the carousel row still sits near the viewport's vertical center. */
+.sand-front-stage.sand-site-home {
+  --maker-thread-pad: 70px 0 56px;
+}
+
+@media (max-width: 1100px) {
+  .sand-front-stage {
+    --maker-page-max: min(820px, 100%);
+    --sand-side-rail: 36px;
+    --sand-side-gap: 10px;
+  }
+}
+
+@media (max-width: 860px) {
+  .sand-front-stage {
+    --maker-page-max: 100%;
+    --sand-side-rail: 32px;
+    --sand-side-gap: 8px;
+    --maker-thread-pad: 28px 0 40px;
+  }
+
+  .sand-front-stage.sand-site-home {
+    --maker-thread-pad: 66px 0 40px;
+  }
+
+  .sand-front-stage .public-chat-page {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* Tumblr-style post bar: avatar in the left rail, input in the shared
+   content column. Default front-page spacing pushes it down; profile/front
+   masthead stages (.sand-profile-stage) zero the top margin. */
+.sand-front-composer {
+  display: grid;
+  grid-template-columns: var(--sand-side-rail) minmax(0, 1fr) var(--sand-side-rail);
+  column-gap: var(--sand-side-gap);
+  align-items: end;
+  margin-top: clamp(90px, 32vh, 400px);
+  margin-bottom: 44px;
+}
+
+/* Post/thread pages: same rail alignment as the feed, without the front
+   page's hero offset above the input. */
+.sand-front-composer.sand-thread-composer {
+  margin-top: 36px;
+  margin-bottom: 16px;
+  /* Avatar | input — drop the empty right rail so the pod reaches the pane edge. */
+  grid-template-columns: var(--sand-side-rail) minmax(0, 1fr);
+  --sand-side-rail: 44px;
+  --sand-side-gap: 14px;
+}
+
+.sand-front-composer.sand-thread-composer .public-chat-composer {
+  margin-top: 0;
+}
+
+.sand-front-composer.sand-thread-composer .public-chat-composer-box {
+  padding: 18px 18px 16px;
+  border-radius: 26px;
+}
+
+.sand-front-composer.sand-thread-composer .public-chat-composer-box textarea {
+  min-height: calc(4 * 1.5em);
+  padding: 4px 8px 14px;
+  font-size: 16px;
+}
+
+.sand-front-composer.sand-thread-composer .sand-front-composer-avatar {
+  width: 40px;
+  height: 40px;
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+.sand-front-composer > .sand-feed-avatar,
+.sand-front-composer > .sand-front-composer-avatar,
+.sand-front-composer > .sand-front-composer-rail {
+  grid-column: 1;
+  justify-self: end;
+}
+
+/* Optional spacer when a page still needs an empty rail column. */
+.sand-front-composer > .sand-front-composer-rail {
+  width: var(--sand-side-rail);
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+
+/* Matte, not glowing. Three-row box with controls beneath the text. */
+.sand-front-composer .public-chat-composer-box {
+  box-shadow: none;
+}
+
+.sand-front-composer .public-chat-composer-row {
+  gap: 12px;
+}
+
+/* Doubled class beats the later 26px .sand-feed-avatar base rule. */
+.sand-front-composer .sand-front-composer-avatar {
+  width: 40px;
+  height: 40px;
+  margin-top: 0;
+  margin-bottom: 4px;
+}
+
+.sand-front-composer-form {
+  grid-column: 2;
+  min-width: 0;
+}
+
+/* The composer opens the page — no thread above it to separate from. */
+.sand-front-composer .public-chat-composer {
+  margin-top: 0;
+}
+
+.sand-front-composer .public-chat-pending {
+  margin-top: 22px;
+}
+
+/* Pending / rebuild-offer previews already draw their own feed avatars.
+   Hide the outer composer avatar, promote pending onto the full feed rail,
+   and keep the input itself in the center column (same width as idle). */
+.sand-front-composer:has(.public-chat-pending) > .sand-front-composer-avatar,
+.sand-front-composer:has(.public-chat-pending) > .sand-feed-avatar {
+  display: none;
+}
+
+.sand-front-composer:has(.public-chat-pending) .sand-front-composer-form {
+  display: contents;
+}
+
+.sand-front-composer:has(.public-chat-pending) .public-chat-composer {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.sand-front-composer:has(.public-chat-pending) .public-chat-pending {
+  grid-column: 1 / -1;
+}
+
+/* Reply lightbox is already a framed modal — don't stack a second filled
+   card inside it. One surface for quote + input. */
+.sand-reply-lightbox .public-chat-composer-box {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sand-reply-lightbox .public-chat-composer-box:hover,
+.sand-reply-lightbox .public-chat-composer-box:focus-within {
+  background: transparent;
+  border-color: transparent;
+}
+
+.sand-reply-lightbox .public-chat-composer-box textarea {
+  min-height: calc(2.5 * 1.5em);
+  padding: 4px 2px 10px;
+}
+
+.sand-front-entries {
+  gap: 34px;
+}
+
+/* Entry dividers read against the neutral stage, never the entry theme. */
+.sand-front-entries .sand-entry-when {
+  color: rgba(255, 255, 255, 0.45);
+  font: 500 11px/1 Arial, sans-serif;
+}
+
+.sand-front-entries .sand-entry-when:hover {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* iMessage rows on the same 3-column rail as the composer: avatars hang
+   in the side rails; bubbles + meta share the center content column. */
+.sand-feed-msg {
+  display: grid;
+  grid-template-columns: var(--sand-side-rail) minmax(0, 1fr) var(--sand-side-rail);
+  column-gap: var(--sand-side-gap);
+  align-items: end;
+  row-gap: 0;
+}
+
+.sand-feed-msg > .public-chat-salvo,
+.sand-feed-msg > .public-chat-assistant {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.public-chat-msg.assistant.sand-feed-msg > .sand-feed-avatar {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  justify-self: end;
+  align-self: end;
+}
+
+.public-chat-msg.assistant.sand-feed-msg > .public-chat-assistant {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: start;
+}
+
+.public-chat-msg.assistant.sand-feed-msg > .sand-msg-meta-row {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+}
+
+.public-chat-msg.user.sand-feed-msg {
+  /* Re-assert the shared rail grid (beats older user flex stacking). */
+  display: grid;
+  grid-template-columns: var(--sand-side-rail) minmax(0, 1fr) var(--sand-side-rail);
+  column-gap: var(--sand-side-gap);
+  align-items: end;
+  row-gap: 0;
+  margin-bottom: 10px;
+}
+
+.public-chat-msg.user.sand-feed-msg > .public-chat-salvo {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.public-chat-msg.user.sand-feed-msg > .sand-feed-avatar {
+  grid-column: 3;
+  grid-row: 1 / -1;
+  justify-self: start;
+  align-self: end;
+}
+
+.public-chat-msg.user.sand-feed-msg > .sand-msg-meta-row {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  width: max-content;
+  max-width: 100%;
+}
+
+.sand-reply-footprint {
+  display: block;
+  margin: 0 0 6px;
+  color: rgba(255, 255, 255, 0.42);
+  font: 500 11px/1.3 'PP Neue Montreal', system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+a.sand-reply-footprint:hover {
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sand-feed-avatar {
+  display: block;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  overflow: hidden;
+  margin-bottom: 1px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.sand-feed-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* AI facet avatar: rounded square (human avatars stay circular). */
+.sand-feed-avatar.is-ai {
+  position: relative;
+  border-radius: 6px;
+}
+
+.sand-ai-facet {
+  position: absolute;
+  inset: -55%;
+  background-repeat: repeat;
+  /* Defaults: 10% of the oversized layer, rotated. Makers override via aiFacet. */
+  /* One axis only — height:auto keeps avatar tiles square on 2:1 pills. */
+  background-size: var(--ai-facet-zoom, 10%);
+  background-position: center;
+  /* scale() closes hairline seams between tiles from subpixel rounding. */
+  transform: rotate(var(--ai-facet-rotation, 45deg)) scale(1.08);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* AI replies sit directly on the page — no bubble chrome. Object cards
+   (below) keep their filled surface. */
+.sand-feed-msg .public-chat-assistant {
+  width: fit-content;
+  max-width: min(54ch, 100%);
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sand-chat-ink, #f0ebe6);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.sand-feed-msg .public-chat-assistant:hover {
+  background: transparent;
+}
+
+.sand-feed-msg .public-chat-assistant > p {
+  margin: 0;
+  color: color-mix(in srgb, var(--sand-chat-ink, #f0ebe6) 92%, transparent);
+  font-size: calc(15px * var(--maker-type-scale));
+  line-height: 1.55;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.sand-feed-msg .public-chat-assistant > p + p {
+  margin-top: 10px;
+}
+
+.sand-feed-msg .public-chat-salvo.sand-call-bubble {
+  border-radius: 18px 18px 4px 18px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.sand-entry-more {
+  color: var(--maker-accent);
+  text-decoration: none;
+}
+
+/* Made-object footprint in chat — same floating app card as the Prompts gallery. */
+.sand-feed-msg.sand-feed-made-msg {
+  align-items: end;
+}
+
+.sand-feed-msg.sand-feed-made-msg > .sand-feed-avatar {
+  width: 32px;
+  height: 32px;
+  margin-top: 0;
+  margin-bottom: 2px;
+}
+
+.sand-feed-msg.sand-feed-made-msg > .sand-feed-made-card {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: start;
+  width: min(200px, 100%);
+  max-width: 100%;
+}
+
+.sand-feed-msg.sand-feed-made-msg .sand-profile-card-unit {
+  padding: 8px 8px 6px;
+  border-radius: 10px;
+}
+
+.sand-feed-msg.sand-feed-made-msg .sand-profile-card {
+  max-width: 128px;
+}
+
+.sand-feed-msg.sand-feed-made-msg .sand-profile-card-meta.is-compact .sand-profile-card-title {
+  font-size: 15px;
+}
+
+.artifact-edit-proposal-card {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: min(360px, 100%);
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  background: #222222;
+  color: #f4f0eb;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.artifact-edit-proposal-card:hover {
+  border-color: rgba(255, 255, 255, 0.48);
+  background: #292929;
+}
+
+.artifact-edit-proposal-kind,
+.artifact-edit-proposal-open {
+  color: rgba(244, 240, 235, 0.65);
+  font: 650 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.artifact-edit-proposal-card strong {
+  font: 650 19px/1.15 'PP Neue Montreal', system-ui, sans-serif;
+}
+
+.artifact-edit-proposal-summary,
+.artifact-edit-proposal-instruction {
+  display: -webkit-box;
+  overflow: hidden;
+  color: rgba(244, 240, 235, 0.85);
+  font: 400 14px/1.45 'PP Neue Montreal', system-ui, sans-serif;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.artifact-edit-proposal-asked {
+  display: -webkit-box;
+  overflow: hidden;
+  color: rgba(244, 240, 235, 0.5);
+  font: 400 12px/1.4 'PP Neue Montreal', system-ui, sans-serif;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.artifact-edit-proposal-open {
+  margin-top: 6px;
+  color: rgba(244, 240, 235, 0.88);
+}
+
+/* Short user calls still occupy a useful conversational footprint. */
+.sand-feed-msg > .public-chat-salvo.sand-call-bubble {
+  min-width: min(320px, 100%);
+}
+
+.sand-object-preview-link {
+  position: relative;
+  z-index: 2;
+  display: block;
+  margin: 0;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sand-object-preview {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  box-sizing: border-box;
+}
+
+.sand-object-preview-copy {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: stretch;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  max-width: 100%;
+  padding-right: 2px;
+  box-sizing: border-box;
+}
+
+.sand-object-preview-title {
+  margin: 0;
+  color: var(--sand-chat-ink, #f0ebe6);
+  font: 650 clamp(20px, 4.8vw, 26px)/1.08 'PP Neue Montreal', system-ui, sans-serif;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.sand-object-preview-type {
+  margin: 0;
+  color: rgba(240, 235, 230, 0.55);
+  font: 600 11px/1.2 'PP Neue Montreal', system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sand-object-preview-deck {
+  --stack-step: 18px;
+  --stack-card-w: 64px;
+  --stack-n: 1;
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: end;
+  position: relative;
+  z-index: 2;
+  display: block;
+  /* Cascade stays inside the cover — never flush past the right padding. */
+  width: min(52%, calc(var(--stack-card-w) + (var(--stack-n) - 1) * var(--stack-step)));
+  max-width: calc(100% - 2px);
+  height: 72px;
+  margin-right: 0;
+  pointer-events: auto;
+}
+
+.sand-object-preview-card {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: block;
+  width: var(--stack-card-w);
+  height: 72px;
+  border: 0;
+  border-radius: 4px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+  /* Index 0 furthest left; last index flush right (and on top via z-index). */
+  transform: translateX(calc((var(--stack-n, 1) - 1 - var(--stack-i, 0)) * -1 * var(--stack-step)));
+  transform-origin: center center;
+  transition: transform 160ms ease, filter 160ms ease;
+}
+
+.sand-object-preview-card.is-front {
+  transform:
+    translateX(calc((var(--stack-n, 1) - 1 - var(--stack-i, 0)) * -1 * var(--stack-step)))
+    scale(1.04);
+  box-shadow: none;
+  filter: brightness(1.04);
+}
+
+.sand-object-preview-link:hover .sand-object-preview-title {
+  color: #fff8f0;
+}
+
+.sand-object-preview-link:hover .sand-object-preview-type {
+  color: rgba(240, 235, 230, 0.72);
+}
+
+/* Keep call bubbles / object cards positioning context for inner chrome. */
+.public-chat-assistant,
+.sand-call-bubble {
+  position: relative;
+}
+
+.sand-call-bubble :is(a, button):not(.sand-object-preview-link),
+.public-chat-assistant :is(a, button):not(.sand-object-preview-link) {
+  position: relative;
+  z-index: 2;
+}
+
+/* Per-bubble footer: heart + star, living inside the bubble itself.
+   Kept quiet until the bubble is hovered so the feed reads as conversation
+   first, interface second. */
+.sand-msg-footer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 7px;
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--maker-text) 8%, transparent);
+  opacity: 0.55;
+  transition: opacity 120ms ease;
+}
+
+/* Compact strip under each bubble: who · reply · type · like · save · when.
+   User rows reverse so the username stays nearest the avatar and the
+   timestamp is always furthest out. One shared gap for every item. */
+.sand-msg-meta-row {
+  --sand-meta-gap: 25px;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 25px;
+  column-gap: 25px;
+  row-gap: 25px;
+  width: auto;
+  max-width: 100%;
+  margin-top: 4px;
+  color: color-mix(in srgb, var(--maker-text) 62%, transparent);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.sand-msg-meta-row > *,
+.sand-msg-meta-row .sand-reaction-btn,
+.sand-msg-meta-row .sand-msg-who,
+.sand-msg-meta-row .sand-msg-reply,
+.sand-msg-meta-row .sand-msg-kind,
+.sand-msg-meta-row .sand-msg-when,
+.sand-msg-meta-row .sand-msg-model,
+.sand-msg-meta-row .sand-msg-share {
+  margin: 0 !important;
+}
+
+.public-chat-msg.user .sand-msg-meta-row {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+}
+
+.public-chat-msg.assistant .sand-msg-meta-row {
+  flex-direction: row;
+  justify-content: flex-start;
+}
+
+.sand-msg-who,
+.sand-msg-reply,
+.sand-msg-model,
+.sand-msg-when,
+.sand-msg-meta-row a,
+.sand-msg-meta-row a:hover,
+.sand-msg-meta-row a:focus,
+.sand-msg-meta-row a:visited {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: none !important;
+  text-decoration-line: none !important;
+  white-space: nowrap;
+}
+
+.sand-msg-reply {
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--maker-text) 50%, transparent);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+
+.sand-msg-reply:hover {
+  color: color-mix(in srgb, var(--maker-text) 90%, transparent);
+  text-decoration: underline !important;
+}
+
+.sand-msg-model {
+  color: color-mix(in srgb, var(--maker-text, #ddd) 45%, transparent);
+  font-size: 0.92em;
+}
+
+.sand-msg-when {
+  color: color-mix(in srgb, var(--maker-text) 40%, transparent);
+  transition: color 0.12s ease;
+}
+
+.sand-msg-when:hover {
+  color: color-mix(in srgb, var(--maker-text) 78%, transparent);
+}
+
+.sand-msg-kind {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0.92;
+}
+
+.sand-msg-kind .sand-type-icon,
+.sand-msg-kind .sand-type-icon-sandbox,
+.sand-msg-kind > span {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+.sand-msg-kind.is-gallery { color: rgba(218, 28, 92, 0.92); }
+.sand-msg-kind.is-research { color: rgba(141, 198, 63, 0.92); }
+.sand-msg-kind.is-analysis { color: rgba(184, 135, 255, 0.92); }
+.sand-msg-kind.is-page,
+.sand-msg-kind.is-zine { color: rgba(0, 174, 239, 0.92); }
+.sand-msg-kind.is-scroll { color: rgba(196, 164, 132, 0.92); }
+.sand-msg-kind.is-postcard { color: rgba(228, 90, 60, 0.92); }
+.sand-msg-kind.is-blank { color: rgba(251, 176, 64, 0.92); }
+.sand-msg-kind.is-music { color: rgba(255, 196, 120, 0.88); }
+.sand-msg-kind.is-text { color: rgba(138, 196, 255, 0.88); }
+
+/* Flatten so heart + star participate in the equal-spaced meta row. */
+.sand-msg-meta-row .sand-reactions {
+  display: contents !important;
+  gap: 0 !important;
+}
+
+.sand-msg-meta-row .sand-reaction-btn {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  gap: 3px;
+  padding: 0;
+  color: rgba(12, 12, 12, 0.5);
+}
+
+.sand-msg-meta-row .sand-reaction-btn b {
+  margin: 0;
+}
+
+.sand-reply-lightbox-backdrop {
+  z-index: 12000;
+}
+
+.sand-reply-lightbox {
+  width: min(100%, 640px);
+  max-height: min(90vh, 720px);
+  overflow: auto;
+  padding: 18px 18px 16px;
+}
+
+.sand-reply-lightbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin: -4px -4px 8px 0;
+}
+
+.sand-reply-lightbox-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sand-modal-muted);
+  font: 500 22px/1 'PP Neue Montreal', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.sand-reply-lightbox-close:hover {
+  color: var(--sand-modal-text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sand-reply-lightbox .sand-feed-msg {
+  --sand-side-rail: 36px;
+  --sand-side-gap: 10px;
+  --sand-chat-fill: #1a1a1a;
+  --sand-chat-fill-hover: #242424;
+  --sand-chat-ink: #f0ebe6;
+}
+
+.sand-reply-quote-msg {
+  margin: 0 0 14px !important;
+}
+
+.sand-reply-quote-msg > .public-chat-salvo.sand-call-bubble,
+.sand-reply-quote-msg > .public-chat-assistant {
+  min-width: 0;
+}
+
+.sand-reply-lightbox-label {
+  margin: 0 0 10px;
+  color: var(--sand-modal-text);
+  font: 600 15px/1.2 'PP Neue Montreal', system-ui, sans-serif;
+}
+
+.sand-reply-lightbox .public-chat-composer {
+  margin: 0;
+}
+
+/* NL object-intent confirm — flat AI text + action row. */
+.sand-object-offer-msg {
+  margin-bottom: 12px;
+  column-gap: 16px;
+}
+
+.sand-object-offer-msg > .sand-feed-avatar {
+  margin-right: 2px;
+}
+
+.sand-object-offer-bubble {
+  min-width: min(100%, 340px);
+  max-width: min(54ch, 100%);
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.sand-object-offer-copy {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.45;
+}
+
+.sand-object-offer-image-prompt {
+  display: block;
+  margin-top: 6px;
+  color: rgba(255, 255, 255, 0.52);
+  font-size: 0.92em;
+  font-weight: 500;
+}
+
+button.sand-object-offer-inline-link,
+a.sand-object-offer-inline-link {
+  appearance: none;
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #c4a7e7;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+button.sand-object-offer-inline-link:hover,
+a.sand-object-offer-inline-link:hover {
+  color: #e2d2f5;
+}
+
+.sand-object-offer-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.sand-object-offer-type .sand-type-icon {
+  width: 0.95em;
+  height: 0.95em;
+}
+
+/* Actions sit under the offer copy — no divider rule. */
+.sand-object-offer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.sand-object-offer-actions button {
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font: 600 12.5px/1 'PP Neue Montreal', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.sand-object-offer-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sand-object-offer-build {
+  border-color: color-mix(in srgb, var(--offer-accent, #b8a9c9) 55%, transparent) !important;
+  background: color-mix(in srgb, var(--offer-accent, #b8a9c9) 18%, transparent) !important;
+  color: var(--offer-accent, #b8a9c9) !important;
+}
+
+.sand-object-offer-build:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--offer-accent, #b8a9c9) 28%, transparent) !important;
+}
+
+.sand-object-offer-chat:hover:not(:disabled),
+.sand-object-offer-cancel:hover:not(:disabled) {
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sand-reply-lightbox .public-chat-pending {
+  margin: 0 0 4px;
+}
+
+.sand-reply-lightbox:has(.sand-object-offer-msg) .sand-reply-lightbox-label {
+  display: none;
+}
+
+.sand-msg-meta-row:hover .sand-reaction-btn,
+.public-chat-msg:hover .sand-msg-meta-row .sand-reaction-btn {
+  color: rgba(12, 12, 12, 0.72);
+}
+
+.sand-msg-meta-row .sand-reaction-btn:hover {
+  color: rgba(12, 12, 12, 0.92);
+}
+
+.sand-msg-share {
+  flex: none;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(12, 12, 12, 0.5);
+  font: 500 11px/1 var(--maker-font);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sand-msg-meta-row:hover .sand-msg-share,
+.public-chat-msg:hover .sand-msg-meta-row .sand-msg-share {
+  color: rgba(12, 12, 12, 0.72);
+}
+
+.sand-msg-share:hover {
+  color: rgba(12, 12, 12, 0.92);
+}
+
+.sand-msg-meta-row .sand-reaction-btn.active,
+.sand-msg-meta-row:hover .sand-reaction-btn.active,
+.public-chat-msg:hover .sand-msg-meta-row .sand-reaction-btn.active {
+  color: #e0245e;
+}
+
+.sand-msg-meta-row .sand-reaction-btn:nth-of-type(2).active,
+.sand-msg-meta-row:hover .sand-reaction-btn:nth-of-type(2).active,
+.public-chat-msg:hover .sand-msg-meta-row .sand-reaction-btn:nth-of-type(2).active {
+  color: #d9a521;
+}
+
+/* Sand typography: Montreal carries language, Inconsolata carries compact
+   interface details. Maker palettes still apply. */
+.public-thing-shell,
+.public-thing-shell * {
+  font-family: 'PP Neue Montreal', system-ui, sans-serif !important;
+}
+
+.public-thing-shell :is(
+  button,
+  small,
+  time,
+  input,
+  textarea,
+  select,
+  code,
+  pre,
+  .public-feed-meta,
+  .public-feed-kind,
+  .theme-byline,
+  .object-workspace-controls,
+  .zine-prompt-editor,
+  .sand-entry-when,
+  .sand-msg-meta
+) {
+  font-family: Inconsolata, 'Geist Mono', monospace !important;
+}
+
+.public-thing-shell .public-feed-user {
+  font-family: 'PP Neue Montreal', system-ui, sans-serif !important;
+}
+
+/* Front-page bio + postcard grid titles — beat the Montreal lock. */
+.public-thing-shell .sand-site-home .sand-masthead-bio,
+.public-thing-shell .sand-profile-card-unit.is-postcard .sand-profile-card-title {
+  font-family: Georgia, 'Times New Roman', serif !important;
+}
+
+@media (hover: none) {
+  .sand-msg-footer {
+    opacity: 1;
+  }
+}
+
+/* ————————————————————————————————————————————————————————————————
+   Hearts + stars (likes and saves) — chats, objects, and links.
+   ———————————————————————————————————————————————————————————————— */
+
+.sand-reactions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sand-reaction-btn {
+  display: inline-flex;
+  min-width: 28px;
+  min-height: 18px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.12);
+  font: 400 11px/1 Inconsolata, 'Geist Mono', monospace;
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+/* Always filled glyphs — inactive is a quieter tone, not an outline. */
+.sand-reaction-btn > span[aria-hidden='true'] {
+  flex: none;
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* Like uses the heart-bolt site mark; 1em tracks each context's glyph size. */
+.sand-reaction-btn > span[aria-hidden='true']:has(.sand-heart-icon) {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sand-reaction-btn .sand-heart-icon {
+  display: block;
+  width: 1em;
+  height: auto;
+}
+
+.sand-reaction-btn b {
+  display: inline-block;
+  min-width: 12px;
+  font-weight: 500;
+  font-size: 10px;
+  text-align: left;
+}
+
+.sand-reaction-btn b.is-empty {
+  visibility: hidden;
+}
+
+.sand-reaction-btn:hover {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* Heart is the first button, star the second. */
+.sand-reaction-btn.active {
+  color: #e0245e;
+}
+
+.sand-reaction-btn:nth-of-type(2).active {
+  color: #d9a521;
+}
+
+.sand-reactions-hint {
+  color: rgba(127, 127, 127, 0.85);
+  font: 600 9px/1 Inconsolata, 'Geist Mono', monospace;
+  font-style: normal;
+  text-transform: uppercase;
+}
+
+/* Tweet-style action bar beneath each feed entry's content. */
+/* ————————————————————————————————————————————————————————————————
+   Library / Members section at the top of the left column — same row
+   style as the feed rows beneath it, chat.com-sidebar style.
+   ———————————————————————————————————————————————————————————————— */
+
+.public-thing-projects nav.sand-nav-links {
+  display: flex;
+  flex-direction: column;
+  padding-top: 2px;
+  padding-bottom: 0;
+}
+
+/* Spacer row under the fixed heart + toggle (.sand-nav-fixed-chrome) —
+   keeps the drawer content clear of the buttons. No wordmark lives here. */
+.sand-nav-brand-row {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0 0 4px;
+  /* Clears the three fixed buttons (heart + new + toggle). */
+  padding: 10px 8px 6px 130px;
+  background: transparent;
+}
+
+.sand-nav-home-btn,
+.sand-nav-new-btn,
+.sand-nav-toggle {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.62);
+  cursor: pointer;
+}
+
+.sand-nav-home-btn:hover,
+.sand-nav-new-btn:hover,
+.sand-nav-toggle:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.sand-nav-home-btn .sand-heart-icon {
+  display: block;
+  width: 17px;
+  height: auto;
+}
+
+/* Fixed top-left chrome: home heart + new-postcard + sidebar toggle,
+   nothing else. Rendered via portal in both drawer states so the buttons
+   never move. */
+.sand-nav-fixed-chrome {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* When a pane header sits at the viewport's left edge (collapsed nav or
+   expanded workspace), its identity starts after the fixed buttons. */
+.public-thing-shell.is-nav-collapsed .sand-type-object-stage .sand-pane-header-identity,
+.public-thing-shell.is-nav-collapsed .object-workspace-object .sand-pane-header-identity,
+.object-workspace.is-expanded .sand-pane-header-identity {
+  margin-left: 114px;
+}
+
+.sand-object-lightbox-close {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 40;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(26, 26, 26, 0.92);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+  font: 500 22px/1 Arial, sans-serif;
+}
+
+.sand-object-lightbox-close:hover {
+  background: rgba(40, 40, 40, 0.96);
+  color: rgba(255, 255, 255, 0.96);
+}
+
+.sand-sidebar-panel-icon {
+  display: block;
+}
+
+.sand-nav-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  /* Match chat row titles — not the old 0.55 wash. */
+  color: rgba(12, 12, 12, 0.92);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.sand-nav-row:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: #0c0c0c;
+}
+
+.sand-nav-row.active {
+  background: #1a1a1a;
+  color: #f0ebe6;
+}
+
+.sand-nav-row-count {
+  margin-left: auto;
+  color: rgba(12, 12, 12, 0.38);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.sand-nav-row:hover .sand-nav-row-count {
+  color: rgba(12, 12, 12, 0.62);
+}
+
+.sand-nav-row.active .sand-nav-row-count {
+  color: rgba(240, 235, 230, 0.62);
+}
+
+.sand-nav-row.active .sand-nav-row-icon,
+.sand-nav-row.active .sand-nav-row-icon.is-home,
+.sand-nav-row.active .sand-nav-row-icon.is-library,
+.sand-nav-row.active .sand-nav-row-icon.is-members,
+.sand-nav-row.active .sand-nav-row-icon.is-page,
+.sand-nav-row.active .sand-nav-row-icon.is-scroll,
+.sand-nav-row.active .sand-nav-row-icon.is-postcard,
+.sand-nav-row.active .sand-nav-row-icon.is-research,
+.sand-nav-row.active .sand-nav-row-icon.is-gallery,
+.sand-nav-row.active .sand-nav-row-icon.is-blank {
+  opacity: 1;
+  color: #f0ebe6;
+}
+
+.sand-nav-vibes {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 4px;
+}
+
+.sand-nav-vibes-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(12, 12, 12, 0.92);
+  font: inherit;
+  text-align: left;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.sand-nav-vibes-toggle strong {
+  font-weight: 650;
+}
+
+.sand-nav-vibes-toggle:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: #0c0c0c;
+}
+
+.sand-nav-vibes-caret {
+  display: inline-block;
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  opacity: 0.55;
+  transform: rotate(-90deg);
+  transition: transform 140ms ease;
+}
+
+.sand-nav-vibes-caret.is-open {
+  transform: rotate(0deg);
+}
+
+.sand-nav-vibes-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 2px;
+}
+
+/* Keep prompt rows flush with Activity / Members so icon columns line up. */
+.sand-nav-row.is-vibe {
+  padding-left: 8px;
+}
+
+/* Icon slot — fixed left edge so Surf / Primer / … share one column. */
+.sand-nav-row-icon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  justify-items: start;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  opacity: 0.92;
+  color: #1a1a1a;
+  transition: opacity 160ms ease, color 160ms ease;
+}
+
+/* Resting nav: all marks black. Brand color only on hover (elsewhere keeps tints). */
+.sand-nav-row-icon.is-home,
+.sand-nav-row-icon.is-activity,
+.sand-nav-row-icon.is-library,
+.sand-nav-row-icon.is-members,
+.sand-nav-row-icon.is-page,
+.sand-nav-row-icon.is-scroll,
+.sand-nav-row-icon.is-postcard,
+.sand-nav-row-icon.is-research,
+.sand-nav-row-icon.is-gallery,
+.sand-nav-row-icon.is-blank,
+.sand-nav-row-icon.is-prompts {
+  color: #1a1a1a;
+}
+
+.sand-nav-row:hover .sand-nav-row-icon.is-library { color: #e8a820; }
+.sand-nav-row:hover .sand-nav-row-icon.is-members { color: #3a8fff; }
+.sand-nav-row:hover .sand-nav-row-icon.is-page { color: #00aeef; }
+.sand-nav-row:hover .sand-nav-row-icon.is-scroll { color: #c4a484; }
+.sand-nav-row:hover .sand-nav-row-icon.is-postcard { color: #e45a3c; }
+.sand-nav-row:hover .sand-nav-row-icon.is-research { color: #8dc63f; }
+.sand-nav-row:hover .sand-nav-row-icon.is-gallery { color: #da1c5c; }
+.sand-nav-row:hover .sand-nav-row-icon.is-blank { color: #fbb040; }
+.sand-nav-row:hover .sand-nav-row-icon.is-home,
+.sand-nav-row:hover .sand-nav-row-icon.is-activity {
+  color: #0c0c0c;
+}
+
+.sand-nav-row:hover .sand-nav-row-icon,
+.sand-nav-row.active .sand-nav-row-icon {
+  opacity: 1;
+}
+
+.sand-nav-row-icon .sand-type-icon {
+  width: 16px;
+  height: 16px;
+  display: block;
+  justify-self: start;
+}
+
+/* Beef thin SVG strokes in the nav.
+   Small-viewBox marks (~2.6) need ~0.32; Scroll still uses 24×24. */
+.sand-nav-row-icon .sand-type-icon [stroke] {
+  stroke-width: 0.32;
+}
+
+.sand-nav-row-icon .sand-type-icon-scroll [stroke] {
+  stroke-width: 2.85;
+}
+
+.sand-nav-row strong {
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.sand-stretched-word {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  line-height: 0;
+}
+
+.sand-stretched-word svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sand-stretched-word text {
+  fill: currentColor;
+  font-family: var(--maker-font, 'PP Neue Montreal', system-ui, sans-serif);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Scrollbars stay invisible until the surface is scrolling (or hovered),
+   then fade out again — left rail can read as part of the stage. */
+.sand-autohide-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.sand-autohide-scroll:hover,
+.sand-autohide-scroll.is-scrolling {
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.sand-autohide-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.sand-autohide-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sand-autohide-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: transparent;
+  transition: background 2.4s ease;
+}
+
+.sand-autohide-scroll:hover::-webkit-scrollbar-thumb,
+.sand-autohide-scroll.is-scrolling::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  transition: background 180ms ease;
+}
+
+.sand-autohide-scroll.is-scrolling::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* ————————————————————————————————————————————————————————————————
+   Link grid under an object — every link likeable and saveable.
+   ———————————————————————————————————————————————————————————————— */
+
+.object-link-grid {
+  max-height: 220px;
+  padding: 4px 12px 12px;
+  overflow-y: auto;
+  border-top: 1px solid color-mix(in srgb, var(--maker-text, #f0f0f0) 12%, transparent);
+}
+
+/* Collapsed by default: one quiet full-width row that expands the grid. */
+.object-link-grid-toggle {
+  display: flex;
+  width: 100%;
+  padding: 7px 0;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--maker-text, #f0f0f0) 55%, transparent);
+  cursor: pointer;
+}
+
+.object-link-grid-toggle:hover {
+  color: color-mix(in srgb, var(--maker-text, #f0f0f0) 85%, transparent);
+}
+
+.object-link-grid-toggle span {
+  font: 600 12px/1 Inconsolata, 'Geist Mono', monospace;
+}
+
+.object-link-grid h2 {
+  margin: 0;
+  color: inherit;
+  font: 600 10px/1 Inconsolata, 'Geist Mono', monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.object-link-grid-cells {
+  display: grid;
+  padding-top: 6px;
+  gap: 10px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.object-link-cell {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.object-link-media {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: color-mix(in srgb, var(--maker-text, #f0f0f0) 8%, transparent);
+}
+
+.object-link-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.object-link-tile {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: color-mix(in srgb, var(--maker-text, #f0f0f0) 60%, transparent);
+  font: 600 11px/1 Inconsolata, 'Geist Mono', monospace;
+}
+
+.object-link-meta {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.object-link-meta small {
+  color: color-mix(in srgb, var(--maker-text, #f0f0f0) 50%, transparent);
+  font: 500 9px/1 Inconsolata, 'Geist Mono', monospace;
+}
+
+.object-link-meta a {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--maker-text, #f0f0f0);
+  font: 600 11px/1.3 var(--maker-font, Arial, sans-serif);
+  text-decoration: none;
+}
+
+.object-link-meta a:hover {
+  text-decoration: underline;
+}
+
+.object-link-reactions {
+  display: flex;
+}
+
+/* ————————————————————————————————————————————————————————————————
+   Site pages (Library, Members) — simple stacked lists.
+   ———————————————————————————————————————————————————————————————— */
+
+.sand-site-page {
+  padding-top: 34px;
+}
+
+.sand-site-page-head h1 {
+  margin: 0 0 6px;
+  font: 700 20px/1.2 'PP Neue Montreal', system-ui, sans-serif;
+}
+
+.sand-site-page-head p {
+  margin: 0 0 10px;
+  color: color-mix(in srgb, var(--maker-text, #ddd) 60%, transparent);
+  font-size: 13px;
+}
+
+.sand-type-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 22px;
+  color: color-mix(in srgb, var(--maker-text, #ddd) 72%, transparent);
+  font: 600 12px/1 'PP Neue Montreal', system-ui, sans-serif;
+}
+
+.sand-type-pager > button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sand-type-pager > button:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #fff;
+}
+
+.sand-type-pager > span > i {
+  font-style: normal;
+  opacity: 0.45;
+}
+
+.sand-type-object-stage {
+  position: relative;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--thing-bg);
+}
+
+.sand-type-object-stage .public-thing-canvas {
+  height: 100%;
+}
+
+.sand-type-object-stage .public-thing-canvas iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color-scheme: dark;
+}
+
+.sand-type-object-stage .object-workspace-controls {
+  top: 12px;
+  right: 14px;
+}
+
+.sand-type-object-open {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  padding: 0 8px;
+  color: rgba(127, 127, 127, 0.78);
+  font: 600 10px/1 Inconsolata, 'Geist Mono', monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sand-type-object-open:hover {
+  color: rgba(220, 220, 220, 0.95);
+}
+
+.sand-site-section {
+  margin-bottom: 26px;
+}
+
+.sand-site-section h2 {
+  margin: 0 0 10px;
+  color: color-mix(in srgb, var(--maker-text, #ddd) 55%, transparent);
+  font: 600 10px/1 Inconsolata, 'Geist Mono', monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sand-site-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.12);
+}
+
+.sand-site-row-icon {
+  display: flex;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: rgba(127, 127, 127, 0.1);
+  font-size: 14px;
+}
+
+.sand-site-row-thumb {
+  display: block;
+  width: 48px;
+  height: 34px;
+  flex: none;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.sand-site-row-avatar {
+  display: block;
+  overflow: hidden;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.sand-site-row-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sand-site-row-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.sand-site-row-copy > a {
+  overflow: hidden;
+  color: var(--maker-text, #eee);
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sand-site-row-copy > a:hover {
+  text-decoration: underline;
+}
+
+.sand-site-row-copy small {
+  color: color-mix(in srgb, var(--maker-text, #ddd) 55%, transparent);
+  font-size: 10px;
+}
+
+/* Activity table */
+.sand-activity-table {
+  display: grid;
+  gap: 0;
+  margin-top: 1rem;
+  width: 100%;
+}
+
+.sand-activity-head,
+.sand-activity-row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(7rem, 11rem) 5.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--maker-text, #fff) 12%, transparent);
+}
+
+.sand-activity-head {
+  color: color-mix(in srgb, var(--maker-text, #ddd) 50%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sand-activity-when,
+.sand-activity-when a {
+  color: color-mix(in srgb, var(--maker-text, #ddd) 55%, transparent);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.sand-activity-when a:hover {
+  color: color-mix(in srgb, var(--maker-text, #eee) 90%, transparent);
+  text-decoration: underline;
+}
+
+.sand-activity-who-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.sand-activity-who-link:hover .sand-activity-who-text {
+  text-decoration: underline;
+}
+
+.sand-activity-avatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: 1.35rem;
+  height: 1.35rem;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.sand-activity-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sand-activity-who-text,
+.sand-activity-did {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sand-activity-did {
+  color: color-mix(in srgb, var(--maker-text, #ddd) 65%, transparent);
+}
+
+.sand-activity-target {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sand-activity-target:hover strong {
+  text-decoration: underline;
+}
+
+.sand-activity-what strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sand-activity-excerpt {
+  overflow: hidden;
+  color: color-mix(in srgb, var(--maker-text, #ddd) 55%, transparent);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sand-activity-empty {
+  margin-top: 1.5rem;
+}
+
+.sand-profile-activity-nav {
+  margin: 0.35rem 0 0.75rem;
+}
+
+.sand-msg-who {
+  text-decoration: none;
+}
+
+a.sand-msg-who:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 720px) {
+  .sand-activity-head,
+  .sand-activity-row {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    gap: 0.35rem 0.6rem;
+  }
+
+  .sand-activity-head > :nth-child(3),
+  .sand-activity-head > :nth-child(4),
+  .sand-activity-did {
+    display: none;
+  }
+
+  .sand-activity-what {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Dark-atmosphere legibility: legacy nav/feed rules were authored for the
+   former gray canvas and carried literal near-black ink. Keep all resting
+   interface text off-white; type-color accents still take over on hover. */
+.public-thing-shell {
+  --row-bg: rgba(255, 255, 255, 0.07);
+  --row-text: #f3edf6;
+}
+
+.public-thing-shell :is(
+  .public-feed-header-actions > a,
+  .public-feed-header-actions > .public-new-chat,
+  .public-feed-masthead-bio,
+  .public-feed-masthead-meta,
+  .public-projects-label,
+  .sand-nav-pager > b,
+  .sand-nav-pager > button,
+  .public-feed-row,
+  .public-feed-meta,
+  .public-feed-kind,
+  .sand-home-wordmark,
+  .public-feed-row-tools .sand-reaction-btn,
+  .sand-nav-row,
+  .sand-nav-row-count,
+  .sand-nav-vibes-toggle,
+  .sand-nav-row-icon,
+  .sand-msg-meta-row .sand-reaction-btn,
+  .sand-msg-share
+) {
+  color: rgba(243, 237, 246, 0.78);
+}
+
+.public-thing-shell :is(
+  .public-feed-header-actions > a:hover,
+  .public-feed-header-actions > .public-new-chat:hover,
+  .public-feed-masthead-meta a:hover,
+  .sand-nav-pager > button:hover,
+  .public-feed-row:hover,
+  .sand-home-wordmark:hover,
+  .public-feed-row-tools .sand-reaction-btn:hover,
+  .sand-nav-row:hover,
+  .sand-nav-vibes-toggle:hover,
+  .sand-msg-meta-row .sand-reaction-btn:hover,
+  .sand-msg-share:hover
+) {
+  color: #f7f2f9;
+}
+
+.public-thing-shell :is(
+  .public-feed-masthead-meta,
+  .sand-nav-pager > b,
+  .public-feed-meta,
+  .public-feed-kind,
+  .sand-nav-row-count,
+  .sand-nav-vibes-toggle,
+  .sand-msg-meta-row .sand-reaction-btn,
+  .sand-msg-share
+) {
+  color: rgba(235, 226, 242, 0.58);
+}
+
+.public-thing-shell :is(
+  .public-feed-row-tools,
+  .sand-msg-meta-row
+) .sand-reaction-btn.active {
+  color: #e85b88;
+}
+
+.public-thing-shell :is(
+  .public-feed-row-tools,
+  .sand-msg-meta-row
+) .sand-reaction-btn:nth-of-type(2).active {
+  color: #e2b84a;
+}

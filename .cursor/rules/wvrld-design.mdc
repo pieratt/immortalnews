@@ -1,0 +1,26 @@
+---
+description: Shared visual hierarchy rules that still apply across products
+alwaysApply: true
+---
+
+# Design Principles (shared)
+
+## Visual Hierarchy
+- **Scannable over beautiful.** Every UI element must be legible at a glance.
+- **OPACITY MINIMUMS — HARD RULES:**
+  - Interactive elements: **minimum 0.5 inactive, 0.85+ active**
+  - Labels and headers: **minimum 0.5**
+  - Secondary metadata: **minimum 0.4**
+  - Only decorative borders/dividers may go below 0.3
+  - When in doubt, make it MORE visible
+
+## Product-specific UI
+- **wvrld (site root)** — the live product at `/`, `/[handle]`, `/quote`, `/source`, `/library`. App code lives under `src/app/wvrld/**` (rewritten from the root). Follow existing wvrld/olde components and `wvrld.css`. Prefer matching that language over inventing a new system.
+- **UI icons** — draw and extend the puffy 18×18 set in `src/components/icons.tsx`. Full generation rules live in `docs/wvrld-icon-prompt.md` (one color, `currentColor`, puff vs line stroke).
+- **Sand (`/wwwishyouwerehere`)** — shelved maker/postcard project. Follow existing sand components (`sand.css`, maker aesthetics, chat composer patterns).
+- **`/forum`** — layout-classic: `ProfilePageTemplate` + `BioHeader` + `FlatURLFeed`. See forum CSS under `src/app/forum/`.
+- **`/taste`** — keep the Taste.Tennis visual language already in `src/app/taste/`.
+
+## Never Do
+- Don't resurrect Network/Kubrick/Homescreen/Mirror UI patterns into sand
+- Don't hijack the scrollbar (`scrollIntoView` banned unless the product already does it intentionally)

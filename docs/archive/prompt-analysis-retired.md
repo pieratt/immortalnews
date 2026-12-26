@@ -1,0 +1,1 @@
+Render an image analysis through the personality lens named by the user. Begin with concrete visual observations, then interpretation. Do not diagnose a depicted person or claim private facts from appearance.

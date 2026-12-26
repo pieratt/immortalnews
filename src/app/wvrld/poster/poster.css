@@ -1,0 +1,1304 @@
+/* ─── Poster ────────────────────────────────────────────────────────────
+   The front page and member profiles, in a second look. The first look
+   (../shelf/shelf.css, "Tiles") borrows the page at pieratt.com/product.
+   This one began from the product designs shown on that page and has
+   been quieted since: a white page, small type, a lot of room.
+
+   · a plain white ground, no rules across it;
+   · nothing along the top. Everything to press (Add, Profile, Settings,
+     About, the way back to everyone) is in the old site's corner menu,
+     the checker, now at the top right and opening downward;
+   · a head set at the left, level with the first cover's edge: a face,
+     then the name and a few facts in bold capitals, then the shelves
+     in wide serif capitals. The front page has no face: the same two
+     lines, with its headline where the name and facts would be;
+   · one small line over the first grid, at the far right: the count
+     and the sorts;
+   · no cards. Each cover lies on the page itself, lit from the top
+     left, with an edge that catches the light and a shadow that stays
+     close. Each hover leaves it lying a little differently; every
+     fourth squares it up again. The picture is left alone: no
+     drawn-on spines or sleeves;
+   · the front page and a member's page are laid out alike: one grid
+     with no name over it (a member's is a whole shelf, Music to begin
+     with), then the other shelves, two rows each at the same size,
+     each named once in the same serif capitals;
+   · three voices: Times bold capitals drawn wide for shelf names,
+     Relative for reading and for the name, Relative Mono in small
+     capitals for labels.
+
+   The four-across grid comes from the Tiles look.
+
+   Nothing here shares a class with the Tiles look, so both sheets can
+   be loaded at once and neither reaches the other.
+
+   wvrld.css pins every element under .olde to 12px/600 with !important.
+   It also pins case and slant. As in Tiles, those are routed through
+   inherited custom properties (--po-ff, --po-fs, --po-fw, --po-ls,
+   --po-tt, --po-style), so a rule only has to set the variable.        */
+
+@font-face {
+  font-family: 'Relative';
+  src: url('/Relative%20Book/relative-book.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Relative';
+  src: url('/Relative%20Book%20Italic/relative-book-italic.otf') format('opentype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Relative';
+  src: url('/Relative%20Bold/Relative-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Relative Mono';
+  src: url('/Relative%20Mono%2010%20Pitch/relative-mono10pitch.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.olde .poster {
+  --po-ink: #000;
+  /* Half ink: makers, and the shelves not being read. */
+  --po-mute: rgba(0, 0, 0, 0.56);
+  --po-pop: #ffe600;
+  --po-sans: 'Relative', 'PP Neue Montreal', Arial, Helvetica, sans-serif;
+  --po-mono: 'Relative Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --po-serif: 'Times New Roman', Times, serif;
+  --po-pad: 32px;
+  --po-cols: 4;
+  /* How far a square cover's left edge sits inside its cell: 18% of a
+     cell. The head and the shelf names start on that line. */
+  --po-inset: calc((min(100vw, 1384px) - 2 * var(--po-pad)) * 0.18 / var(--po-cols));
+  /* Eased in and out, the same both ways. */
+  --po-ease: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* A thing lying on the ground, lit from the top left: a dark seam
+     where it touches, then a short soft shadow down and to the right. */
+  --po-rest:
+    0 0 0 0.5px rgba(0, 0, 0, 0.2),
+    0 1px 1px rgba(0, 0, 0, 0.34),
+    1px 3px 4px rgba(0, 0, 0, 0.2),
+    3px 8px 12px -3px rgba(0, 0, 0, 0.24),
+    6px 16px 26px -10px rgba(0, 0, 0, 0.22);
+  /* The same thing tipped under the pointer: one edge is off the
+     ground, so the shadow slides out from under it and softens. */
+  --po-held:
+    0 0 0 0.5px rgba(0, 0, 0, 0.16),
+    0 2px 3px rgba(0, 0, 0, 0.22),
+    3px 8px 11px rgba(0, 0, 0, 0.16),
+    7px 17px 24px -5px rgba(0, 0, 0, 0.24),
+    12px 28px 44px -14px rgba(0, 0, 0, 0.22);
+  /* Picked up and carried: clear of the ground, the shadow far below. */
+  --po-carried:
+    0 0 0 0.5px rgba(0, 0, 0, 0.14),
+    0 3px 5px rgba(0, 0, 0, 0.16),
+    6px 14px 18px rgba(0, 0, 0, 0.14),
+    12px 28px 38px -6px rgba(0, 0, 0, 0.24),
+    20px 46px 70px -16px rgba(0, 0, 0, 0.26);
+
+  --po-ff: var(--po-sans);
+  --po-fs: 14px;
+  --po-fw: 400;
+  --po-ls: 0.01em;
+  --po-tt: none;
+  --po-style: normal;
+
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100vh;
+  color: var(--po-ink);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.olde .poster,
+.olde .poster * {
+  box-sizing: border-box;
+  font-family: var(--po-ff) !important;
+  font-size: var(--po-fs) !important;
+  font-weight: var(--po-fw) !important;
+  letter-spacing: var(--po-ls) !important;
+  text-transform: var(--po-tt) !important;
+  font-style: var(--po-style) !important;
+}
+
+/* The ground is plain white, top to bottom. */
+html:root:has(.olde .poster) {
+  background: #fff !important;
+}
+
+html:root:has(.olde .poster) body,
+.olde:has(.poster),
+.olde:has(.poster) .olde-frame,
+.olde:has(.poster) .olde-main {
+  background: transparent !important;
+}
+
+.olde .poster a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.olde .poster a:hover {
+  color: inherit;
+}
+
+/* Zero specificity, so any class below can set its own margin. */
+:where(.olde .poster) :where(h1, h2, h3, p, ul, ol, figure) {
+  margin: 0;
+  padding: 0;
+}
+
+.olde .poster :where(ul, ol) {
+  list-style: none;
+}
+
+.olde .poster :where(strong) {
+  --po-fw: 700;
+}
+
+.olde .poster button {
+  cursor: pointer;
+}
+
+:where(.olde .poster) button {
+  color: inherit;
+}
+
+.olde .poster :where(a, button):focus-visible {
+  outline: 2px solid var(--po-ink);
+  outline-offset: 3px;
+}
+
+.olde .poster ::selection {
+  background: var(--po-pop);
+  color: var(--po-ink);
+}
+
+/* The poster is the whole page: no side columns and no foot fade. The
+   old corner menu is replaced by the page's own (PosterMenu), which
+   wears the same styles. Settings, Add, About, and Login open as windows. */
+.olde-frame:has(.poster) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.olde-frame:has(.poster) .olde-main {
+  grid-column: 1;
+  width: 100%;
+  border-left: none;
+  border-right: none;
+}
+
+.olde:has(.poster) .olde-west:not(.poster-west) > .olde-west-nav,
+.olde:has(.poster) .olde-page-fade,
+.olde:has(.poster) .olde-legal-corner {
+  display: none;
+}
+
+/* The admin's member picker has the bottom right to itself again. */
+.olde:has(.poster) .olde-inhabit {
+  bottom: 16px;
+}
+
+.poster-wrap {
+  width: 100%;
+  max-width: 1384px;
+  margin: 0 auto;
+  padding: 0 var(--po-pad);
+}
+
+.poster-face-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--olde-face-focus-x, 50%) var(--olde-face-focus-y, 50%);
+  transform: scale(var(--olde-face-zoom, 1));
+  transform-origin: var(--olde-face-focus-x, 50%) var(--olde-face-focus-y, 50%);
+}
+
+/* Small capitals in the mono: every label, count, and maker's name. */
+.poster-head-actions,
+.poster-bar,
+.poster-chip,
+.poster-note,
+.poster-foot-label,
+.poster-foot-link {
+  --po-ff: var(--po-mono);
+  --po-fs: 11px;
+  --po-fw: 400;
+  --po-ls: 0.09em;
+  --po-tt: uppercase;
+  line-height: 1.5;
+}
+
+/* Something to press: small capitals, underlined. */
+.olde .poster .poster-chip {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--po-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.olde .poster .poster-chip:hover {
+  background: var(--po-pop);
+}
+
+/* ─── Head ── a face, the name and facts, the shelves ────────────────── */
+
+/* Three of the four columns, then the last. Each part starts on a
+   cover's left edge. */
+.poster-head {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  align-items: start;
+  padding-top: 96px;
+}
+
+/* The name sits in the middle, over the shelf row. On a profile the
+   face and the facts ride with it. */
+.poster-id {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+  min-width: 0;
+  padding-left: 0;
+  text-align: center;
+}
+
+.poster-face {
+  display: block;
+  flex: none;
+  width: 80px;
+  height: 80px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #eee;
+}
+
+/* The front page has no face. Its headline takes the name's place,
+   as a sentence rather than capitals, and the shelves stay beneath. */
+.poster-head.is-headline .poster-id-name {
+  --po-tt: none;
+  --po-ls: -0.02em;
+  text-wrap: balance;
+}
+
+/* A head set in the middle of the page, with a lot of white around it. */
+.poster-head.is-center {
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: clamp(170px, 24vh, 260px);
+  padding-bottom: clamp(110px, 15vh, 170px);
+}
+
+.poster-head.is-center .poster-id {
+  justify-content: center;
+  padding-left: 0;
+  text-align: center;
+}
+
+.poster-head.is-center .poster-id-line,
+.poster-head.is-center .poster-shelves {
+  justify-content: center;
+}
+
+.poster-head.is-center .poster-id-name {
+  --po-tt: none;
+  --po-ls: -0.02em;
+  text-wrap: balance;
+}
+
+.poster-id-text {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.poster-id-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 56px;
+}
+
+.poster-id-name,
+.poster-id-fact {
+  --po-fs: 26px;
+  --po-fw: 700;
+  --po-ls: -0.01em;
+  --po-tt: uppercase;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.olde .poster a.poster-id-fact:hover,
+.olde .poster .poster-id-name a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* One row across the whole head, inset to the first and last covers.
+   The words stretch sideways, from their centers, until that span is
+   full. A resize measures it again. */
+.poster-shelves {
+  --po-fs: 54px;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0 var(--po-inset);
+  gap: 0.4em;
+  /* The pressed type leaves half its line empty above it. */
+  margin-top: -6px;
+}
+
+/* A shelf's name, here and over its covers: Times bold capitals drawn
+   wide. Times has no wide cut, so the type is set at the width wanted
+   and then pressed down to half its height, with the letters set close
+   so each word holds together. It is pressed toward its baseline (84%
+   down a line of Times), so it still lines up with the small type
+   beside it; the room it gives up is all above it. */
+.poster-shelf,
+.poster-heading {
+  --po-ff: var(--po-serif);
+  --po-fs: 36px;
+  --po-fw: 700;
+  --po-ls: -0.04em;
+  --po-tt: uppercase;
+  line-height: 1;
+}
+
+/* The row sets the size (larger than a name over a grid). The link
+   takes it, instead of the 36px shared with those names. */
+.poster-shelf {
+  position: relative;
+  display: flex;
+  flex: none;
+  justify-content: center;
+  min-width: 0;
+  /* Room under the pressed capitals for the rule. */
+  padding-bottom: 10px;
+  --po-fs: inherit;
+}
+
+/* A thin rule between the names. It keeps its own width; the names
+   stretch around it. */
+.poster-shelf-bar {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: center;
+}
+
+/* Over a grid, one name, pressed flat. In the head, the same press,
+   and then a sideways stretch (set on the word) so the row fills the
+   column. The stretch is the same for every word. */
+.poster-heading,
+.poster-shelf-type {
+  display: inline-block;
+  transform: scaleY(0.5);
+  transform-origin: center 84%;
+}
+
+.poster-heading {
+  display: block;
+  transform-origin: 0 84%;
+}
+
+.poster-shelf-type {
+  white-space: nowrap;
+}
+
+/* One rule under every name, drawn on the link so the sideways stretch
+   widens it and the vertical press does not flatten it. The shelf
+   being read carries a second rule. */
+.olde .poster .poster-shelf::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1.5px;
+  background: currentColor;
+  content: '';
+  pointer-events: none;
+}
+
+.olde .poster .poster-shelf.is-on::after {
+  height: 6px;
+  background:
+    linear-gradient(currentColor, currentColor) top / 100% 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) bottom / 100% 1.5px no-repeat;
+}
+
+/* Over the last column: anything a page wants beside its head. */
+.poster-aside {
+  min-width: 0;
+  padding: 8px 0 0 var(--po-inset);
+}
+
+.poster-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+/* ─── Bar ── one small line over the grid, at the far right ─────────── */
+
+/* It ends on the right edge of the last cover in a row. */
+.poster-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2px 14px;
+  /* The covers' own field leaves about a quarter-inch of air above them. */
+  margin-bottom: 4px;
+  padding: 0 var(--po-inset);
+  --po-fs: 10px;
+}
+
+.poster-bar-count {
+  color: rgba(0, 0, 0, 0.4);
+}
+
+.poster-sort {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 14px;
+}
+
+/* How the shelf is ordered: kept faint. The one in use is darker and underlined. */
+.olde .poster .poster-sort-item {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.olde .poster .poster-sort-item:hover,
+.olde .poster .poster-sort-item.is-on {
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.olde .poster .poster-sort-item.is-on {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* ─── Sections ── one shelf each: its name, small, then two rows ─────── */
+
+.poster-body {
+  flex: 1;
+  padding-bottom: 120px;
+}
+
+.poster-section {
+  padding-top: 96px;
+}
+
+/* A page of one shelf has no name over it: the head already says which.
+   Its small bar sits close under the head. */
+.poster-section.is-plain {
+  padding-top: 22px;
+}
+
+/* A shelf further down a page: its name at the left, over the first
+   cover; its small line at the far right, over the last. */
+.poster-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 22px;
+  margin-bottom: 34px;
+  padding: 0 var(--po-inset);
+}
+
+.poster-section-head .poster-bar {
+  margin: 0;
+  padding: 0;
+}
+
+.poster-empty {
+  --po-fs: 16px;
+  max-width: calc(34em + var(--po-inset));
+  padding: 80px 0 0 var(--po-inset);
+  line-height: 1.5;
+}
+
+.poster-section .poster-empty {
+  padding-top: 0;
+  color: var(--po-mute);
+}
+
+.poster-note {
+  margin-top: 40px;
+  padding-left: var(--po-inset);
+  color: var(--po-mute);
+}
+
+/* ─── Grid ── four across; no cards, the page shows between ──────────── */
+
+.poster-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--po-cols), minmax(0, 1fr));
+}
+
+/* A preview is two full rows. */
+.poster-grid.is-preview > :nth-child(n + 9) {
+  display: none;
+}
+
+/* Each cell measures itself, so a cover can be sized as a share of it.
+   `--po-field` is the height of the field its cover lies in. */
+.poster-card {
+  --po-field: 72cqw;
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding-bottom: 36px;
+  text-align: left;
+}
+
+.poster-card.is-busy {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* The field a cover lies in. Covers in a row share its bottom edge. */
+.poster-cover {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1 / 0.72;
+}
+
+/* Books vary in width. Most are two wide to three tall, which at this
+   height leaves about 23% of the cell on either side. */
+.poster-card.is-amazon {
+  --po-field: 88cqw;
+  --po-inset: 23cqw;
+}
+
+.poster-card.is-amazon .poster-cover {
+  aspect-ratio: 1 / 0.88;
+}
+
+.poster-card.is-video {
+  --po-field: 58cqw;
+  --po-inset: 6cqw;
+}
+
+.poster-card.is-video .poster-cover {
+  aspect-ratio: 1 / 0.58;
+}
+
+/* ─── The thing itself ── lit from the top left, lying on the ground ─── */
+
+.poster-cover-art {
+  position: relative;
+  display: block;
+  flex: none;
+  border-radius: 3px;
+  box-shadow: var(--po-rest);
+  line-height: 0;
+  /* Where it lies: the grid sets `--shelf-*` on a card each time it is
+     hovered, and the pose stays. `--po-up` and `--po-big` are the lift
+     while it is under the pointer or in the hand. */
+  transform:
+    translate(var(--shelf-dx, 0px), calc(var(--shelf-dy, 0px) - var(--po-up, 0px)))
+    rotate(var(--shelf-tilt, 0deg))
+    scale(var(--po-big, 1));
+  transform-origin: 50% 50%;
+  transition: transform 0.18s var(--po-ease), box-shadow 0.18s var(--po-ease);
+}
+
+/* Light across the face: bright where it comes in, dull where it
+   leaves, and a hard glint along the top and left edges. */
+.poster-cover-art::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background: linear-gradient(
+    128deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.03) 26%,
+    rgba(255, 255, 255, 0) 46%,
+    rgba(0, 0, 0, 0.05) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 1px 0 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.28),
+    inset -1px 0 0 rgba(0, 0, 0, 0.16);
+  content: '';
+  pointer-events: none;
+}
+
+/* Under the pointer it comes a little way off the ground while it
+   shifts to its new pose, then is set down there: it does not go back
+   to straight. Every fourth time it squares up with the grid again, so
+   a page that has been browsed ends up a little untidy. The cell senses
+   the pointer, not the cover, so a moving cover cannot slide out from
+   under it. */
+.poster-card:hover .poster-cover-art,
+.poster-cover:focus-visible .poster-cover-art {
+  --po-up: 6px;
+  --po-big: 1.015;
+  box-shadow: var(--po-held);
+}
+
+/* ─── Arranging ── the owner drags a cover to a new place ───────────── */
+
+.poster-grid.is-arrange .poster-card {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.poster-grid.is-arrange .poster-cover,
+.poster-grid.is-arrange .poster-cover-img {
+  -webkit-user-drag: none;
+}
+
+/* In the hand, and on its way back down: above its neighbours. */
+.poster-card.is-drag,
+.poster-card.is-drop {
+  z-index: 30;
+}
+
+.poster-card.is-drag .poster-cover-art {
+  --po-up: 9px;
+  --po-big: 1.04;
+  box-shadow: var(--po-carried);
+}
+
+/* While one is carried, the others lie as they were. */
+.poster-grid.is-arranging .poster-card:not(.is-drag) .poster-cover-art {
+  --po-up: 0px;
+  --po-big: 1;
+  box-shadow: var(--po-rest);
+}
+
+.poster-grid.is-arranging .poster-card-menu,
+.poster-grid.is-arranging .poster-stars.is-unset,
+.poster-grid.is-arranging .poster-said.is-unset {
+  visibility: hidden;
+}
+
+html.is-shelf-dragging,
+html.is-shelf-dragging * {
+  cursor: grabbing !important;
+}
+
+.poster-cover-img {
+  display: block;
+  /* Before container units: a plain size. */
+  width: 190px;
+  width: 64cqw;
+  height: 190px;
+  height: 64cqw;
+  object-fit: cover;
+  border-radius: inherit;
+  background: #ddd;
+}
+
+/* Every kind gets the same treatment: the picture as it came, lit and
+   shadowed. Nothing drawn on to make it look like a book or a sleeve. */
+
+/* A book keeps its own proportions. */
+.poster-card.is-amazon .poster-cover-img {
+  width: auto;
+  max-width: 170px;
+  max-width: 62cqw;
+  height: auto;
+  max-height: 230px;
+  max-height: 80cqw;
+  background: none;
+}
+
+/* A video is 16:9. */
+.poster-card.is-video .poster-cover-img {
+  width: 250px;
+  width: 88cqw;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+/* No picture: the title on a blank white card, lying there like the rest. */
+.poster-cover-word {
+  --po-ff: var(--po-serif);
+  --po-fs: 20px;
+  --po-fw: 700;
+  --po-ls: 0;
+  --po-tt: uppercase;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64cqw;
+  aspect-ratio: 1 / 1;
+  padding: 7cqw;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: var(--po-rest);
+  line-height: 1;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.poster-card.is-amazon .poster-cover-word {
+  width: 53cqw;
+  aspect-ratio: 2 / 3;
+}
+
+.poster-card.is-video .poster-cover-word {
+  width: 88cqw;
+  aspect-ratio: 16 / 9;
+}
+
+/* ─── Under a cover ── a caption, like the lines under a photograph ─── */
+
+/* The marks sit on the cover's left edge. The words follow, in the
+   same column and a little inside that edge: the title, then who made
+   it, then whose favorite it is. A grotesque, the way a European
+   magazine sets the lines under a photograph. */
+.poster-card {
+  /* The marks sit this far under the cover's field, clear of the dark
+     of its shadow, and are this tall. */
+  --po-marks-top: 12px;
+  --po-marks-h: 24px;
+  --po-stars-w: 95px;
+  /* How far in from the cell's side the cover's edge is. */
+  --po-inset: 18cqw;
+}
+
+.poster-card-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: calc(100% - 2 * var(--po-inset));
+  min-width: 0;
+  margin-top: 22px;
+  /* The cell centers its children. This keeps the caption on the cover's
+     left edge instead of centering it again. */
+  margin-right: auto;
+  margin-left: var(--po-inset);
+  /* A hair inside the picture, so the lines feel set under it. */
+  padding: 0 10px 0 4px;
+}
+
+/* A grid with any marks in it opens the same room for them under every
+   cover, so titles stay level along a row. */
+.poster-grid:has(.poster-stars, .poster-said) .poster-card-text {
+  margin-top: calc(var(--po-marks-top) + var(--po-marks-h) + 10px);
+}
+
+.poster-card-label {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 100%;
+}
+
+.olde .poster .poster-card-title {
+  --po-ff: var(--po-sans);
+  --po-fs: 13px;
+  --po-fw: 400;
+  --po-ls: 0;
+  --po-tt: none;
+  --po-style: normal;
+  display: -webkit-box;
+  overflow: hidden;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.olde .poster a.poster-card-title:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* The maker, on the next line of the same caption. */
+.poster-card-by {
+  --po-ff: var(--po-sans);
+  --po-fs: 12px;
+  --po-fw: 400;
+  --po-ls: 0;
+  --po-tt: none;
+  --po-style: normal;
+  display: block;
+  overflow: hidden;
+  color: var(--po-mute);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Whose favorite it is, on pages that mix people. A small credit. */
+.olde .poster .poster-card-owner {
+  --po-ff: var(--po-sans);
+  --po-fs: 12px;
+  --po-fw: 400;
+  --po-ls: 0;
+  --po-tt: none;
+  --po-style: normal;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-top: 3px;
+  color: var(--po-mute);
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.olde .poster .poster-card-owner:hover {
+  color: var(--po-ink);
+}
+
+.poster-card-owner-face {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #ddd;
+}
+
+.poster-card-owner-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ─── Marks ── the stars in the middle; the house star points down ───── */
+
+.poster-stars {
+  position: absolute;
+  top: calc(var(--po-field) + var(--po-marks-top));
+  left: calc(var(--po-inset) + 2px);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  height: var(--po-marks-h);
+  line-height: 0;
+}
+
+/* Five to the row, close but not touching: each is drawn a little wider
+   than its box. */
+.poster-star {
+  display: grid;
+  place-items: center;
+  width: calc(var(--po-stars-w) / 5);
+  height: var(--po-marks-h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--po-ink);
+  line-height: 0;
+}
+
+.poster-star svg {
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  transform: rotate(180deg);
+}
+
+.poster-star:not(.is-on) svg,
+.poster-said.is-unset svg {
+  fill: none;
+  opacity: 0.5;
+}
+
+.poster-star:not(.is-on) svg path,
+.poster-said.is-unset svg path {
+  stroke-width: 1.2;
+}
+
+/* The mark for words sits with the stars, just after them, on the
+   cover's left. Filled once the member has written about the thing. */
+.poster-said {
+  position: absolute;
+  top: calc(var(--po-field) + var(--po-marks-top));
+  left: calc(var(--po-inset) + 2px);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: var(--po-marks-h);
+  color: var(--po-ink);
+  line-height: 0;
+}
+
+.poster-card:has(.poster-stars) .poster-said {
+  left: calc(var(--po-inset) + var(--po-stars-w) + 6px);
+}
+
+.poster-said svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+/* On the owner's own shelf, marks not yet made show only under the
+   pointer, so a full grid is not a field of outlines. */
+@media (hover: hover) {
+  .poster-stars.is-live.is-unset,
+  .poster-said.is-unset {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .poster-card:hover .poster-stars.is-live.is-unset,
+  .poster-stars.is-live.is-unset:focus-within,
+  .poster-card:hover .poster-said.is-unset {
+    opacity: 1;
+  }
+}
+
+/* There is nothing to press on it yet, so with no pointer it waits. */
+@media (hover: none) {
+  .poster-said.is-unset {
+    display: none;
+  }
+}
+
+/* ─── Owner tools ── three dots under the cover's right corner ───────── */
+
+/* On the line of marks, so it never sits on the words. Its dots end
+   where the cover's right edge does, unless the cover is so narrow that
+   they would land on the last star: then they stand just past the row. */
+.poster-card-menu {
+  position: absolute;
+  top: calc(var(--po-field) + var(--po-marks-top));
+  right: calc(var(--po-inset) - 4px);
+  z-index: 3;
+}
+
+.poster-card-menu-btn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: var(--po-marks-h);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--po-mute);
+  opacity: 0;
+  transition: opacity 0.2s ease, color 0.15s ease;
+}
+
+.poster-card-menu-btn:hover,
+.poster-card-menu.is-open .poster-card-menu-btn {
+  color: var(--po-ink);
+}
+
+.poster-card:hover .poster-card-menu-btn,
+.poster-card-menu-btn:focus-visible,
+.poster-card-menu.is-open .poster-card-menu-btn {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .poster-card-menu-btn {
+    opacity: 0.85;
+  }
+}
+
+.poster-card-menu-list {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  display: grid;
+  min-width: 150px;
+  border: 1px solid var(--po-ink);
+  background: #fff;
+  box-shadow: var(--po-rest);
+}
+
+.poster-card-menu-item {
+  padding: 9px 12px;
+  border: 0;
+  background: none;
+  line-height: 1.2;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.poster-card-menu-item + .poster-card-menu-item {
+  border-top: 1px solid var(--po-ink);
+}
+
+.poster-card-menu-item:hover {
+  background: var(--po-pop);
+}
+
+.poster-card-menu-item.is-danger {
+  color: #c2261a;
+}
+
+/* ─── Foot ── small print, on the same white ─────────────────────────── */
+
+.poster-foot-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 40px;
+  padding-top: 22px;
+  padding-bottom: 30px;
+}
+
+.poster-foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+
+.poster-foot-label {
+  color: var(--po-mute);
+}
+
+.olde .poster .poster-foot-link {
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--po-mute);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+.olde .poster .poster-foot-link:hover {
+  color: var(--po-ink);
+}
+
+/* The look in use is in full ink, not underlined. */
+.olde .poster button.poster-foot-link.is-on {
+  color: var(--po-ink);
+  text-decoration: none;
+}
+
+/* ─── Narrower windows ───────────────────────────────────────────────── */
+
+@media (max-width: 1079px) {
+  .olde .poster {
+    --po-cols: 3;
+  }
+
+  .poster-grid.is-preview > :nth-child(n + 7) {
+    display: none;
+  }
+
+  .poster-shelves {
+    --po-fs: 42px;
+  }
+
+  .poster-head {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+}
+
+@media (max-width: 719px) {
+  .olde .poster {
+    --po-pad: 20px;
+    --po-cols: 2;
+  }
+
+  /* The sentence goes under the name. */
+  .poster-head {
+    grid-template-columns: minmax(0, 1fr);
+    /* The name sits under the menu in the top right corner. */
+    padding-top: 68px;
+  }
+
+  .poster-id {
+    gap: 20px;
+  }
+
+  .poster-face {
+    width: 56px;
+    height: 56px;
+  }
+
+  .poster-head.is-center {
+    padding-top: clamp(120px, 18vh, 170px);
+    padding-bottom: clamp(70px, 10vh, 110px);
+  }
+
+  .poster-id-line {
+    gap: 0 18px;
+  }
+
+  .poster-id-name,
+  .poster-id-fact {
+    --po-fs: 17px;
+  }
+
+  .poster-shelves {
+    --po-fs: 20px;
+    margin-top: -2px;
+  }
+
+  .poster-heading {
+    --po-fs: 25px;
+  }
+
+  .olde .poster .poster-shelf.is-on::after {
+    height: 5px;
+  }
+
+  .poster-aside {
+    padding-top: 22px;
+  }
+
+  .poster-section {
+    padding-top: 64px;
+  }
+
+  .poster-section.is-plain {
+    padding-top: 16px;
+  }
+
+  .poster-bar {
+    gap: 2px 12px;
+    margin-bottom: 4px;
+  }
+
+  .poster-sort {
+    gap: 2px 12px;
+  }
+
+  /* No room for the figure beside three sorts: it would drop to its own line. */
+  .poster-section > .poster-bar .poster-bar-count {
+    display: none;
+  }
+
+  .poster-section-head {
+    margin-bottom: 24px;
+  }
+
+  .poster-card {
+    padding-bottom: 30px;
+    --po-marks-top: 10px;
+    --po-marks-h: 20px;
+    --po-stars-w: 80px;
+  }
+
+  .poster-card-text {
+    gap: 3px;
+    margin-top: 18px;
+    padding: 0 6px 0 2px;
+  }
+
+  .poster-grid:has(.poster-stars, .poster-said) .poster-card-text {
+    margin-top: calc(var(--po-marks-top) + var(--po-marks-h) + 8px);
+  }
+
+  .poster-star svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .poster-said {
+    width: 18px;
+  }
+
+  .poster-said svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .poster-card-title {
+    --po-fs: 13px;
+  }
+
+  .poster-card-by {
+    --po-fs: 12px;
+  }
+
+  .poster-card-owner {
+    --po-fs: 11px;
+  }
+
+  .poster-card-owner-face {
+    width: 13px;
+    height: 13px;
+  }
+
+  .poster-cover-word {
+    --po-fs: 15px;
+  }
+
+  .poster-body {
+    padding-bottom: 80px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-cover-art,
+  .poster-card:hover .poster-cover-art,
+  .poster-card.is-drag .poster-cover-art {
+    transform: none !important;
+    transition: none;
+  }
+}
+
+/* ─── Add window ── opened from a shelf page ─────────────────────────── */
+
+/* Search results keep to one sans. */
+.olde:has(.poster) .olde-find-title {
+  font-family: 'PP Neue Montreal', Arial, Helvetica, sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.3;
+}

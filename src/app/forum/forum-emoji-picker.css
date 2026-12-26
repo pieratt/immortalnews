@@ -1,0 +1,101 @@
+/* The emoji picker: Frimousse, dressed for the club. */
+
+.forum-emoji-picker {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+}
+
+.forum-board .forum-emoji-search {
+  flex: none;
+  height: 36px;
+  margin: 0 0 8px;
+  padding: 0 10px;
+  border: 1px solid var(--fff-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fff-ink);
+  font: inherit;
+  font-size: 14px;
+  appearance: none;
+}
+
+.forum-board .forum-emoji-search::placeholder {
+  color: var(--fff-faint);
+}
+
+.forum-board .forum-emoji-search:focus {
+  border-color: var(--fff-dim);
+  outline: none;
+}
+
+.forum-emoji-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fff-line) transparent;
+}
+
+.forum-emoji-note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fff-faint);
+  font-size: 13px;
+}
+
+.forum-emoji-list {
+  padding-bottom: 4px;
+  user-select: none;
+}
+
+.forum-emoji-category {
+  padding: 8px 4px 6px;
+  background: var(--forum-emoji-ground, #161616);
+  color: var(--fff-dim);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.forum-emoji-row {
+  display: flex;
+  scroll-margin: 4px 0;
+}
+
+.forum-board .forum-emoji {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.forum-board .forum-emoji[data-active] {
+  background: rgba(237, 237, 237, 0.12);
+}
+
+@media (max-width: 720px) {
+  /* A phone zooms into a box whose type is under 16px. */
+  .forum-board .forum-emoji-search {
+    height: 42px;
+    font-size: 16px;
+  }
+
+  .forum-board .forum-emoji {
+    font-size: 32px;
+  }
+}

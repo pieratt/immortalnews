@@ -1,0 +1,748 @@
+/* Potluck. The list page follows pieratt.com/readinglist: white cards
+   on a ground that falls from white to grey, Relative throughout. */
+
+@font-face {
+  font-family: 'Relative';
+  src: url('/Relative%20Book/relative-book.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Relative';
+  src: url('/Relative%20Bold/Relative-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+.pl-ground {
+  min-height: 100vh;
+  background-color: #e6e6e6;
+  background-image: linear-gradient(#fff, #e6e6e6);
+  background-size: 100% 100vh;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color-scheme: light;
+}
+
+.pl-page {
+  --ink: #212121;
+  --soft: #8a8a8a;
+  --head-size: clamp(22px, calc(2.1vw + 3px), 32px);
+  --cover-height: clamp(180px, 19vw, 270px);
+  width: 90%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 52px 0 96px;
+  font-family: 'Relative', sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.32;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+
+.pl-page :where(h1, h2, p, ul, ol, li, strong, figure, figcaption, blockquote, button, input, label, mark) {
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  line-height: inherit;
+}
+
+.pl-page a {
+  color: inherit;
+  text-decoration: none;
+  border: 0;
+}
+
+.pl-page strong {
+  font-weight: 700;
+}
+
+.pl-head,
+.pl-home {
+  margin-bottom: 56px;
+}
+
+.pl-home {
+  display: inline-block;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.pl-home:hover {
+  color: var(--soft);
+}
+
+.pl-title {
+  max-width: 24em;
+  font-size: var(--head-size);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.09;
+  text-wrap: balance;
+}
+
+.pl-title a,
+.pl-title span {
+  display: block;
+  width: fit-content;
+  font-weight: 400;
+  color: var(--soft);
+  transition: color 0.15s;
+}
+
+.pl-title a:hover {
+  color: var(--ink);
+}
+
+.pl-tabs {
+  display: flex;
+  align-items: baseline;
+  gap: 30px;
+  margin-bottom: 20px;
+}
+
+.pl-tab {
+  border: 0;
+  background: none;
+  font-size: var(--head-size);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  color: var(--ink);
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.42s cubic-bezier(0.37, 0.08, 0.18, 1);
+}
+
+.pl-tab:hover,
+.pl-tab[aria-pressed='true'] {
+  opacity: 1;
+}
+
+.pl-count {
+  display: inline-block;
+  margin-left: 0.2em;
+  font-size: 0.46em;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+  vertical-align: top;
+  transform: translateY(0.34em);
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-reading {
+  margin-left: auto;
+  color: var(--soft);
+  animation: pl-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes pl-breathe {
+  50% { opacity: 0.45; }
+}
+
+.pl-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  list-style: none;
+}
+
+.pl-book,
+.pl-book.is-open > a {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pl-book {
+  position: relative;
+  padding: 28px 22px 24px;
+  background: #fff;
+  border-radius: 12px;
+}
+
+.pl-shelf {
+  display: flex;
+  align-items: flex-end;
+  height: var(--cover-height);
+  margin-bottom: 22px;
+}
+
+.pl-cover {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.1), 0 12px 22px -12px rgba(0, 0, 0, 0.4);
+}
+
+.pl-cover.is-typeset {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  aspect-ratio: 2 / 3;
+  padding: 12px 11px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  overflow: hidden;
+}
+
+.pl-cover.is-typeset span {
+  color: #a8a8a8;
+}
+
+.pl-name,
+.pl-author {
+  font-size: 17px;
+  letter-spacing: -0.03em;
+  line-height: 1.14;
+}
+
+.pl-name {
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.pl-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.pl-name a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Recipes: the photo of the bowl is square, cropped to fill. A recipe
+   with no photo has no cover at all. */
+.pl-page[data-kind='oatmeal'] .pl-cover {
+  aspect-ratio: 1;
+  width: auto;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.pl-page[data-kind='oatmeal'] .pl-cover.is-blank {
+  aspect-ratio: 1;
+}
+
+/* A cover that drew nothing takes no room. */
+.pl-shelf:empty {
+  display: none;
+}
+
+.pl-author {
+  color: var(--soft);
+}
+
+.pl-reply {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 18px;
+}
+
+.pl-words {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 11px 15px 12px;
+  border-radius: 17px 17px 17px 5px;
+  background: #f3f3f3;
+  font-size: 16px;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.pl-words mark {
+  margin: 0 -0.16em;
+  padding: 0.08em 0.16em;
+  border-radius: 3px;
+  background: #ffe08a;
+  color: var(--ink);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.pl-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin-top: 9px;
+}
+
+.pl-avatar {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ececec;
+  object-fit: cover;
+}
+
+.pl-avatar.is-letter {
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--soft);
+}
+
+.pl-byline {
+  min-width: 0;
+}
+
+.pl-handle {
+  white-space: nowrap;
+  color: var(--soft);
+  transition: color 0.15s;
+}
+
+.pl-arrow {
+  display: inline-block;
+  margin-left: 0.4em;
+  transition: transform 0.15s;
+}
+
+.pl-who:hover .pl-handle {
+  color: var(--ink);
+}
+
+.pl-book.is-open > a:hover .pl-arrow,
+.pl-who:hover .pl-arrow,
+.pl-made-next a:hover .pl-arrow {
+  transform: translate(1px, -1px);
+}
+
+/* The maker's own picks sit on the other side, like their half of a conversation. */
+.pl-reply.is-own {
+  align-items: flex-end;
+}
+
+.pl-reply.is-own .pl-words {
+  border-radius: 17px 17px 5px 17px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #e2e2e2;
+}
+
+.pl-reply.is-own .pl-who {
+  flex-direction: row-reverse;
+}
+
+.pl-page :where(a, button, input):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.pl-book.is-open > a {
+  flex: 1;
+}
+
+.pl-cover.is-blank {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  aspect-ratio: 2 / 3;
+  border: 1.5px dashed #cfcfcf;
+  box-shadow: none;
+  color: #bdbdbd;
+  font-size: 26px;
+  line-height: 1;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.pl-book.is-open > a:hover .pl-cover.is-blank {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.pl-book.is-open .pl-author {
+  transition: color 0.15s;
+}
+
+.pl-book.is-open > a:hover .pl-author,
+.pl-mark {
+  color: var(--ink);
+}
+
+.pl-mark {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 6px 11px;
+  border: 1px solid #dcdcdc;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, border-color 0.15s;
+}
+
+.pl-book:hover .pl-mark,
+.pl-mark:focus-visible {
+  opacity: 1;
+}
+
+.pl-mark:hover {
+  border-color: var(--ink);
+}
+
+@media (hover: none) {
+  .pl-mark {
+    opacity: 1;
+  }
+}
+
+.pl-foot {
+  margin-top: 40px;
+  color: var(--soft);
+}
+
+.pl-foot a,
+.pl-made a,
+.pl-note a {
+  text-decoration: underline 1px;
+  text-underline-offset: 2px;
+}
+
+.pl-foot a:hover {
+  color: var(--ink);
+}
+
+.pl-empty,
+.pl-note {
+  max-width: 34em;
+  font-size: 16px;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  color: var(--soft);
+}
+
+.pl-note {
+  margin: 0 0 28px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fff6d6;
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------------
+   The panel that holds a potluck's link: on the start page once a potluck is
+   made, and on a potluck's own page until its post is found.
+   ------------------------------------------------------------------ */
+
+.pl-made {
+  max-width: 620px;
+  margin: 0 0 40px;
+  padding: 24px 22px;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 16px;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.pl-made h2 {
+  margin-bottom: 16px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.pl-made h2 span {
+  display: block;
+  font-weight: 400;
+  color: var(--soft);
+}
+
+.pl-link {
+  display: flex;
+  gap: 8px;
+}
+
+.pl-link input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid #dcdcdc;
+  border-radius: 9px;
+  background: #f7f7f7;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.pl-link button {
+  flex: 0 0 auto;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pl-link button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pl-made-next {
+  display: flex;
+  gap: 22px;
+  margin-top: 14px;
+}
+
+.pl-bind {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid #ececec;
+}
+
+.pl-bind label {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--soft);
+}
+
+.pl-bind .pl-note {
+  margin: 12px 0 0;
+}
+
+/* ------------------------------------------------------------------
+   The start page: the banners to pick from.
+   ------------------------------------------------------------------ */
+
+.pl-start {
+  max-width: 980px;
+}
+
+.pl-banners {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  margin-bottom: 40px;
+  list-style: none;
+}
+
+.pl-banner {
+  padding: 22px 22px 18px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.pl-banner-art {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.37, 0.08, 0.18, 1);
+}
+
+.pl-banner-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* A banner's words say their own face and size. */
+.pl-banner-art text {
+  font-family: var(--bf, inherit);
+  font-size: var(--bs, 16px);
+  font-weight: var(--bw, 400);
+  font-style: var(--bi, normal);
+  letter-spacing: var(--bl, 0);
+}
+
+.pl-banner-art:not(:disabled):hover {
+  transform: translateY(-3px) rotate(-0.6deg);
+}
+
+.pl-banner-art:not(:disabled):active {
+  transform: translateY(0);
+}
+
+.pl-banner-art:disabled {
+  cursor: default;
+}
+
+.pl-banner.is-soon .pl-banner-art {
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+
+.pl-banner-label {
+  margin-top: 14px;
+  font-size: 17px;
+  letter-spacing: -0.03em;
+  line-height: 1.14;
+}
+
+.pl-banner-label span {
+  color: var(--soft);
+}
+
+.pl-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  margin-bottom: 48px;
+  padding-left: 0;
+  list-style: none;
+  counter-reset: pl-step;
+  font-size: 16px;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--soft);
+}
+
+.pl-steps li {
+  counter-increment: pl-step;
+}
+
+.pl-steps li::before {
+  content: counter(pl-step);
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pl-steps strong {
+  color: var(--ink);
+}
+
+.pl-mine h2 {
+  margin-bottom: 10px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.pl-mine ul {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+}
+
+.pl-mine a {
+  display: block;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 16px;
+  letter-spacing: -0.015em;
+}
+
+.pl-mine a span {
+  color: var(--soft);
+}
+
+.pl-mine a:hover strong {
+  text-decoration: underline 1px;
+  text-underline-offset: 2px;
+}
+
+@media screen and (max-width: 1023px) {
+  .pl-page {
+    --cover-height: clamp(170px, 28vw, 250px);
+  }
+
+  .pl-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .pl-page {
+    width: 96%;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  .pl-page {
+    --cover-height: 116px;
+    padding-top: 32px;
+  }
+
+  .pl-head,
+  .pl-tabs,
+  .pl-foot,
+  .pl-steps,
+  .pl-empty {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .pl-head,
+  .pl-home {
+    margin-bottom: 40px;
+  }
+
+  .pl-tabs {
+    gap: 22px;
+    margin-bottom: 16px;
+  }
+
+  .pl-grid,
+  .pl-banners,
+  .pl-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pl-book {
+    padding: 18px 16px;
+  }
+
+  .pl-top {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+  }
+
+  .pl-shelf {
+    flex: 0 0 auto;
+    margin-bottom: 0;
+  }
+
+  .pl-label {
+    min-width: 0;
+    padding-bottom: 1px;
+  }
+
+  .pl-reply {
+    margin-top: 16px;
+  }
+
+  .pl-banner {
+    padding: 14px 14px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-page * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

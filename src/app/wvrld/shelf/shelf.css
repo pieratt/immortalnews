@@ -1,0 +1,982 @@
+/* ─── Shelf ─────────────────────────────────────────────────────────────
+   The front page and member profiles: favorite music, books, and videos.
+
+   The look is the one at pieratt.com/product, carried over whole:
+   · the ground is a gradient, white at the top of the window to grey at
+     the bottom, and it does not scroll;
+   · white is kept for tiles: 12px corners, no border, no shadow, 3px
+     apart, each holding one small thing in a lot of room;
+   · one typeface, Relative, at two sizes: 24px for the words you steer
+     by, 14px for everything else. Bold only leads a sentence;
+   · emphasis is tone, not size: the live word is full ink, the rest
+     half; a count is a small raised figure, like a footnote;
+   · links are plain until the pointer is on them; the one loud thing is
+     the lime highlighter;
+   · the mark sits alone in the top right corner.
+
+   wvrld.css pins every element under .olde to 12px/600 with !important.
+   The shelf restores a type scale by routing size, weight, and tracking
+   through inherited custom properties, so a rule here only has to set
+   the variable.                                                         */
+
+@font-face {
+  font-family: 'Relative';
+  src: url('/Relative%20Book/relative-book.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Relative';
+  src: url('/Relative%20Book%20Italic/relative-book-italic.otf') format('opentype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Relative';
+  src: url('/Relative%20Bold/Relative-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+.olde .shelf {
+  --shelf-ink: #212121;
+  /* Half ink: the words that are not the live one. */
+  --shelf-mute: rgba(33, 33, 33, 0.5);
+  /* A hairline that holds on white and on grey alike. */
+  --shelf-rule: rgba(33, 33, 33, 0.11);
+  --shelf-tile: #fff;
+  --shelf-hi: #d4ff00;
+  /* Between tiles, and between columns of text. */
+  --shelf-gap: 3px;
+  --shelf-gutter: 28px;
+  --shelf-cols: 4;
+  --shelf-lift: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --shelf-fade: cubic-bezier(0.37, 0.08, 0.18, 1);
+  --shelf-fs: 14px;
+  --shelf-fw: 400;
+  --shelf-ls: 0.01em;
+
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100vh;
+  color: var(--shelf-ink);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.olde .shelf,
+.olde .shelf * {
+  box-sizing: border-box;
+  font-family: 'Relative', 'PP Neue Montreal', Arial, Helvetica, sans-serif !important;
+  font-size: var(--shelf-fs) !important;
+  font-weight: var(--shelf-fw) !important;
+  letter-spacing: var(--shelf-ls) !important;
+}
+
+/* The ground. It belongs to the window, not the page, so it stays put
+   while the tiles move over it. */
+html:root:has(.olde .shelf) {
+  background-color: #e6e6e6 !important;
+  background-image: linear-gradient(180deg, #fff, #e6e6e6) !important;
+  background-size: 100% 100vh !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+html:root:has(.olde .shelf) body,
+.olde:has(.shelf),
+.olde:has(.shelf) .olde-frame,
+.olde:has(.shelf) .olde-main {
+  background: transparent !important;
+}
+
+.olde .shelf a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.olde .shelf a:hover {
+  color: inherit;
+}
+
+/* Zero specificity, so any class below can set its own margin. */
+:where(.olde .shelf) :where(h1, h2, h3, p, ul, ol, figure) {
+  margin: 0;
+  padding: 0;
+}
+
+.olde .shelf :where(ul, ol) {
+  list-style: none;
+}
+
+.olde .shelf :where(strong) {
+  --shelf-fw: 700;
+}
+
+.olde .shelf button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+:where(.olde .shelf) button {
+  color: inherit;
+}
+
+.olde .shelf :where(a, button):focus-visible {
+  outline: 2px solid var(--shelf-ink);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.olde .shelf ::selection {
+  background: var(--shelf-hi);
+  color: var(--shelf-ink);
+}
+
+/* The shelf is the whole page: no side columns, no corner menu, no
+   foot fade. Settings, Add, About, and Login still open as windows. */
+.olde-frame:has(.shelf) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.olde-frame:has(.shelf) .olde-main {
+  grid-column: 1;
+  width: 100%;
+  border-left: none;
+  border-right: none;
+}
+
+.olde:has(.shelf) .olde-west-nav,
+.olde:has(.shelf) .olde-page-fade,
+.olde:has(.shelf) .olde-legal-corner {
+  display: none;
+}
+
+/* The admin's stand-in picker keeps to the corner, clear of the tiles. */
+.olde:has(.shelf) .olde-inhabit {
+  right: 16px;
+  bottom: 14px;
+}
+
+/* The column: a twentieth of the window on each side. Past its cap it
+   stays on the left and the mark keeps the right. */
+.shelf-wrap {
+  width: auto;
+  max-width: 1440px;
+  margin-left: 5%;
+  margin-right: 5%;
+}
+
+.shelf-face-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--olde-face-focus-x, 50%) var(--olde-face-focus-y, 50%);
+  transform: scale(var(--olde-face-zoom, 1));
+  transform-origin: var(--olde-face-focus-x, 50%) var(--olde-face-focus-y, 50%);
+}
+
+/* ─── Mark ── alone in the corner, and the way home ──────────────────── */
+
+.shelf-mark {
+  position: fixed;
+  top: 64px;
+  right: 5%;
+  z-index: 50;
+  display: block;
+  width: 92px;
+  line-height: 0;
+  /* Sits in whatever passes under it instead of on top of it. */
+  mix-blend-mode: multiply;
+}
+
+.shelf-mark svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ─── Words ── the 24px voice: lede, navigation, section titles ──────── */
+
+.shelf-lede,
+.shelf-tab,
+.shelf-title {
+  --shelf-fs: 24px;
+  --shelf-ls: -0.02em;
+  line-height: 1.1;
+}
+
+.shelf-lede-rest {
+  color: var(--shelf-mute);
+}
+
+/* A count rides its word like a footnote number. */
+.shelf-count {
+  --shelf-fs: 11px;
+  --shelf-ls: 0;
+  margin-left: 0.2em;
+  /* Raised by the word's size, not its own, so it tops out at cap height. */
+  vertical-align: super;
+  line-height: 0;
+  color: var(--shelf-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Highlighter. The one loud thing on the page. */
+.shelf-hi {
+  border-radius: 1px;
+  background: var(--shelf-hi);
+  box-shadow: 0 0 0 0.16em var(--shelf-hi);
+  color: var(--shelf-ink);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* A link in running text: plain, with a faint line under the pointer. */
+.shelf-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: inherit;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: transparent;
+  transition: text-decoration-color 0.2s ease, color 0.2s ease;
+}
+
+.olde .shelf a.shelf-link,
+.olde .shelf button.shelf-link {
+  color: var(--shelf-ink);
+}
+
+.olde .shelf .shelf-link:hover {
+  text-decoration-line: underline;
+  text-decoration-color: #b5b5b5;
+}
+
+/* ─── Head ── what the page is, in the empty top of the window ───────── */
+
+.shelf-head {
+  padding-top: 132px;
+  margin-bottom: 56px;
+}
+
+.shelf-lede {
+  max-width: 21em;
+  text-wrap: balance;
+}
+
+/* The claim in ink on its own line, the rest under it in half ink. */
+.shelf-head:not(.is-profile) .shelf-lede-rest {
+  display: block;
+}
+
+/* A profile opens on its face: the first tile, with the name beside it
+   on the same columns the tiles below keep. */
+.shelf-head.is-profile {
+  display: grid;
+  grid-template-columns: repeat(var(--shelf-cols), minmax(0, 1fr));
+  column-gap: var(--shelf-gap);
+}
+
+.shelf-face-tile {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+  background: var(--shelf-tile);
+}
+
+.shelf-profile-face {
+  display: block;
+  width: 33%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #f1f1f1;
+}
+
+.shelf-profile-id {
+  grid-column: 2 / span 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 2px 0 2px calc(var(--shelf-gutter) - var(--shelf-gap));
+}
+
+.shelf-head.is-profile .shelf-lede {
+  overflow-wrap: anywhere;
+  text-wrap: wrap;
+}
+
+.shelf-profile-bio {
+  max-width: 31em;
+  margin-top: 14px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.shelf-profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-top: 6px;
+  color: var(--shelf-mute);
+}
+
+.olde .shelf .shelf-profile-meta a.shelf-link {
+  color: var(--shelf-mute);
+}
+
+.olde .shelf .shelf-profile-meta a.shelf-link:hover {
+  color: var(--shelf-ink);
+}
+
+.shelf-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: auto;
+  padding-top: 18px;
+}
+
+/* ─── Navigation ── one row of words ─────────────────────────────────── */
+
+.shelf-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-bottom: 24px;
+}
+
+.shelf-nav-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 32px;
+}
+
+.shelf-tab {
+  padding: 0;
+  border: 0;
+  background: none;
+  white-space: nowrap;
+  opacity: 0.5;
+  transition: opacity 0.42s var(--shelf-fade);
+}
+
+.olde .shelf a.shelf-tab,
+.olde .shelf button.shelf-tab {
+  color: var(--shelf-ink);
+}
+
+.shelf-tab:hover,
+.shelf-tab:focus-visible,
+.shelf-tab.is-on {
+  opacity: 1;
+}
+
+/* The count fades with its word. */
+.shelf-tab .shelf-count {
+  color: inherit;
+}
+
+/* ─── Sections ───────────────────────────────────────────────────────── */
+
+.shelf-body {
+  flex: 1;
+  padding-bottom: 80px;
+}
+
+/* A titled section opens with a hairline, then its name. A page that
+   shows one shelf has no title: the tiles sit straight under the words. */
+.shelf-section.is-titled {
+  margin-top: 56px;
+  padding-top: 40px;
+  border-top: 1px solid var(--shelf-rule);
+}
+
+.shelf-section.is-titled:first-child {
+  margin-top: 12px;
+}
+
+.shelf-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.shelf-section-tools {
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+}
+
+.shelf-empty {
+  max-width: 32em;
+}
+
+.shelf-section:not(.is-titled) > .shelf-empty,
+.shelf-body > .shelf-empty {
+  padding-top: 8px;
+}
+
+.shelf-note {
+  margin-top: 28px;
+  color: var(--shelf-mute);
+}
+
+/* ─── Tiles ── four across, nearly touching ──────────────────────────── */
+
+.shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--shelf-cols), minmax(0, 1fr));
+  gap: var(--shelf-gap);
+}
+
+/* A preview is two full rows. */
+.shelf-grid.is-preview > :nth-child(n + 9) {
+  display: none;
+}
+
+.shelf-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 12px;
+  background: var(--shelf-tile);
+}
+
+/* The field the cover floats in. The cover takes about half of it. */
+.shelf-cover {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px 12px 0 0;
+}
+
+.shelf-cover-art {
+  position: absolute;
+  inset: 23%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.42s var(--shelf-lift);
+}
+
+.shelf-card:hover .shelf-cover-art,
+.shelf-cover:focus-visible .shelf-cover-art {
+  transform: translateY(-3px);
+  transition-duration: 0.26s;
+}
+
+.shelf-cover-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #f4f4f4;
+  outline: 1px solid rgba(0, 0, 0, 0.1);
+  outline-offset: -1px;
+}
+
+/* A book keeps its own proportions and stands as tall as the field lets it. */
+.shelf-card.is-amazon .shelf-cover-art {
+  inset: 15% 20%;
+}
+
+.shelf-card.is-amazon .shelf-cover-img {
+  flex: none;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 2px;
+  background: none;
+}
+
+/* A video is a 16:9 window in a slightly shorter field. */
+.shelf-card.is-video .shelf-cover {
+  aspect-ratio: 4 / 3;
+}
+
+.shelf-card.is-video .shelf-cover-art {
+  inset: auto 11%;
+  top: 50%;
+  aspect-ratio: 16 / 9;
+  translate: 0 -50%;
+}
+
+.shelf-card.is-video .shelf-cover-img {
+  border-radius: 6px;
+}
+
+/* No picture: the title is the art, set large in the middle of the tile. */
+.shelf-cover-word {
+  --shelf-fs: 26px;
+  --shelf-ls: -0.03em;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 14%;
+  overflow: hidden;
+  line-height: 0.95;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* The label, at the foot of the tile: the title in ink, the maker in
+   half ink, running on as one line of text. */
+.shelf-card-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  margin-top: -6px;
+  padding: 0 16px 15px;
+}
+
+.shelf-card-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.shelf-card-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: transparent;
+  transition: text-decoration-color 0.2s ease;
+}
+
+.olde .shelf a.shelf-card-title:hover {
+  text-decoration-line: underline;
+  text-decoration-color: #b5b5b5;
+}
+
+.shelf-card-by {
+  color: var(--shelf-mute);
+}
+
+.shelf-card-owner {
+  --shelf-fs: 12px;
+  --shelf-ls: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  line-height: 1;
+}
+
+.olde .shelf a.shelf-card-owner {
+  color: var(--shelf-mute);
+  transition: color 0.2s ease;
+}
+
+.olde .shelf a.shelf-card-owner:hover {
+  color: var(--shelf-ink);
+}
+
+.shelf-card-owner-face {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #f1f1f1;
+  flex: none;
+}
+
+.shelf-card-owner-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ─── Stars ── top left of the tile; the house star points down ──────── */
+
+.shelf-stars {
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+
+.shelf-star {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--shelf-ink);
+  line-height: 0;
+}
+
+.shelf-star svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  transform: rotate(180deg);
+}
+
+.shelf-star:not(.is-on) svg {
+  fill: none;
+  opacity: 0.5;
+}
+
+.shelf-star:not(.is-on) svg path {
+  stroke-width: 1.2;
+}
+
+/* On the owner's own shelf an unrated tile shows its stars only under
+   the pointer, so a full grid is not a field of outlines. */
+@media (hover: hover) {
+  .shelf-stars.is-live.is-unset {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .shelf-card:hover .shelf-stars.is-live.is-unset,
+  .shelf-stars.is-live.is-unset:focus-within {
+    opacity: 1;
+  }
+}
+
+/* ─── Owner tools ── top right of the tile ───────────────────────────── */
+
+.shelf-card-menu {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 3;
+}
+
+.shelf-card-menu-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--shelf-ink);
+  opacity: 0;
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.shelf-card-menu-btn:hover,
+.shelf-card-menu.is-open .shelf-card-menu-btn {
+  background: #f1f1f1;
+}
+
+.shelf-card:hover .shelf-card-menu-btn,
+.shelf-card-menu-btn:focus-visible,
+.shelf-card-menu.is-open .shelf-card-menu-btn {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .shelf-card-menu-btn {
+    opacity: 0.5;
+  }
+}
+
+.shelf-card-menu-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  display: grid;
+  min-width: 160px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--shelf-tile);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+}
+
+.shelf-card-menu-item {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  line-height: 1.2;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.shelf-card-menu-item:hover {
+  background: #f1f1f1;
+}
+
+.shelf-card-menu-item.is-danger {
+  color: #c2261a;
+}
+
+.shelf-card.is-busy {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* ─── Add tile ── first tile of the owner's own shelf: a tile of words ─ */
+
+.shelf-add-tile {
+  --shelf-fs: 24px;
+  --shelf-ls: -0.02em;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 100%;
+  aspect-ratio: 1 / 1.16;
+  padding: 24px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--shelf-tile);
+  color: var(--shelf-ink);
+  line-height: 1.1;
+  text-align: center;
+}
+
+/* Here the highlighter waits for the pointer. */
+.shelf-add-tile .shelf-hi {
+  background: transparent;
+  box-shadow: 0 0 0 0.16em transparent;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.shelf-add-tile:hover .shelf-hi,
+.shelf-add-tile:focus-visible .shelf-hi {
+  background: var(--shelf-hi);
+  box-shadow: 0 0 0 0.16em var(--shelf-hi);
+}
+
+/* ─── People ── a list, in the columns the tiles keep ────────────────── */
+
+.shelf-people {
+  display: grid;
+  grid-template-columns: repeat(var(--shelf-cols), minmax(0, 1fr));
+  gap: 2px var(--shelf-gutter);
+}
+
+.shelf-people li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelf-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  vertical-align: bottom;
+}
+
+.shelf-person-face {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #f1f1f1;
+  flex: none;
+}
+
+.shelf-person-name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: transparent;
+  transition: text-decoration-color 0.2s ease;
+}
+
+.shelf-person:hover .shelf-person-name {
+  text-decoration-color: #b5b5b5;
+}
+
+.shelf-person-count {
+  color: var(--shelf-mute);
+}
+
+/* ─── Foot ───────────────────────────────────────────────────────────── */
+
+.shelf-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 40px;
+  padding: 22px 0 140px;
+  border-top: 1px solid var(--shelf-rule);
+}
+
+.shelf-foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.olde .shelf .shelf-foot-links .shelf-link {
+  color: var(--shelf-mute);
+}
+
+.olde .shelf .shelf-foot-links .shelf-link:hover,
+.olde .shelf .shelf-foot-links .shelf-link.is-on {
+  color: var(--shelf-ink);
+}
+
+/* ─── Narrower windows ───────────────────────────────────────────────── */
+
+@media (max-width: 1079px) {
+  .olde .shelf {
+    --shelf-cols: 3;
+  }
+
+  .shelf-grid.is-preview > :nth-child(n + 7) {
+    display: none;
+  }
+}
+
+@media (max-width: 719px) {
+  .olde .shelf {
+    --shelf-cols: 2;
+    --shelf-gutter: 20px;
+  }
+
+  /* Small windows have no empty corner to keep: the mark scrolls away. */
+  .shelf-mark {
+    position: absolute;
+    top: 28px;
+    width: 64px;
+  }
+
+  .shelf-lede,
+  .shelf-title {
+    --shelf-fs: 20px;
+  }
+
+  .shelf-tab {
+    --shelf-fs: 18px;
+  }
+
+  .shelf-head {
+    padding-top: 96px;
+    margin-bottom: 40px;
+  }
+
+  /* Face and name share a row; the rest runs the full width below. */
+  .shelf-face-tile {
+    aspect-ratio: 1 / 1;
+  }
+
+  .shelf-profile-face {
+    width: 46%;
+  }
+
+  .shelf-profile-id {
+    display: contents;
+  }
+
+  .shelf-head.is-profile .shelf-lede {
+    align-self: end;
+    padding-left: 16px;
+  }
+
+  .shelf-head.is-profile .shelf-lede-rest {
+    display: block;
+  }
+
+  .shelf-profile-bio,
+  .shelf-profile-meta,
+  .shelf-profile-actions {
+    grid-column: 1 / -1;
+  }
+
+  .shelf-profile-bio {
+    margin-top: 20px;
+  }
+
+  .shelf-profile-actions {
+    margin-top: 0;
+  }
+
+  .shelf-nav,
+  .shelf-nav-words {
+    column-gap: 18px;
+  }
+
+  .shelf-section.is-titled {
+    margin-top: 48px;
+    padding-top: 32px;
+  }
+
+  .shelf-cover-art {
+    inset: 20%;
+  }
+
+  .shelf-card.is-amazon .shelf-cover-art {
+    inset: 13% 18%;
+  }
+
+  .shelf-cover-word {
+    --shelf-fs: 20px;
+  }
+
+  .shelf-card-text {
+    padding: 0 12px 12px;
+  }
+
+  .shelf-add-tile {
+    --shelf-fs: 20px;
+  }
+
+  .shelf-foot {
+    padding-bottom: 96px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf-cover-art,
+  .shelf-card:hover .shelf-cover-art {
+    transform: none;
+    transition: none;
+  }
+
+  .shelf-tab {
+    transition: none;
+  }
+}
+
+/* ─── Add window ── opened from a shelf page ─────────────────────────── */
+
+/* Search results keep to one sans. */
+.olde:has(.shelf) .olde-find-title {
+  font-family: 'PP Neue Montreal', Arial, Helvetica, sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.3;
+}

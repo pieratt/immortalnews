@@ -1,0 +1,3823 @@
+/* ─── Shelves ───────────────────────────────────────────────────────────
+   The Shelves site (`/shelves`): nothing but shelves.
+
+   · the page is its pictures and one small line of text;
+   · music, books, and videos stand together with nothing between them;
+   · every picture stands on a shelf, its foot on the shelf's edge;
+   · a shelf is only a shadow: a clean edge with a little dark falling
+     away beneath it and fading out at both ends. No lines, no boxes;
+   · a shelf holds what it holds. On a narrow screen the same shelves
+     are drawn smaller, and a crowded shelf draws its things smaller.
+     Nothing moves to another shelf on its own;
+   · a shelf can carry a title, written in its shadow;
+   · a member arranges their own page by dragging, and can leave gaps
+     on purpose: a space on a shelf, or a whole empty shelf;
+   · pressing a thing opens it in one of the site's own windows.
+
+   Every size on a shelf is a multiple of `--u`, which is 1px on a wide
+   screen and shrinks with the page below 1080px. The numbers (184 tall,
+   912 of room, 15 apart) are the ones `@/lib/shelvesOrder` packs by.   */
+
+.olde .shelves {
+  --sv-ink: #1a1a1a;
+  --sv-mute: #9a9a9a;
+  --sv-ground: #fdfdfd;
+
+  flex: 1;
+  min-height: 100vh;
+  /* How far down the first shelf starts. The bar climbs back over it, to the top of the window. */
+  --sv-top: 64px;
+  padding: var(--sv-top) 0 40px;
+  background: var(--sv-ground);
+  color: var(--sv-mute);
+}
+
+.olde .shelves,
+.olde .shelves * {
+  box-sizing: border-box;
+  font-family: 'Relative', Arial, Helvetica, sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  letter-spacing: 0.02em !important;
+  line-height: 1.4 !important;
+  text-transform: none !important;
+}
+
+html:root:has(.olde .shelves) {
+  background: #fdfdfd !important;
+}
+
+html:root:has(.olde .shelves) body,
+.olde:has(.shelves),
+.olde:has(.shelves) .olde-frame,
+.olde:has(.shelves) .olde-main {
+  background: transparent !important;
+}
+
+/* The shelves are the whole page. Of the old site's furniture only the
+   corner menu stays (PosterMenu): the checker in the top right. */
+.olde-frame:has(.shelves) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.olde-frame:has(.shelves) .olde-main {
+  grid-column: 1;
+  width: 100%;
+  border-left: none;
+  border-right: none;
+}
+
+.olde:has(.shelves) .olde-west:not(.poster-west) > .olde-west-nav,
+.olde:has(.shelves) .olde-page-fade,
+.olde:has(.shelves) .olde-legal-corner {
+  display: none;
+}
+
+.olde .shelves a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.olde .shelves :where(a):focus-visible {
+  outline: 1px solid var(--sv-ink);
+  outline-offset: 3px;
+}
+
+/* ─── Word ── the one small line, kept at the top of the window ──────── */
+
+.shelves-word {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  padding: 12px 20px 24px;
+  background: linear-gradient(to bottom, var(--sv-ground) 55%, transparent);
+  color: var(--sv-ink);
+  text-align: center;
+  pointer-events: none;
+}
+
+.shelves-word p {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelves-word p > * + * {
+  margin-left: 12px;
+}
+
+.shelves-word a,
+.shelves-word button {
+  pointer-events: auto;
+}
+
+.shelves-word span {
+  margin-left: 10px;
+  color: var(--sv-mute);
+}
+
+/* On a member's page, whose it is: in bold ink. */
+.olde .shelves .shelves-word .shelves-word-name {
+  /* Well clear of the site's name: it is a different thing. */
+  margin-left: 56px;
+  color: var(--sv-ink);
+  font-weight: 700 !important;
+}
+
+/* Things to press are words, set like the rest of the line. */
+.olde .shelves .shelves-word button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sv-mute);
+  cursor: pointer;
+}
+
+.olde .shelves .shelves-word .is-quiet {
+  color: var(--sv-mute);
+}
+
+.olde .shelves .shelves-word button:hover,
+.olde .shelves .shelves-word button.is-on,
+.olde .shelves .shelves-word .is-quiet:hover {
+  color: var(--sv-ink);
+}
+
+/* ─── Wall ── the shelves, and the one unit they are all drawn in ────── */
+
+.shelves-wall {
+  container-type: inline-size;
+}
+
+.shelves-row {
+  --u: min(1px, calc(100cqw / 1080));
+  /* How tall the tallest thing stands, and how far the shadow falls. */
+  --sv-tall: calc(184 * var(--u));
+  --sv-fall: max(36px, calc(58 * var(--u)));
+  /* How far a shelf runs past its things at each end. */
+  --sv-end: calc(128 * var(--u));
+  --sv-gap: calc(48 * var(--u));
+
+  /* A shelf runs most of the way across the window, however much or
+     little stands on it. On a narrow screen it runs nearly all the way. */
+  width: min(1280px, max(72cqw, calc(1040 * var(--u))));
+  margin: 0 auto;
+  /* Air above each shelf's things, between it and the shelf before. */
+  padding-top: max(24px, calc(48 * var(--u)));
+}
+
+/* On a phone the shelf runs edge to edge and its things take nearly
+   all of it, with a little more air between them. */
+@container (max-width: 640px) {
+  .shelves-row {
+    --sv-end: 30px;
+    --sv-gap: 13px;
+    width: calc(100cqw - 12px);
+  }
+}
+
+/* ─── Masthead ── the site's name, on the front page only ────────────── */
+
+.olde .shelves .shelves-masthead {
+  max-width: none;
+  margin: 0;
+  color: var(--sv-ink);
+  font-size: 1em !important;
+  text-align: start;
+}
+
+/* The bar: down the right of the window, as tall as the window, and still
+   while the shelves go by. A face at its top, and under it everything the
+   page says of itself, turned on its side like the lettering on a spine.
+   The shelves keep clear of it: the wall gives it room. */
+.shelves-wall:has(> .shelves-head) {
+  --sv-side: 80px;
+  padding-right: var(--sv-side);
+}
+
+.shelves-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  /* The face and the type sit in the middle of the bar, the same room each side. */
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  /* Black, and as wide as its type, or as its face if that is wider. */
+  width: max-content;
+  min-width: 72px;
+  height: 100dvh;
+  margin: calc(-1 * var(--sv-top)) calc(-1 * var(--sv-side)) calc(var(--sv-top) - 100dvh) auto;
+  /* A spine: a little room each side. The checker caps it, a square
+     as wide as the spine (`--sv-spine`, which the page measures), so
+     everything starts under that. */
+  padding: calc(var(--sv-spine, 72px) + 10px) 6px 18px;
+  background: #000;
+}
+
+.olde .shelves .shelves-head {
+  font-size: 17px !important;
+}
+
+/* The strip across the top of the window fades the shelves out under
+   it. It stops short of the bar, which runs to the very top. */
+.shelves:has(.shelves-head) .shelves-word {
+  clip-path: inset(0 80px 0 0);
+}
+
+@media (max-width: 640px) {
+  .shelves:has(.shelves-head) .shelves-word {
+    clip-path: inset(0 48px 0 0);
+  }
+}
+
+.shelves-head-text {
+  /* A set height, so the bar can take its width from how many lines the type runs to. */
+  flex: none;
+  height: calc(100dvh - 28px - var(--sv-spine, 72px));
+  /* Read from the top down. The first line, the name, stands at the
+     far right, and each line after it to the left of the last. */
+  writing-mode: vertical-rl;
+  text-align: start;
+  text-wrap: pretty;
+}
+
+/* One run of type: the name, what they say, the kinds, where they are,
+   the line to log in, each following the last, breaking only where the
+   window ends. Chunky and tight, as the type over the shelves was. */
+.olde .shelves .shelves-head-text,
+.olde .shelves .shelves-head-text * {
+  font-size: 21px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+  line-height: 0.86 !important;
+  text-align: start;
+  text-transform: uppercase !important;
+  white-space: normal;
+}
+
+.olde .shelves .shelves-head-text h1,
+.olde .shelves .shelves-head-text p,
+.olde .shelves .shelves-head-text span,
+.olde .shelves .shelves-head-text a,
+.olde .shelves .shelves-head-text button {
+  display: inline !important;
+  max-width: none;
+  margin: 0;
+  color: #fff !important;
+}
+
+.olde .shelves .shelves-head .shelves-invite,
+.olde .shelves .shelves-head .shelves-invite::placeholder {
+  color: #fff;
+  caret-color: #fff;
+}
+
+.olde .shelves .shelves-head .shelves-invite.is-wrong::placeholder {
+  color: #ff6b6b;
+}
+
+.shelves-head:has(.shelves-head-face) .shelves-head-text {
+  height: calc(100dvh - 28px - 2 * var(--sv-spine, 72px));
+}
+
+@container (max-width: 640px) {
+  .shelves-head-text {
+    height: calc(100dvh - 20px - var(--sv-spine, 48px));
+  }
+
+  .shelves-head:has(.shelves-head-face) .shelves-head-text {
+    height: calc(100dvh - 20px - 2 * var(--sv-spine, 48px));
+  }
+}
+
+/* The face: only a little smaller than the checker over it. */
+.shelves-head .shelves-head-face {
+  width: calc(var(--sv-spine, 72px) - 12px);
+  height: calc(var(--sv-spine, 72px) - 12px);
+  background: #222;
+}
+
+@container (max-width: 640px) {
+  .shelves-head .shelves-head-face {
+    width: calc(var(--sv-spine, 48px) - 10px);
+    height: calc(var(--sv-spine, 48px) - 10px);
+  }
+}
+
+/* What they say of themselves is set in a bold serif; the name, and
+   where they are, stay in the heavy sans. */
+.olde .shelves .shelves-head-text .shelves-masthead-line {
+  font-family: 'Times New Roman', Times, serif !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* The name stands apart from what they say after it. */
+.olde .shelves .shelves-head-text .shelves-masthead > .shelves-masthead-over + .shelves-masthead-line {
+  margin-inline-start: 0.8em;
+}
+
+/* A space before each, so one runs on from the last. */
+.olde .shelves .shelves-head-text .shelves-masthead > span + span:not(.shelves-masthead-pair),
+.olde .shelves .shelves-head-text .shelves-masthead-pair > *,
+.olde .shelves .shelves-head-text .shelves-kinds button,
+.olde .shelves .shelves-head-text .shelves-invite {
+  margin-inline-start: 0.2em;
+}
+
+.olde .shelves .shelves-head-text .shelves-invite {
+  display: inline-block;
+  inline-size: 10.2em;
+  block-size: 0.86em;
+  vertical-align: baseline;
+  letter-spacing: 0.1em !important;
+  text-align: start;
+}
+
+.olde .shelves .shelves-head-text .shelves-invite::placeholder {
+  letter-spacing: -0.04em;
+}
+
+@container (max-width: 640px) {
+  .olde .shelves .shelves-head-text,
+  .olde .shelves .shelves-head-text * {
+    font-size: 13px !important;
+  }
+}
+
+@container (max-width: 640px) {
+  .shelves-wall:has(> .shelves-head) {
+    --sv-side: 48px;
+  }
+
+  .shelves-head {
+    gap: 8px;
+    min-width: 48px;
+    padding: calc(var(--sv-spine, 48px) + 8px) 5px 12px;
+  }
+
+
+
+}
+
+/* The invite code, typed under the type: small, bold, in capitals. */
+.olde .shelves .shelves-invite {
+  display: block;
+  /* It runs down the bar with the rest, a line of its own. */
+  writing-mode: vertical-lr;
+  inline-size: min(100%, 16em);
+  block-size: 1em;
+  margin: 0;
+  margin-block-start: 0.5em;
+  padding: 0;
+  line-height: 1 !important;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--sv-ink);
+  font-size: 1em !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.3em !important;
+  text-align: start;
+  caret-color: var(--sv-ink);
+  /* What is typed is not shown. */
+  -webkit-text-security: disc;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.olde .shelves .shelves-invite::placeholder {
+  color: var(--sv-ink);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  opacity: 1;
+}
+
+.olde .shelves .shelves-invite:focus::placeholder {
+  opacity: 0.35;
+}
+
+.olde .shelves .shelves-invite.is-busy {
+  opacity: 0.4;
+}
+
+.olde .shelves .shelves-invite.is-wrong::placeholder {
+  color: #c62828;
+}
+
+/* What an update added: grey, ahead of a shelf's title or after a thing's name. */
+.olde .shelves .shelves-plus {
+  color: var(--sv-mute);
+  font-weight: 700 !important;
+}
+
+.olde .shelves .shelves-masthead span {
+  display: block;
+  font-size: 1em !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+  /* About 6px of white between one line of capitals and the next. The
+     smaller sizes below are set looser, to keep that same gap. */
+  line-height: 1 !important;
+  /* Full lines, but no word left alone on the last. */
+  text-wrap: pretty;
+  /* A member's bio is set the same way as the site's name: in capitals. */
+  text-transform: uppercase !important;
+  overflow-wrap: anywhere;
+}
+
+/* The middle size: between the large type and the small line under it. */
+.olde .shelves .shelves-masthead .shelves-masthead-sub {
+  max-width: none;
+  margin: 0;
+  font-size: 1em !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1 !important;
+}
+
+/* A member's face, in a circle, at the top of the bar. */
+.shelves-head-face {
+  display: block;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #eee;
+}
+
+.shelves-head-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--olde-face-focus-x, 50%) var(--olde-face-focus-y, 50%);
+  transform: scale(var(--olde-face-zoom, 1));
+  transform-origin: var(--olde-face-focus-x, 50%) var(--olde-face-focus-y, 50%);
+}
+
+/* A member's place and their site, side by side on one line. */
+.olde .shelves .shelves-masthead .shelves-masthead-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.8em;
+  max-width: none;
+  margin-block-start: 0.5em;
+}
+
+.olde .shelves .shelves-masthead-pair > * {
+  font-size: 1em !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1 !important;
+  text-transform: uppercase !important;
+}
+
+/* The kinds of thing, a line of their own in the bar. */
+.olde .shelves .shelves-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.8em;
+  margin: 0;
+  margin-block-start: 0.5em;
+  color: var(--sv-ink);
+  font-size: 1em !important;
+}
+
+.olde .shelves .shelves-kinds button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1em !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1 !important;
+  text-transform: uppercase !important;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+/* With one picked, the others stand back. */
+.olde .shelves .shelves-kinds.is-picked button:not(.is-on),
+.olde .shelves .shelves-kinds:has(button:hover) button:not(:hover):not(.is-on) {
+  opacity: 0.25;
+}
+
+/* The line over the large type stays on one line. */
+.olde .shelves .shelves-masthead .shelves-masthead-over {
+  max-width: none;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.olde .shelves .shelves-masthead button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.olde .shelves .shelves-masthead button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+/* The question is all one button, but only the words that do it are underlined. */
+.olde .shelves .shelves-masthead button.shelves-masthead-ask:hover {
+  text-decoration: none;
+}
+
+.olde .shelves .shelves-masthead-ask u {
+  font: inherit !important;
+  letter-spacing: inherit !important;
+  text-decoration: none;
+  text-transform: inherit !important;
+}
+
+.olde .shelves .shelves-masthead-ask:hover u {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+.olde .shelves .shelves-masthead a,
+.olde .shelves .shelves-masthead button {
+  font-size: 1em !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+  line-height: 0.88 !important;
+  text-transform: uppercase !important;
+}
+
+.olde .shelves .shelves-masthead a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+/* ─── Shelf ── one line of things, feet on the edge ──────────────────── */
+
+.shelves-shelf {
+  display: flex;
+  align-items: flex-end;
+  /* The things stand in the middle, clear of the fading ends. */
+  justify-content: center;
+  gap: var(--sv-gap);
+  /* As tall as a book, and taller if a picture hung over it needs the room. */
+  min-height: var(--sv-tall);
+  padding: 0 var(--sv-end);
+}
+
+/* ─── Slide ── a shelf with more than it shows ───────────────────────── */
+
+/* A shelf shows five things. One with more has an arrow at its right
+   end, level with its things: press it and the shelf slides along, by
+   five or by as many as are left, whichever is less. Once it has
+   moved along, an arrow at its left end slides it back. */
+.shelves-row {
+  position: relative;
+}
+
+.shelves-shelf {
+  position: relative;
+}
+
+/* The dots: one for each view of the shelf, small and faint, centred
+   under its title. The view that shows is darker. They are one thing to
+   press, with room around them: anywhere near slides the shelf on. */
+.olde .shelves .shelves-dots {
+  position: absolute;
+  top: 32px;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 44px 14px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+
+.olde .shelves .shelves-dots i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.16);
+  transition: background 0.2s ease;
+}
+
+.olde .shelves .shelves-dots:hover i {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.olde .shelves .shelves-dots i.is-on,
+.olde .shelves .shelves-dots:hover i.is-on {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+/* A thing's name is written here while the pointer is on it: the dots step aside. */
+.olde .shelves .shelves-under.is-pointing .shelves-dots,
+.olde .shelves .shelves-wall.is-dragging .shelves-dots {
+  visibility: hidden;
+}
+
+@container (max-width: 640px) {
+  .olde .shelves .shelves-dots {
+    top: 23px;
+  }
+}
+
+/* While a shelf slides, what passes its ends is cut off there, and
+   nothing on it answers the pointer. */
+.shelves-row.is-turning {
+  overflow-x: clip;
+}
+
+.shelves-row.is-turning .shelves-shelf > * {
+  pointer-events: none;
+  transition: none;
+}
+
+/* ─── Under ── the shadow, and whatever is written in it ─────────────── */
+
+.shelves-under {
+  position: relative;
+  height: var(--sv-fall);
+}
+
+/* A thing's name can run to three lines, past the shadow: keep it above the next
+   shelf, and above the shadow that gathers under the thing it names. */
+.shelves-under.is-pointing {
+  z-index: 4;
+}
+
+/* Dark at once under the edge, then gone. The mask lets it die away at
+   the ends. */
+.shelves-under::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Always the same: a shelf does not change under the pointer. */
+  background-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.33) 0,
+    rgba(0, 0, 0, 0.19) 15%,
+    rgba(0, 0, 0, 0.085) 36%,
+    rgba(0, 0, 0, 0.03) 58%,
+    transparent 82%
+  );
+  /* Its weight is in the middle: full under the centre of the shelf,
+     thinning out toward both ends and as it falls, like the pool of
+     shadow under a lamp more than a ruled band. */
+  -webkit-mask-image: radial-gradient(
+    ellipse 56% 170% at 50% 0,
+    #000 0,
+    rgba(0, 0, 0, 0.72) 32%,
+    rgba(0, 0, 0, 0.34) 62%,
+    rgba(0, 0, 0, 0.1) 84%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 56% 170% at 50% 0,
+    #000 0,
+    rgba(0, 0, 0, 0.72) 32%,
+    rgba(0, 0, 0, 0.34) 62%,
+    rgba(0, 0, 0, 0.1) 84%,
+    transparent 100%
+  );
+}
+
+/* ─── Title ── a shelf's name, in its shadow ─────────────────────────── */
+
+/* Set, it is bold ink, for everyone. Unset, its owner sees a faint
+   "Title" while the pointer is on the shelf, and types over it. */
+.olde .shelves .shelves-title {
+  position: absolute;
+  top: 9px;
+  /* Under the middle of the shelf. */
+  left: 50%;
+  width: min(70%, 420px);
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--sv-ink);
+  text-align: center;
+  transform: translateX(-50%);
+  transition: opacity 0.35s ease;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.olde .shelves .shelves-title,
+.olde .shelves .shelves-title * {
+  font-size: 13px !important;
+}
+
+/* A shelf's own title is at the small size, the same as the line to log in. */
+.olde .shelves .shelves-title:not(.shelves-pointed),
+.olde .shelves .shelves-title:not(.shelves-pointed) * {
+  font-size: 17px !important;
+}
+
+/* On a phone it is a little smaller, so a title, its count, and its member still fit. */
+@container (max-width: 640px) {
+  .olde .shelves .shelves-title:not(.shelves-pointed),
+  .olde .shelves .shelves-title:not(.shelves-pointed) * {
+    font-size: 12px !important;
+  }
+
+  .olde .shelves p.shelves-title:not(.shelves-pointed) {
+    width: 96%;
+  }
+}
+
+.olde .shelves .shelves-title.is-set,
+.olde .shelves .shelves-title.is-set a {
+  color: var(--sv-ink);
+  font-weight: 700 !important;
+}
+
+/* A shelf's own title is in capitals, set tight. A thing's name is as it is written. */
+.olde .shelves .shelves-title:not(.shelves-pointed),
+.olde .shelves .shelves-title:not(.shelves-pointed) * {
+  letter-spacing: -0.02em !important;
+  text-transform: uppercase !important;
+}
+
+.olde .shelves p.shelves-title a:hover {
+  text-decoration: underline;
+}
+
+.olde .shelves p.shelves-title {
+  /* Room for a title, its count, and who signed it. */
+  width: min(86%, 560px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.olde .shelves input.shelves-title::placeholder {
+  color: rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.olde .shelves .shelves-row:hover input.shelves-title::placeholder,
+.olde .shelves input.shelves-title:focus::placeholder {
+  opacity: 1;
+}
+
+.olde .shelves .shelves-wall.is-dragging input.shelves-title::placeholder {
+  opacity: 0;
+}
+
+/* While the pointer is on a thing, the shelf's title gives way to that
+   thing's name and maker, in the same place under the edge. A title
+   being typed stays. */
+.olde .shelves .shelves-under.is-pointing .shelves-title:not(.shelves-pointed):not(:focus) {
+  visibility: hidden;
+}
+
+.olde .shelves .shelves-under:has(input.shelves-title:focus) .shelves-pointed {
+  display: none;
+}
+
+.olde .shelves p.shelves-pointed {
+  /* As wide as its words, and centred on the thing it names (its
+     `left` is set to that thing's middle). */
+  text-align: center;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(86%, 300px);
+  /* It reaches up to the shelf's edge, so the pointer crosses no gap on its way down from the thing. */
+  margin-top: -9px;
+  padding: 11px 10px 8px;
+}
+
+.olde .shelves p.shelves-pointed.is-tip {
+  pointer-events: none;
+}
+
+/* Every part of it is pressed: the name opens the thing, the stars rate
+   it (its member) or open it, the handle goes to its member's page. */
+.olde .shelves .shelves-pointed button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.olde .shelves .shelves-pointed-open {
+  display: block;
+  width: 100%;
+}
+
+.olde .shelves .shelves-pointed-at a {
+  color: inherit;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+}
+
+.olde .shelves .shelves-pointed-at a:hover {
+  color: var(--sv-ink);
+  text-decoration: underline;
+}
+
+.olde .shelves .shelves-pointed-stars.is-rating button {
+  color: rgba(0, 0, 0, 0.16);
+  font-size: 10px !important;
+  letter-spacing: 0.12em !important;
+}
+
+.olde .shelves .shelves-pointed-stars.is-rating button.is-on,
+.olde .shelves .shelves-pointed-stars.is-rating:hover button {
+  color: var(--sv-ink);
+}
+
+.olde .shelves .shelves-pointed-stars.is-rating button:hover ~ button {
+  color: rgba(0, 0, 0, 0.16);
+}
+
+.olde .shelves p.shelves-pointed.is-tip {
+  max-width: min(86%, 620px);
+}
+
+/* Its name directly under it; then who made it; then its rating, if it has one. */
+.shelves-pointed-line,
+.shelves-pointed-by,
+.shelves-pointed-stars {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.olde .shelves .shelves-pointed-line {
+  font-weight: 700 !important;
+}
+
+/* The second line: who made it, then two small marks: where it lives, and a star that saves it. */
+.olde .shelves .shelves-pointed-by {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  overflow: visible;
+  color: var(--sv-mute);
+}
+
+.olde .shelves .shelves-pointed-by > button:first-child {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--sv-mute);
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.olde .shelves .shelves-pointed-mark,
+.olde .shelves .shelves-pointed-save {
+  flex: none;
+  display: block;
+  width: 13px;
+  height: 13px;
+  overflow: hidden;
+  border-radius: 50%;
+  line-height: 0 !important;
+}
+
+.shelves-pointed-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 21%;
+  object-fit: contain;
+}
+
+.shelves-pointed-save svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--sv-ink);
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+  /* Point down. */
+  transform: rotate(180deg);
+}
+
+.shelves-pointed-save.is-on svg {
+  fill: var(--sv-ink);
+}
+
+/* The last line: the rating, a mark if they wrote about it, and who they are. */
+.shelves-pointed-who {
+  display: block;
+  margin-top: 1px;
+  white-space: nowrap;
+}
+
+.olde .shelves .shelves-pointed-who .shelves-pointed-stars {
+  display: inline;
+}
+
+.olde .shelves .shelves-pointed-at {
+  color: var(--sv-mute);
+  font-size: 11px !important;
+  font-weight: 400 !important;
+}
+
+.olde .shelves .shelves-pointed-said {
+  margin-left: 3px;
+  vertical-align: -1.5px;
+  line-height: 0 !important;
+}
+
+.shelves-pointed-said svg {
+  display: block;
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: var(--sv-ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.olde .shelves .shelves-pointed-stars {
+  color: var(--sv-ink);
+  font-size: 10px !important;
+  letter-spacing: 0.12em !important;
+}
+
+.olde .shelves .shelves-pointed-stars span {
+  color: rgba(0, 0, 0, 0.16);
+  font-size: 10px !important;
+  letter-spacing: 0.12em !important;
+}
+
+/* A tool under the pointer says what it does, where the title is. */
+.olde .shelves p.shelves-pointed.is-tip {
+  color: var(--sv-mute);
+}
+
+/* ─── Shelf tools ── at the right end of the title line ──────────────── */
+
+/* Its owner adds a space to it or a shelf under it, takes it away once
+   it is empty, and moves the whole shelf by the grip. */
+.shelves-tools {
+  position: absolute;
+  top: 6px;
+  right: var(--sv-end);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+/* A thing's name is written over this corner while the pointer is on
+   it: the tools step out of its way. */
+.olde .shelves .shelves-under:has(.shelves-pointed:not(.is-tip)) .shelves-tools {
+  visibility: hidden;
+}
+
+.shelves-row:hover .shelves-tools,
+.shelves-row.is-held .shelves-tools,
+.shelves-tools:focus-within {
+  opacity: 1;
+}
+
+.shelves-wall.is-dragging .shelves-row:not(.is-held) .shelves-tools {
+  opacity: 0;
+}
+
+.olde .shelves .shelves-tools button,
+.shelves-grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.olde .shelves .shelves-tools button {
+  font-size: 15px !important;
+  line-height: 1 !important;
+}
+
+.shelves-tools button svg {
+  width: 13px;
+  height: 13px;
+}
+
+.shelves-grip {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.shelves-grip svg {
+  width: 8px;
+  height: 12px;
+  fill: currentColor;
+}
+
+.olde .shelves .shelves-tools button:hover,
+.shelves-grip:hover {
+  color: var(--sv-ink);
+}
+
+/* In the hand, a shelf rides above the others. */
+.shelves-row.is-held {
+  position: relative;
+  z-index: 30;
+}
+
+@media (hover: none) {
+  .shelves-tools {
+    opacity: 1;
+  }
+}
+
+/* ─── Copy ── option held while a thing is in the hand ───────────────── */
+
+/* A plus on its top right corner: let go and it stands in both places. */
+.olde .shelves.is-copying .shelves-thing.is-drag::after {
+  content: '+';
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  z-index: 3;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #1a1a1a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 21px;
+  text-align: center;
+}
+
+/* ─── Thing ── a picture standing on the edge ────────────────────────── */
+
+/* Its width is its height times its shape. On a crowded shelf every
+   thing gives up width alike, and its height follows, so it stays whole
+   and stays on the edge. Books stand tallest. An album comes up to
+   their brow, a video lower still. */
+.shelves-thing {
+  --sv-shape: 0.667;
+  --sv-stand: 1;
+  position: relative;
+  z-index: 1;
+  display: block;
+  /* The things on a shelf share its whole width: five of anything
+     fill it, end to end. Each grows by its own size, so a book still
+     stands taller than an album, and an album than a video. */
+  flex: calc(var(--sv-stand) * var(--sv-shape)) 1 calc(var(--sv-tall) * var(--sv-stand) * var(--sv-shape));
+  min-width: 0;
+  /* Fewer than five do not grow past what five books would: a thing is
+     never larger on a short shelf than on a full one. */
+  max-width: calc((100% - 4 * var(--sv-gap)) * var(--sv-stand) * var(--sv-shape) / 3.1);
+  aspect-ratio: var(--sv-shape);
+  transition: transform 0.18s ease;
+}
+
+.shelves-thing.is-music {
+  --sv-shape: 1;
+  --sv-stand: 0.87;
+}
+
+.shelves-thing.is-video {
+  --sv-shape: 1.778;
+  --sv-stand: 0.6;
+}
+
+/* Art does not stand on the shelf. It hangs on the wall above it, in
+   its own shape, flat against the wall: only the faintest shadow
+   along its bottom edge. */
+.shelves-thing.is-art {
+  --sv-shape: 1;
+  --sv-stand: 0.72;
+  --sv-lift: 0.2;
+  --sv-shift: 0;
+  margin-bottom: calc(var(--sv-tall) * var(--sv-lift));
+  /* To one side of its place. Its place on the shelf is kept: nothing else moves. */
+  left: calc(var(--sv-tall) * var(--sv-shift));
+}
+
+/* Its member sizes it by the corner at its top right, and moves it (up,
+   down, below the shelf's edge, and to either side) by the cross at
+   its foot. Both show under the pointer. The
+   shelf makes room: a taller picture pushes the shelves below it down. */
+.olde .shelves .shelves-hang {
+  position: absolute;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  background: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  touch-action: none;
+}
+
+.olde .shelves .shelves-hang.is-scale {
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
+  cursor: nesw-resize;
+}
+
+.shelves-hang.is-scale::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border-top: 2px solid rgba(0, 0, 0, 0.55);
+  border-right: 2px solid rgba(0, 0, 0, 0.55);
+}
+
+/* A round button astride its bottom edge, with a four-way cross. */
+.olde .shelves .shelves-hang.is-move {
+  bottom: -14px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.28);
+  cursor: move;
+  transform: translateX(-50%);
+}
+
+.shelves-hang.is-move svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #1a1a1a;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.olde .shelves .shelves-hang.is-move:hover,
+.olde .shelves .shelves-hang.is-move:active {
+  background: #1a1a1a;
+}
+
+.shelves-hang.is-move:hover svg,
+.shelves-hang.is-move:active svg {
+  stroke: #fff;
+}
+
+.olde .shelves .shelves-thing.is-art:hover .shelves-hang,
+.olde .shelves .shelves-hang:focus-visible,
+.olde .shelves .shelves-hang:active {
+  opacity: 1;
+}
+
+.olde .shelves .shelves-wall.is-dragging .shelves-hang,
+.olde .shelves .shelves-wait .shelves-hang {
+  display: none;
+}
+
+@media (hover: none) {
+  .olde .shelves .shelves-hang {
+    opacity: 1;
+  }
+}
+
+.shelves-thing.is-art .shelves-thing-link img {
+  box-shadow: 0 1px 2px -1px rgba(0, 0, 0, 0.22);
+}
+
+.shelves-wait .shelves-thing.is-art {
+  --sv-stand: 0.72 !important;
+  --sv-shift: 0 !important;
+  margin-bottom: 0;
+}
+
+/* Art is part of the wall, not a thing on the shelf. Under the pointer
+   it does not lift, and it shows no marks. It still opens when pressed. */
+.olde .shelves .shelves-wall .shelves-thing.is-art:hover {
+  transform: none;
+}
+
+.olde .shelves .shelves-thing.is-art .shelves-mark {
+  display: none;
+}
+
+/* With one kind picked, a shelf that holds none of it folds away. */
+.shelves-row.is-folded {
+  display: none;
+}
+
+.shelves-thing-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Paper behind the picture, so its shadow does not show through before it has loaded. */
+  border-radius: 2px;
+  background: var(--sv-ground);
+}
+
+.shelves-thing-link img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  object-fit: cover;
+}
+
+/* ─── Kinds ── the top line shows one kind of thing ──────────────────── */
+
+/* Pointing at a kind fades the rest. Pressing it hides the rest. Every
+   thing keeps its place either way: only what can be seen changes. */
+.shelves-thing {
+  transition: transform 0.18s ease, opacity 0.2s ease;
+}
+
+.shelves-wall.is-lean-music .shelves-thing:not(.is-music),
+.shelves-wall.is-lean-amazon .shelves-thing:not(.is-amazon),
+.shelves-wall.is-lean-video .shelves-thing:not(.is-video),
+.shelves-wall.is-lean-art .shelves-thing:not(.is-art) {
+  opacity: 0.12;
+}
+
+.shelves-wall.is-only-music .shelves-thing:not(.is-music),
+.shelves-wall.is-only-amazon .shelves-thing:not(.is-amazon),
+.shelves-wall.is-only-video .shelves-thing:not(.is-video),
+.shelves-wall.is-only-art .shelves-thing:not(.is-art) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* On the grid page's shelves, a kind filtered away leaves no gap: the rest close up. */
+.shelves-wall.is-grid.is-only-music .shelves-thing:not(.is-music),
+.shelves-wall.is-grid.is-only-amazon .shelves-thing:not(.is-amazon),
+.shelves-wall.is-grid.is-only-video .shelves-thing:not(.is-video),
+.shelves-wall.is-grid.is-only-art .shelves-thing:not(.is-art) {
+  display: none;
+}
+
+/* Under the pointer a thing does not jump. It grows a touch from its
+   foot, which stays on the edge, and a second shadow gathers under it,
+   over the shelf's own. */
+.shelves-thing {
+  transform-origin: 50% 100%;
+}
+
+.shelves-thing::before {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: -14%;
+  right: -14%;
+  z-index: -1;
+  height: max(16px, calc(30 * var(--u, 1px)));
+  background: radial-gradient(ellipse 50% 100% at 50% 0, rgba(0, 0, 0, 0.3) 0, rgba(0, 0, 0, 0.12) 45%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+@media (hover: hover) {
+  .shelves-wall:not(.is-dragging) .shelves-thing:hover {
+    transform: scale(1.035);
+  }
+
+  .shelves-wall:not(.is-dragging) .shelves-thing:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Each thing's own shadow: soft, as wide at the top as at the foot, but
+   fading out toward the top, so its weight is low. It is the thing's
+   shape, blurred, behind it, and a mask lets the upper part go. */
+.shelves-thing::after {
+  --sv-soft: max(10px, calc(16 * var(--u, 1px)));
+  content: '';
+  position: absolute;
+  inset: calc(var(--sv-soft) * -2);
+  z-index: -1;
+  padding: calc(var(--sv-soft) * 2);
+  background: rgba(0, 0, 0, 0.5);
+  background-clip: content-box;
+  filter: blur(calc(var(--sv-soft) * 0.6));
+  -webkit-mask-image: linear-gradient(to bottom, transparent 16%, rgba(0, 0, 0, 0.18) 52%, #000 90%);
+  mask-image: linear-gradient(to bottom, transparent 16%, rgba(0, 0, 0, 0.18) 52%, #000 90%);
+  pointer-events: none;
+}
+
+.shelves-thing.is-art::after,
+.shelves-wait .shelves-thing::after,
+.shelves-thing.is-drag::after {
+  display: none;
+}
+
+.shelves-thing.is-art::before,
+.shelves-wait .shelves-thing::before {
+  display: none;
+}
+
+/* ─── Space ── nothing, put there on purpose ─────────────────────────── */
+
+/* One album's width of nothing, standing on the shelf. Nobody sees it
+   but its owner, and they only when they need to. */
+.shelves-gap {
+  position: relative;
+  z-index: 1;
+  /* An album's width unless its owner dragged its edge. Always an album's height. */
+  flex: var(--sv-wide, 0.8) 1 calc(var(--sv-tall) * var(--sv-wide, 0.8));
+  min-width: 0;
+  max-width: calc((100% - 4 * var(--sv-gap)) * var(--sv-wide, 0.8) / 3.1);
+  height: calc(var(--sv-tall) * 0.8);
+}
+
+/* Its right edge is a handle: drag it to make the space wider or
+   narrower. A short dark bar shows there under the pointer. */
+.shelves-gap-edge {
+  position: absolute;
+  top: 0;
+  right: -6px;
+  bottom: 0;
+  z-index: 2;
+  width: 14px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.shelves-gap-edge::before {
+  content: '';
+  position: absolute;
+  top: 30%;
+  right: 5px;
+  bottom: 30%;
+  width: 3px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.shelves.is-owner .shelves-gap:hover .shelves-gap-edge::before {
+  opacity: 1;
+}
+
+.shelves-gap-edge:hover::before {
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.shelves-wall.is-dragging .shelves-gap-edge {
+  display: none;
+}
+
+html.is-shelf-sizing,
+html.is-shelf-sizing * {
+  cursor: ew-resize !important;
+}
+
+@media (hover: none) {
+  .shelves.is-owner .shelves-gap-edge::before {
+    opacity: 1;
+  }
+}
+
+/* ─── Arranging ── on their own page the member moves things ─────────── */
+
+.shelves.is-owner .shelves-thing,
+.shelves.is-owner .shelves-gap {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.shelves.is-owner .shelves-gap {
+  cursor: grab;
+}
+
+.shelves.is-owner .shelves-thing img,
+.shelves.is-owner .shelves-thing a {
+  -webkit-user-drag: none;
+}
+
+.shelves-wall.is-dragging .shelves-thing,
+.shelves-thing.is-drop {
+  transition: none;
+}
+
+/* A space is a faint plate with soft corners, standing where the
+   nothing is. Its owner sees it under the pointer, and all of them
+   while anything is in the hand. */
+.shelves.is-owner .shelves-gap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: calc(10 * var(--u));
+  background: rgba(0, 0, 0, 0.045);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.shelves.is-owner .shelves-gap:hover::before,
+.shelves.is-owner .shelves-gap:focus-within::before,
+.shelves.is-owner .shelves-wall.is-dragging .shelves-gap::before {
+  opacity: 1;
+}
+
+/* A small square in the plate's top right corner takes it away: a
+   faint cross, darker under the pointer. Everywhere else on the plate
+   drags it. */
+.olde .shelves .shelves-gap button {
+  position: absolute;
+  /* Up in the corner, out of the way: the rest of the plate is for dragging. */
+  top: calc(8 * var(--u));
+  right: calc(10 * var(--u));
+  width: max(16px, calc(42 * var(--u)));
+  height: max(16px, calc(42 * var(--u)));
+  max-width: 60%;
+  padding: 0;
+  border: 0;
+  border-radius: calc(6 * var(--u));
+  background: none;
+  color: rgba(0, 0, 0, 0.13);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.shelves-gap button::before,
+.shelves-gap button::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  /* Corner to corner of the button: a square's diagonal is 1.41 sides. */
+  left: 14%;
+  width: 72%;
+  height: max(1px, calc(2 * var(--u)));
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.shelves-gap button::after {
+  transform: rotate(-45deg);
+}
+
+.olde .shelves.is-owner .shelves-gap:hover button,
+.olde .shelves.is-owner .shelves-gap button:focus-visible {
+  opacity: 1;
+}
+
+/* Under the pointer the square that deletes darkens on its own, so it
+   reads apart from the rim around it, which drags. */
+.olde .shelves .shelves-gap button:hover {
+  background: rgba(0, 0, 0, 0.09);
+  color: rgba(0, 0, 0, 0.5);
+}
+
+.olde .shelves.is-owner .shelves-wall.is-dragging .shelves-gap button {
+  opacity: 0;
+}
+
+@media (hover: none) {
+  .shelves.is-owner .shelves-gap::before,
+  .olde .shelves.is-owner .shelves-gap button {
+    opacity: 1;
+  }
+}
+
+/* In the hand, and on its way back down: above its neighbours. */
+.shelves-thing.is-drag,
+.shelves-thing.is-drop,
+.shelves-gap.is-drag,
+.shelves-gap.is-drop {
+  z-index: 30;
+}
+
+.shelves-thing.is-drag .shelves-thing-link img {
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.22);
+}
+
+.shelves.is-owner .shelves-gap.is-drag::before {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+html.is-shelf-dragging,
+html.is-shelf-dragging * {
+  cursor: grabbing !important;
+}
+
+/* ─── New shelf ── the emptiness under the last shelf takes a drop ───── */
+
+/* It is only room, until something is in the hand. Then a shelf's
+   shadow shows faintly in it, and fully when the piece is over it: let
+   go there and the piece stands on a new shelf. */
+.shelves-new {
+  --u: min(1px, calc(100cqw / 1080));
+  position: relative;
+  width: max(72cqw, calc(1040 * var(--u)));
+  height: calc(184 * var(--u) + max(34px, calc(52 * var(--u))));
+  margin: 0 auto;
+}
+
+.shelves-new::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: max(34px, calc(52 * var(--u)));
+  background-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.3) 0,
+    rgba(0, 0, 0, 0.16) 14%,
+    rgba(0, 0, 0, 0.06) 34%,
+    rgba(0, 0, 0, 0.02) 56%,
+    transparent 78%
+  );
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.shelves-wall.is-dragging .shelves-new::after {
+  opacity: 0.3;
+}
+
+.shelves-wall.is-dragging .shelves-new.is-over::after {
+  opacity: 1;
+}
+
+/* ─── Waiting ── just added, not yet on a shelf ──────────────────────── */
+
+/* New arrivals float, a little larger than they will stand, until
+   their member carries them to a shelf. Where the window is wider than
+   the shelves they wait in the white to the right, one above another.
+   Where it is not, they float over the bottom of the page, overlapping
+   like a hand of cards. */
+.shelves-wait {
+  --sv-tall: 150px;
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.shelves-wait-things {
+  display: flex;
+  align-items: flex-end;
+}
+
+.shelves-wait .shelves-thing {
+  flex: none;
+  width: calc(var(--sv-tall) * var(--sv-stand) * var(--sv-shape));
+  max-width: none;
+  pointer-events: auto;
+  cursor: grab;
+  /* It follows the hand at once: no easing on the way. */
+  transition: opacity 0.2s ease;
+  animation: shelves-wait-in 0.35s cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+
+.shelves-wait .shelves-thing + .shelves-thing {
+  margin-left: -34px;
+}
+
+.shelves-wait .shelves-thing-link img {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28), 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.olde .shelves .shelves-wait p {
+  margin: 8px 0 0;
+  padding: 2px 7px;
+  width: max-content;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--sv-ink);
+  transition: opacity 0.15s ease;
+}
+
+.shelves-wait.is-dragging p {
+  opacity: 0;
+}
+
+@keyframes shelves-wait-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+}
+
+@media (min-width: 1400px) {
+  .shelves-wait {
+    --sv-tall: 190px;
+    /* At the window's right edge, over the shelves' empty ends. */
+    left: auto;
+    right: 28px;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+
+  .shelves-wait-things {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .shelves-wait .shelves-thing + .shelves-thing {
+    margin-left: 0;
+  }
+
+  .olde .shelves .shelves-wait p {
+    margin: 14px auto 0;
+    background: none;
+    color: var(--sv-mute);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelves-wait .shelves-thing {
+    animation: none;
+  }
+}
+
+/* ─── Foot ── room at the bottom, and the small print ────────────────── */
+
+.shelves-foot {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  padding: 120px 20px 0;
+}
+
+.olde .shelves .shelves-foot a {
+  color: var(--sv-mute);
+}
+
+.olde .shelves .shelves-foot a:hover {
+  color: var(--sv-ink);
+}
+
+/* ─── Bin ── a big bucket in the corner, while something is in the hand ─ */
+
+/* A quarter of a disc, tucked into the bottom right corner, with a
+   small bin floating in it. It is not there until a piece is lifted.
+   Carry the piece into it and it swells and darkens; let go there to
+   throw the piece away. Only the disc itself takes a drop. */
+.shelves-bin {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  width: 150px;
+  height: 150px;
+  border-top-left-radius: 100%;
+  background: rgba(0, 0, 0, 0.06);
+  color: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(30%, 30%) scale(0.7);
+  transform-origin: 100% 100%;
+  transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 0, 0, 1), background 0.15s ease, color 0.15s ease;
+}
+
+.shelves-bin.is-open {
+  opacity: 1;
+  transform: none;
+}
+
+.shelves-bin.is-open.is-over {
+  background: rgba(0, 0, 0, 0.82);
+  color: #fff;
+  transform: scale(1.12);
+}
+
+.shelves-bin-mark {
+  position: absolute;
+  right: 34px;
+  bottom: 34px;
+  width: 24px;
+  height: 24px;
+  animation: shelves-bin-float 2.4s ease-in-out infinite;
+}
+
+@keyframes shelves-bin-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelves-bin-mark {
+    animation: none;
+  }
+}
+
+@media (max-width: 719px) {
+  .shelves-bin {
+    width: 110px;
+    height: 110px;
+  }
+
+  .shelves-bin-mark {
+    right: 24px;
+    bottom: 24px;
+  }
+}
+
+/* ─── Window ── a thing, opened: its picture, and what is known of it ── */
+
+.olde .shelves-window,
+.olde .shelves-window * {
+  font-family: 'Relative', Arial, Helvetica, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.01em !important;
+  line-height: 1.4 !important;
+}
+
+/* The title bar keeps its close button and loses its words: the name is
+   in the window. */
+.olde .shelves-window .wvrld-window-bar > div:first-child {
+  flex: none !important;
+  width: 0 !important;
+  margin: 0 !important;
+  overflow: hidden;
+  font-size: 0 !important;
+}
+
+.olde .shelves-window .wvrld-window-bar {
+  position: absolute !important;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 5;
+}
+
+/* A black card with nothing at its edges: no frame, no shadow, corners barely rounded. */
+.olde .olde-window.shelves-window {
+  border: 0 !important;
+  border-radius: 2px !important;
+  overflow: hidden;
+  background: #000 !important;
+  box-shadow: none !important;
+}
+
+.olde .olde-window.shelves-window::after {
+  display: none;
+}
+
+.olde .shelves-window .wvrld-window-bar,
+.olde .shelves-window .wvrld-window-bar * {
+  color: #fff !important;
+}
+
+/* The picture takes its side of the window whole, edge to edge. */
+/* ─── The grid ── the same things, off their shelves ──────────────────
+   The other way to see a page: every thing in one plain run of small
+   square tiles, from the top left, all kinds mixed. The line along the
+   top picks the layout, and in the grid, which kinds are shown. */
+.olde .shelves .shelves-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  text-align: left;
+  pointer-events: auto;
+}
+
+.olde .shelves .shelves-views-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0 0 0 14px;
+}
+
+.olde .shelves .shelves-views :is(a, button),
+.olde .shelves .shelves-word .shelves-views :is(a, button) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sv-ink);
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1.2 !important;
+  text-decoration: none !important;
+  text-transform: uppercase !important;
+  cursor: pointer;
+  opacity: 0.28;
+  transition: opacity 0.12s ease;
+}
+
+.olde .shelves .shelves-views :is(a, button):hover,
+.olde .shelves .shelves-word .shelves-views :is(a, button):hover,
+.olde .shelves .shelves-views :is(a, button).is-on,
+.olde .shelves .shelves-word .shelves-views :is(a, button).is-on {
+  opacity: 1;
+}
+
+/* What the grid page says of itself: plain large type at the top left,
+   heavy and tight, running on, breaking where the page does. */
+/* The grid page starts at the very top: its head is locked into the
+   top left corner, as far from the top as it is from the side, and the
+   same gap again stands between the head, the line of filters, and the
+   grid. */
+.olde .shelves:has(.shelves-gridhead) {
+  /* The one gap: between two things in the grid, and so between everything else. */
+  /* The line of credits under a thing stands in it: its capitals, and 3px over and under them. */
+  --sv-g: 13px;
+  --sv-top: var(--sv-g);
+}
+
+/* Nothing is said in the strip across the top of this page, and its
+   fade would wash out the head's first line: it goes. */
+.olde .shelves:has(.shelves-gridhead) .shelves-word {
+  display: none;
+}
+
+.shelves-gridhead {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  /* As wide as the grid under it, with the grid's own margins. */
+  padding: 0 var(--sv-g) var(--sv-g);
+}
+
+.shelves-gridhead-text {
+  flex: 1;
+  min-width: 0;
+  /* The gap is measured from the capitals themselves, not from the
+     room a line keeps over and under them. */
+  text-box: trim-both cap alphabetic;
+}
+
+/* That trim is reckoned from the block's own type, so the block is set
+   as its lines are. */
+.olde .shelves .shelves-gridhead-text {
+  font-size: 29px !important;
+  font-weight: 700 !important;
+  line-height: 0.9 !important;
+}
+
+/* The first lines keep clear of the checker in the corner; the rest run the full width. */
+.shelves-gridhead-text::before {
+  content: '';
+  float: right;
+  width: 46px;
+  height: 34px;
+}
+
+/* Their face, in the corner: two lines of the type tall. */
+.shelves-gridhead-face {
+  display: block;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #eee;
+}
+
+.shelves-gridhead-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--olde-face-focus-x, 50%) var(--olde-face-focus-y, 50%);
+  transform: scale(var(--olde-face-zoom, 1));
+  transform-origin: var(--olde-face-focus-x, 50%) var(--olde-face-focus-y, 50%);
+}
+
+.olde .shelves .shelves-gridhead h1,
+.olde .shelves .shelves-gridhead h1 *,
+.olde .shelves .shelves-gridhead .shelves-invite {
+  margin: 0;
+  color: var(--sv-ink);
+  font-size: 29px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+  line-height: 0.9 !important;
+  text-align: left;
+  text-transform: uppercase !important;
+}
+
+/* One paragraph: the line to log in follows on in it too. */
+.olde .shelves .shelves-gridhead h1 {
+  display: inline;
+}
+
+.olde .shelves .shelves-gridhead h1 button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.olde .shelves .shelves-gridhead h1 a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 1px;
+}
+
+
+/* A shelf's name: press it and the grid is that shelf. Its count follows, in grey. */
+.olde .shelves .shelves-gridhead h1 .shelves-gridhead-shelf {
+  display: inline;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 0.12s ease;
+}
+
+.olde .shelves .shelves-gridhead h1 .shelves-gridhead-shelf .shelves-plus {
+  margin: 0;
+  color: var(--sv-mute);
+}
+
+.olde .shelves .shelves-gridhead h1 .shelves-gridhead-shelf.is-off {
+  opacity: 0.28;
+}
+
+.olde .shelves .shelves-gridhead h1 .shelves-gridhead-shelf:hover,
+.olde .shelves .shelves-gridhead h1 .shelves-gridhead-shelf.is-on {
+  opacity: 1;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 1px;
+}
+
+/* The kinds, in a line just over the grid. */
+.olde .shelves .shelves-gridnav {
+  padding: 0 var(--sv-g) var(--sv-g);
+}
+
+.olde .shelves .shelves-gridnav :is(a, button) {
+  line-height: 1 !important;
+  text-box: trim-both cap alphabetic;
+}
+
+/* The first group in the line has nothing before it to stand clear of. */
+.olde .shelves .shelves-gridnav > .shelves-views-kinds:first-child {
+  margin-left: 0;
+}
+
+@container (max-width: 640px) {
+  .olde .shelves .shelves-gridnav {
+    padding: 0 var(--sv-g) var(--sv-g);
+  }
+}
+
+/* The line to log in follows, level, as a line of its own. */
+.olde .shelves .shelves-gridhead .shelves-invite {
+  display: inline-block;
+  writing-mode: horizontal-tb;
+  inline-size: min(100%, 12em);
+  block-size: 0.9em;
+  margin: 0;
+  vertical-align: baseline;
+  letter-spacing: 0.1em !important;
+}
+
+.olde .shelves .shelves-gridhead .shelves-invite::placeholder {
+  letter-spacing: -0.04em;
+}
+
+/* The things: one height, each as wide as its own shape makes it, run
+   from the top left and wrapped. */
+.shelves-grid {
+  --sv-tile: 132px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sv-g);
+  padding: 0 var(--sv-g) 40px;
+}
+
+.shelves-grid-thing {
+  position: relative;
+  flex: none;
+  height: var(--sv-tile);
+  min-width: calc(var(--sv-tile) * 0.5);
+}
+
+.shelves-grid-thing > button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 2px;
+  background: #f0f0f0;
+  cursor: pointer;
+}
+
+.shelves-grid-thing img {
+  display: block;
+  width: auto;
+  height: 100%;
+  transition: transform 0.15s ease;
+}
+
+/* An album is square and a video is wide, by rule: their pictures are
+   cut to that. A book keeps its cover's own shape. */
+.shelves-grid-thing.is-music {
+  aspect-ratio: 1;
+}
+
+.shelves-grid-thing.is-video {
+  aspect-ratio: 16 / 9;
+}
+
+.shelves-grid-thing:is(.is-music, .is-video) img {
+  width: 100%;
+  object-fit: cover;
+}
+
+/* What the thing under the pointer is, and whose: one cramped line,
+   in the gap under it, starting at its left edge and running on over
+   the gap as far as it needs. */
+.olde .shelves .shelves-grid-meta {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  gap: 0.7em;
+  height: var(--sv-g);
+  align-items: center;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.olde .shelves .shelves-grid-meta > * {
+  /* Measured from the capitals themselves, so the room over and under them is equal. */
+  text-box: trim-both cap alphabetic;
+  color: var(--sv-mute);
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  line-height: 1 !important;
+  text-transform: uppercase !important;
+}
+
+.olde .shelves .shelves-grid-meta > b {
+  color: var(--sv-ink);
+}
+
+.shelves-grid-thing:hover .shelves-grid-meta,
+.shelves-grid-thing:focus-within .shelves-grid-meta {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .shelves-grid-thing:hover img {
+    transform: scale(1.05);
+  }
+}
+
+
+@container (max-width: 640px) {
+  .shelves-gridhead {
+    gap: 8px;
+    padding: 0 var(--sv-g) var(--sv-g);
+  }
+
+  .shelves-gridhead-face {
+    width: 40px;
+    height: 40px;
+  }
+
+  .olde .shelves .shelves-grid-meta > * {
+    font-size: 8px !important;
+  }
+
+  .shelves-grid {
+    --sv-tile: 92px;
+    gap: var(--sv-g);
+    padding: 0 var(--sv-g) 32px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* The line starts at the grid's own left edge, and is set smaller. */
+  .olde .shelves .shelves-word:has(.shelves-views) {
+    padding-right: 56px;
+    padding-left: 10px;
+  }
+
+  .olde .shelves .shelves-views :is(a, button),
+.olde .shelves .shelves-word .shelves-views :is(a, button) {
+    font-size: 12px !important;
+  }
+
+  .olde .shelves .shelves-views,
+  .olde .shelves .shelves-views-kinds {
+    gap: 0 10px;
+  }
+
+  .olde .shelves .shelves-views-kinds {
+    margin-left: 0;
+  }
+}
+
+/* ─── The card ── the bar's words, set level ──────────────────────────
+   A press on the bar down the side opens this: the same face, name and
+   words, on a black card, centred, the right way up. */
+.shelves-head {
+  cursor: pointer;
+}
+
+.olde .shelves-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* From the top down. The lines follow one another at one leading. */
+  justify-content: flex-start;
+  gap: 0;
+  /* Its foot is 100px under its last line. */
+  padding: 44px 20px 100px;
+  overflow-y: auto;
+  background: #000;
+  color: #fff;
+  text-align: center;
+}
+
+.shelves-card-face {
+  display: block;
+  flex: none;
+  width: 88px;
+  height: 88px;
+  margin-bottom: 20px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #222;
+}
+
+.shelves-card-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--olde-face-focus-x, 50%) var(--olde-face-focus-y, 50%);
+  transform: scale(var(--olde-face-zoom, 1));
+  transform-origin: var(--olde-face-focus-x, 50%) var(--olde-face-focus-y, 50%);
+}
+
+.olde .shelves-card .shelves-card-name,
+.olde .shelves-card .shelves-card-where,
+.olde .shelves-card .shelves-card-where * {
+  margin: 0;
+  color: #fff !important;
+  font-size: 21px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+  line-height: 1.1 !important;
+  text-transform: uppercase !important;
+  text-decoration: none;
+}
+
+/* The name stands a little apart from what follows it. */
+.olde .shelves-card .shelves-card-name {
+  margin-bottom: 12px;
+}
+
+.olde .shelves-card .shelves-card-line {
+  max-width: 22em;
+  margin: 0;
+  color: #fff !important;
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 21px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.1 !important;
+  text-transform: uppercase !important;
+  text-wrap: balance;
+}
+
+.olde .shelves-card .shelves-card-where {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.8em;
+}
+
+/* A line's gap, then the counts: small capitals. */
+.olde .shelves-card .shelves-card-stats {
+  margin: 21px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.olde .shelves-card .shelves-card-stats li {
+  margin: 0;
+  color: #fff !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1.5 !important;
+  text-transform: uppercase !important;
+  text-wrap: balance;
+}
+
+.olde .shelves-card .shelves-card-where a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.shelves-detail {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  /* `cqw` below is this window's width. */
+  container-type: inline-size;
+  background: #000;
+  color: #fff;
+}
+
+.shelves-detail-art {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 0;
+  max-width: 62cqw;
+  background: #000;
+  cursor: grab;
+}
+
+.shelves-detail-art img {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  min-height: 0;
+  object-fit: contain;
+  object-position: left top;
+}
+
+/* A video is wider than the window is tall: it takes its width, from the top. */
+.shelves-detail-art.is-video {
+  width: 62cqw;
+}
+
+.shelves-detail-art.is-video img {
+  width: 100%;
+  height: auto;
+}
+
+.shelves-detail-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 44px 28px 28px;
+  overflow-y: auto;
+}
+
+.olde .shelves-detail-text h2 {
+  margin: 0;
+  font-size: 18px !important;
+  line-height: 1.2 !important;
+  overflow-wrap: anywhere;
+}
+
+.shelves-detail-by {
+  margin: 4px 0 0;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.shelves-detail dl {
+  display: grid;
+  gap: 6px;
+  margin: 24px 0;
+}
+
+.shelves-detail dl > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.shelves-detail dt {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.shelves-detail dd {
+  margin: 0;
+}
+
+.shelves-detail dd span {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.olde .shelves-detail a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.35);
+  text-underline-offset: 3px;
+}
+
+.olde .shelves-detail a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ─── Talk ── what is said about a thing, in its window ──────────────── */
+
+/* It takes the room between the facts and the way out: the comments,
+   then a line to add one. */
+.shelves-talk {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 72px;
+  margin-bottom: 18px;
+}
+
+.shelves-talk-thread {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  /* Clear of the tools in the corner. */
+  padding-bottom: 26px;
+  overflow-y: auto;
+}
+
+.shelves-talk-one {
+  display: flex;
+  gap: 9px;
+}
+
+.shelves-talk-words {
+  min-width: 0;
+}
+
+.shelves-talk-words p {
+  margin: 0;
+}
+
+.shelves-talk-who {
+  display: flex;
+  gap: 8px;
+}
+
+.shelves-talk-who span,
+.shelves-talk-cite {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.olde .shelves-detail .shelves-talk-who a {
+  font-weight: 700 !important;
+  text-decoration: none;
+}
+
+.shelves-talk-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.shelves-talk-pic {
+  display: block;
+  max-width: 100%;
+  max-height: 180px;
+  margin-top: 6px;
+}
+
+.shelves-talk-add textarea {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: #fff;
+  resize: none;
+}
+
+.shelves-talk-add textarea::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+  opacity: 1;
+}
+
+.shelves-talk-pics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.shelves-talk-pics button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: #222;
+  cursor: pointer;
+}
+
+.shelves-talk-pics img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* In the bottom right of the room, once there is something to post. */
+.shelves-talk-tools {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 4px 0 0 12px;
+  background: #000;
+}
+
+.shelves-talk-tools span {
+  color: #ff6b6b;
+}
+
+.olde .shelves-talk-tools button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+}
+
+.olde .shelves-talk-tools button:hover,
+.olde .shelves-talk-tools button.is-on,
+.olde .shelves-talk-tools button.is-post {
+  color: #fff;
+}
+
+.olde .shelves-talk-tools button.is-post {
+  font-weight: 700 !important;
+}
+
+/* Who added it: their face, then their name. */
+.olde .shelves-detail .shelves-detail-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.shelves-detail .shelves-detail-face {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #222;
+}
+
+.shelves-detail-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--olde-face-focus-x, 50%) var(--olde-face-focus-y, 50%);
+  transform: scale(var(--olde-face-zoom, 1));
+  transform-origin: var(--olde-face-focus-x, 50%) var(--olde-face-focus-y, 50%);
+}
+
+/* Where it lives: the platform's mark, then the way there. */
+.olde .shelves-detail .shelves-detail-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  align-self: flex-start;
+  text-decoration: none;
+}
+
+.shelves-detail-open img {
+  display: block;
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.shelves-detail-open span {
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.35);
+  text-underline-offset: 3px;
+}
+
+.shelves-detail-open:hover span {
+  text-decoration-color: currentColor;
+}
+
+@media (max-width: 719px) {
+  .shelves-detail {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .shelves-detail-art,
+  .shelves-detail-art.is-video {
+    width: auto;
+    max-width: none;
+    justify-content: center;
+  }
+
+  .shelves-detail-art img {
+    max-height: 100%;
+  }
+
+  .shelves-detail-text {
+    padding: 20px 24px 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelves-thing {
+    transition: none;
+  }
+}
+
+/* ─── Narrow ── the top line wraps, clear of the corner menu ─────────── */
+
+@media (max-width: 719px) {
+  .shelves-word {
+    padding: 12px 64px 22px;
+  }
+
+  .shelves-word p {
+    white-space: normal;
+  }
+
+  .olde .shelves {
+    --sv-top: 56px;
+    padding-top: var(--sv-top);
+  }
+}
+
+/* Ahead of a shelf's title the count stands well clear of it. */
+.olde .shelves .shelves-title:not(.shelves-pointed) .shelves-plus {
+  margin-right: 1.4em;
+}
+
+@media (max-width: 640px) {
+  .olde .shelves:has(.shelves-gridhead) {
+    --sv-g: 10px;
+    --sv-top: var(--sv-g);
+  }
+}
+
+/* Their site, under the pointer: not a quiet underline that is pressed
+   by accident, but a bar of ink with the address knocked out of it. */
+.olde .shelves .shelves-gridhead h1 a.shelves-gridhead-link:hover {
+  background: var(--sv-ink);
+  color: var(--sv-ground);
+  text-decoration: none;
+}
+
+/* ─── Night ── the page in white on black ─────────────────────────────
+   The line of filters turns it on and off. The colours the page is set
+   in are swapped, and the few things painted outside them follow. */
+.olde.is-night .shelves {
+  --sv-ink: #f4f4f4;
+  --sv-mute: #6f6f6f;
+  --sv-ground: #0a0a0a;
+}
+
+.olde.is-night {
+  background: #0a0a0a;
+}
+
+.olde.is-night .shelves-grid-thing > button {
+  background: #1a1a1a;
+}
+
+.olde.is-night .shelves .shelves-plus {
+  color: var(--sv-mute);
+}
+
+/* A line of credits under a thing at the right of the grid may run past
+   the window: it is cut there, and the page does not grow sideways. */
+.shelves-wall.is-grid {
+  overflow-x: clip;
+}
+
+/* On these pages a thing on a shelf throws no shadow of its own, under
+   it or under the pointer. The shelf keeps its shadow. */
+.shelves-wall.is-grid .shelves-thing::before,
+.shelves-wall.is-grid .shelves-thing::after {
+  display: none;
+}
+
+.shelves-wall.is-grid .shelves-thing .shelves-thing-link,
+.shelves-wall.is-grid .shelves-thing img {
+  box-shadow: none !important;
+}
+
+/* The head, the line of filters and the grid stand as close as two
+   lines of the head's own type do. */
+.olde .shelves:has(.shelves-gridhead) {
+  --sv-tight: 5px;
+}
+
+.olde .shelves .shelves-gridhead {
+  padding-bottom: var(--sv-tight);
+}
+
+.olde .shelves .shelves-gridnav {
+  padding-bottom: var(--sv-tight);
+}
+
+/* A shelf's count, in the head: a superior figure. Small,
+   and raised so its top is level with the top of the capitals. */
+.olde .shelves .shelves-gridhead h1 .shelves-gridhead-shelf .shelves-plus {
+  position: relative;
+  bottom: 0.56em;
+  margin-left: 0.08em;
+  /* Darker than the grey of the other counts: most of the way to the ink. */
+  color: color-mix(in srgb, var(--sv-ink) 72%, var(--sv-ground)) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  line-height: 0 !important;
+  text-decoration: none;
+  /* The underline of its title does not run on under it. */
+  display: inline-block;
+}
+
+/* The line to log in, in the foot of the page: small print like the
+   links beside it, level, and as wide as its words. */
+.olde .shelves .shelves-foot .shelves-invite {
+  display: inline-block;
+  writing-mode: horizontal-tb;
+  inline-size: 11.5em;
+  block-size: auto;
+  margin: 0;
+  padding: 0;
+  color: var(--sv-mute);
+  font-family: 'Relative', Arial, Helvetica, sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.02em !important;
+  line-height: 1.4 !important;
+  text-align: left;
+  text-transform: none !important;
+  caret-color: var(--sv-ink);
+}
+
+.olde .shelves .shelves-foot .shelves-invite::placeholder {
+  color: var(--sv-mute);
+  font-family: 'Relative', Arial, Helvetica, sans-serif !important;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.olde .shelves .shelves-foot .shelves-invite:hover::placeholder,
+.olde .shelves .shelves-foot .shelves-invite:focus::placeholder {
+  color: var(--sv-ink);
+  opacity: 1;
+}
+
+.shelves-foot {
+  align-items: baseline;
+}
+
+/* ─── The terminal ── the head's large type, talking ──────────────────
+   For someone just in with the code: the head prints a line, and they
+   type a line back, in the same type, straight after it. */
+.olde .shelves .shelves-gridhead h1 .shelves-term-line {
+  display: inline-block;
+  /* As wide as what is typed, and never too narrow to find. */
+  field-sizing: content;
+  min-width: 6.5em;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--sv-ink);
+  caret-color: var(--sv-ink);
+  vertical-align: baseline;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.olde .shelves .shelves-gridhead h1 .shelves-term-line::placeholder {
+  color: var(--sv-mute);
+  opacity: 1;
+}
+
+.olde .shelves .shelves-gridhead h1 .shelves-term-wait {
+  color: var(--sv-mute);
+}
+
+/* A shelf's title, open to be typed over on its member's own page: the
+   same type, with the page's ink behind it so it is plain which one. */
+.olde .shelves .shelves-gridhead h1 .shelves-gridhead-rename {
+  min-width: 2em;
+  background: var(--sv-ink);
+  color: var(--sv-ground);
+  caret-color: var(--sv-ground);
+}
+
+.olde .shelves .shelves-gridhead h1 .shelves-gridhead-rename::selection {
+  background: var(--sv-ground);
+  color: var(--sv-ink);
+}
+
+/* On a member's own page the line to type into follows the shelves, quietly. */
+.olde .shelves .shelves-gridhead h1 .shelves-term-says {
+  color: var(--sv-ink);
+}
+
+/* ─── The line of credits, reachable ──────────────────────────────────
+   The pointer can go down off a thing onto its line and along it: the
+   line is part of the thing, lingers a moment after the pointer leaves,
+   and each part of it is a way somewhere. In the right half of the
+   window it runs leftward from the thing's right edge. */
+.olde .shelves .shelves-grid-meta {
+  padding: 0 6px 0 0;
+  background: var(--sv-ground);
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0s linear 0.28s, visibility 0s linear 0.28s;
+}
+
+.shelves-grid-thing:hover .shelves-grid-meta,
+.shelves-grid-thing:focus-within .shelves-grid-meta {
+  z-index: 3;
+  pointer-events: auto;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.shelves-grid-thing.is-right .shelves-grid-meta {
+  right: 0;
+  left: auto;
+  padding: 0 0 0 6px;
+}
+
+.olde .shelves .shelves-grid-meta > :is(a, button) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.olde .shelves .shelves-grid-meta > button > b {
+  color: var(--sv-ink);
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  letter-spacing: inherit !important;
+  line-height: inherit !important;
+  text-transform: inherit !important;
+}
+
+.olde .shelves .shelves-grid-meta > :is(a, button):hover,
+.olde .shelves .shelves-grid-meta > :is(a, button):hover > b {
+  color: var(--sv-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ─── The list ── boxed lines ─────────────────────────────────────────
+   Each shelf's title in the head's own type, then everything on it,
+   one to a line, each line a box with only a hairline between it and
+   the next. Each box is a cover, plain to see, and beside it its name and
+   who made it. */
+.shelves-list {
+  --sv-line: color-mix(in srgb, var(--sv-ink) 16%, var(--sv-ground));
+  padding: 0 var(--sv-g) 40px;
+}
+
+.shelves-list-shelf + .shelves-list-shelf {
+  margin-top: 30px;
+}
+
+.olde .shelves .shelves-list h2 {
+  margin: 0 0 8px;
+  color: var(--sv-ink);
+  font-size: 29px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+  line-height: 0.9 !important;
+  text-transform: uppercase !important;
+}
+
+.olde .shelves .shelves-list h2 .shelves-plus {
+  position: relative;
+  bottom: 0.56em;
+  margin: 0 0 0 0.08em;
+  color: color-mix(in srgb, var(--sv-ink) 72%, var(--sv-ground)) !important;
+  font-size: 16px !important;
+  letter-spacing: 0 !important;
+  line-height: 0 !important;
+}
+
+/* Each box draws a hairline round itself, and neighbours' lines fall on
+   one another in the 1px between them: one line between any two boxes,
+   and none trailing a last row that is not full. */
+.shelves-list ul {
+  display: grid;
+  /* A list: one to a line, the full width. */
+  grid-template-columns: 1fr;
+  gap: 1px;
+  margin: 0;
+  padding: 1px;
+  list-style: none;
+}
+
+.shelves-list li {
+  display: flex;
+  margin: 0;
+  box-shadow: 0 0 0 1px var(--sv-line);
+}
+
+.olde .shelves .shelves-list li > button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.shelves-list-cover {
+  display: block;
+  flex: none;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #f0f0f0;
+}
+
+.shelves-list-cover img {
+  display: block;
+  width: auto;
+  height: 100%;
+}
+
+.shelves-list .is-music .shelves-list-cover {
+  aspect-ratio: 1;
+}
+
+.shelves-list .is-video .shelves-list-cover {
+  aspect-ratio: 16 / 9;
+}
+
+.shelves-list :is(.is-music, .is-video) .shelves-list-cover img {
+  width: 100%;
+  object-fit: cover;
+}
+
+.shelves-list-words {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.olde .shelves .shelves-list .shelves-list-title {
+  color: var(--sv-ink);
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+  line-height: 0.95 !important;
+  text-transform: uppercase !important;
+  overflow-wrap: anywhere;
+}
+
+.olde .shelves .shelves-list .shelves-list-by {
+  overflow: hidden;
+  color: var(--sv-mute);
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+  line-height: 1.2 !important;
+  text-overflow: ellipsis;
+  text-transform: uppercase !important;
+  white-space: nowrap;
+}
+
+.olde .shelves .shelves-list li > button:hover .shelves-list-title {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 1px;
+}
+
+@container (max-width: 640px) {
+  .olde .shelves .shelves-list li > button {
+    gap: 8px;
+    padding: 7px;
+  }
+
+  .shelves-list-cover {
+    height: 44px;
+  }
+
+  .olde .shelves .shelves-list .shelves-list-title {
+    font-size: 17px !important;
+  }
+}
+
+/* ─── In a thing's window: the shelves it stands on ───────────────────
+   Each shelf by name, with everything on it as small covers. The thing
+   itself is marked among them; any other opens when pressed. */
+.olde .shelves-detail-shelf {
+  margin: 14px 0 0;
+}
+
+.olde .shelves-detail-shelf h3 {
+  margin: 0 0 5px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1.3 !important;
+  text-transform: uppercase !important;
+}
+
+.olde .shelves-detail-shelf > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.olde .shelves-detail-shelf button {
+  display: block;
+  flex: none;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1px;
+  background: #1c1c1c;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.12s ease;
+}
+
+.olde .shelves-detail-shelf button:hover,
+.olde .shelves-detail-shelf button.is-this {
+  opacity: 1;
+}
+
+.olde .shelves-detail-shelf button.is-this {
+  outline: 1px solid #fff;
+  outline-offset: 1px;
+  cursor: default;
+}
+
+.olde .shelves-detail-shelf button img {
+  display: block;
+  width: auto;
+  height: 100%;
+}
+
+.olde .shelves-detail-shelf button.is-music {
+  aspect-ratio: 1;
+}
+
+.olde .shelves-detail-shelf button.is-video {
+  aspect-ratio: 16 / 9;
+}
+
+.olde .shelves-detail-shelf button:is(.is-music, .is-video) img {
+  width: 100%;
+  object-fit: cover;
+}
+
+/* In the list, a shelf's title is a black bar across the top of its box of lines. */
+.olde .shelves .shelves-list h2 {
+  margin: 0;
+  padding: 9px 10px 8px;
+  background: var(--sv-ink);
+  color: var(--sv-ground);
+}
+
+.olde .shelves .shelves-list h2 .shelves-plus {
+  color: color-mix(in srgb, var(--sv-ground) 72%, var(--sv-ink)) !important;
+}
+
+/* ─── The grid, shelf by shelf ────────────────────────────────────────
+   Each shelf's title as a black bar, as in the list, and under it that
+   shelf's things as covers in a row that wraps. */
+.shelves-groups .shelves-grid {
+  padding: var(--sv-g) 0 0;
+}
+
+.shelves-groups .shelves-list-shelf + .shelves-list-shelf {
+  margin-top: calc(var(--sv-g) * 2);
+}
+
+/* ─── Adding to a shelf, from its bar ─────────────────────────────────
+   On a member's own page each shelf's bar ends in a plus. It opens a
+   line to type into, and what is typed is looked up as it is typed:
+   the matches are listed under the line, each a box like the list's. */
+.olde .shelves .shelves-list h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.olde .shelves .shelves-list h2 .shelves-list-add {
+  flex: none;
+  margin: -6px -4px -6px 0;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--sv-ground);
+  font-size: 34px !important;
+  font-weight: 400 !important;
+  line-height: 0.8 !important;
+  cursor: pointer;
+}
+
+.olde .shelves .shelves-list h2 .shelves-list-add:hover {
+  opacity: 0.6;
+}
+
+.olde .shelves .shelves-list li.shelves-adder {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+}
+
+.olde .shelves .shelves-list li.shelves-adder > span,
+.olde .shelves .shelves-list li.shelves-adder > input,
+.olde .shelves .shelves-list li.shelves-adder > .shelves-adder-close {
+  color: var(--sv-ink);
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+  line-height: 1 !important;
+  text-transform: uppercase !important;
+}
+
+.olde .shelves .shelves-list li.shelves-adder > input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  caret-color: var(--sv-ink);
+}
+
+.olde .shelves .shelves-list li.shelves-adder > input::placeholder {
+  color: var(--sv-mute);
+  opacity: 1;
+}
+
+.olde .shelves .shelves-list li.shelves-adder > .shelves-adder-close {
+  flex: none;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--sv-mute);
+  font-weight: 400 !important;
+  cursor: pointer;
+}
+
+.olde .shelves .shelves-list li.shelves-adder-note {
+  padding: 8px 10px;
+  color: var(--sv-mute);
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+  text-transform: uppercase !important;
+}
+
+/* A match: the one that Enter would add is marked. */
+.olde .shelves .shelves-list li.shelves-adder-hit.is-pick {
+  background: color-mix(in srgb, var(--sv-ink) 6%, var(--sv-ground));
+}
+
+.olde .shelves .shelves-list li.shelves-adder-hit.is-busy {
+  opacity: 0.5;
+}
+
+.olde .shelves .shelves-list .shelves-adder-hit .shelves-list-cover {
+  aspect-ratio: auto;
+  min-width: 28px;
+}
+
+.olde .shelves .shelves-list .shelves-adder-hit .shelves-list-cover img {
+  width: auto;
+  max-width: 100px;
+  object-fit: cover;
+}
+
+.olde .shelves .shelves-list .shelves-adder-do {
+  flex: none;
+  margin-left: auto;
+  color: var(--sv-mute);
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+}
+
+.olde .shelves .shelves-list li.shelves-adder-hit.is-pick .shelves-adder-do {
+  color: var(--sv-ink);
+}
+
+/* By shelf, the line and its matches stand between the bar and the covers. */
+.shelves-groups .shelves-list-shelf > ul {
+  margin-top: 0;
+}
+
+/* The bar's name is wrapped, to sit apart from its plus: it keeps the bar's own type. */
+.olde .shelves .shelves-list h2 > span:first-child {
+  min-width: 0;
+  color: inherit;
+  font-size: 29px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+  line-height: 0.9 !important;
+  text-transform: uppercase !important;
+}
+
+/* ─── The index ── covers, then names ─────────────────────────────────
+   Shelf by shelf: the bar, a row of covers only, smaller than the
+   grid's, then the same things as lines of names only. */
+.shelves-index .shelves-grid {
+  --sv-tile: 96px;
+  padding: var(--sv-g) 0;
+}
+
+.olde .shelves .shelves-index li > button {
+  padding: 7px 10px 6px;
+}
+
+/* A name and who made it, on one line: the maker follows, small. */
+.shelves-index .shelves-list-words {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+
+@container (max-width: 640px) {
+  .shelves-index .shelves-grid {
+    --sv-tile: 68px;
+  }
+}
+
+/* ─── The index, to be read ───────────────────────────────────────────
+   Its covers are the grid's size. Its list is numbered, and set in
+   plain type: upper and lower case, ordinary weight and spacing, the
+   maker on a second line close under the name. The same on a phone. A
+   cover and its line answer one another: point at a line and its cover
+   lifts; point at a cover and its line steps in. */
+.shelves-index .shelves-grid {
+  --sv-tile: 132px;
+}
+
+@container (max-width: 640px) {
+  .shelves-index .shelves-grid {
+    --sv-tile: 92px;
+  }
+}
+
+.shelves-index ol {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  margin: 0;
+  padding: 1px;
+  list-style: none;
+}
+
+/* A cover under the pointer lifts; it does not swell. */
+.shelves-index .shelves-grid-thing {
+  transition: transform 0.16s ease;
+}
+
+.shelves-index .shelves-grid-thing:hover,
+.shelves-index .shelves-grid-thing[data-hot] {
+  transform: translateY(-6px);
+}
+
+.shelves-index .shelves-grid-thing:hover img {
+  transform: none;
+}
+
+.olde .shelves .shelves-index li > button {
+  align-items: baseline;
+  gap: 0;
+  padding: 8px 10px 9px;
+  transition: padding-left 0.16s ease;
+}
+
+.olde .shelves .shelves-index li[data-hot] > button {
+  padding-left: 26px;
+}
+
+.olde .shelves .shelves-index .shelves-index-n {
+  flex: none;
+  width: 2.1em;
+  color: var(--sv-mute);
+  font-size: 17px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.3 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.shelves-index .shelves-list-words {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.olde .shelves .shelves-index .shelves-list-title {
+  color: var(--sv-ink);
+  font-size: 17px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.3 !important;
+  text-transform: none !important;
+}
+
+.olde .shelves .shelves-index .shelves-list-by {
+  color: var(--sv-mute);
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.25 !important;
+  text-transform: none !important;
+  white-space: normal;
+}
+
+.olde .shelves .shelves-index li > button:hover .shelves-list-title {
+  text-decoration: none;
+}
+
+/* ─── Share ── a picture of a shelf, from its bar ─────────────────────── */
+.olde .shelves .shelves-list h2 > span:first-child {
+  flex: 1;
+}
+
+.olde .shelves .shelves-list h2 .shelves-list-share {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sv-ground);
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  line-height: 1 !important;
+  text-transform: uppercase !important;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.olde .shelves .shelves-list h2 .shelves-list-share:hover {
+  opacity: 1;
+}
+
+.olde .shelves .shelves-list h2 .shelves-list-share:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* ─── Cards ── the index, a shelf to a card ───────────────────────────
+   The same index, but each shelf is held to a phone's width and stands
+   as long as it needs; the cards pack into as many columns as fit, so
+   a card is never narrower than 300px nor much wider than a phone. */
+.shelves-cards {
+  columns: 300px;
+  column-gap: var(--sv-g);
+}
+
+.shelves-cards .shelves-list-shelf {
+  break-inside: avoid;
+  margin: 0 0 calc(var(--sv-g) * 2);
+}
+
+.shelves-cards .shelves-list-shelf + .shelves-list-shelf {
+  margin-top: 0;
+}
+
+.shelves-cards .shelves-grid {
+  --sv-tile: 92px;
+}
+
+/* On a phone the kinds and the views take a line each: keep them apart. */
+.olde .shelves .shelves-gridnav {
+  row-gap: var(--sv-tight);
+}
+
+/* ─── Cards, all one size ─────────────────────────────────────────────
+   Every card is the same height. Its bar is two lines of title tall, and
+   a longer title is cut there. Its covers are one row, and its list is
+   five lines; more of either runs on to the right, to be swiped to, and
+   fewer leave the room empty. */
+.shelves-cards {
+  --sv-card-line: 54px;
+}
+
+.olde .shelves .shelves-cards h2 {
+  align-items: flex-start;
+  box-sizing: content-box;
+  height: 53px;
+}
+
+.olde .shelves .shelves-cards h2 > span:first-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  /* Room for the raised count, which the cut would otherwise take the top off. */
+  margin-top: -8px;
+  padding-top: 8px;
+}
+
+.olde .shelves .shelves-cards h2 :is(.shelves-list-share, .shelves-list-add) {
+  margin-top: 4px;
+}
+
+/* The covers: one row. The room above is for a cover to lift into. */
+.shelves-cards .shelves-grid {
+  /* Five books stand side by side in a card 300px wide. */
+  --sv-tile: 72px;
+  flex-wrap: nowrap;
+  padding: calc(var(--sv-g) + 6px) 0 var(--sv-g);
+  margin-top: -6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.shelves-cards .shelves-grid::-webkit-scrollbar,
+.shelves-cards ol::-webkit-scrollbar {
+  display: none;
+}
+
+.shelves-cards .shelves-grid-thing {
+  scroll-snap-align: start;
+}
+
+/* Under a row that scrolls, a cover's credits would be cut off: the list below carries them. */
+.olde .shelves .shelves-cards .shelves-grid-meta {
+  display: none;
+}
+
+/* The list: five lines to a page, the pages side by side. */
+.shelves-cards ol {
+  grid-template-columns: none;
+  grid-template-rows: repeat(5, var(--sv-card-line));
+  grid-auto-flow: column;
+  grid-auto-columns: calc(100% - 1px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.shelves-cards ol > li {
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.olde .shelves .shelves-cards li > button {
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.shelves-cards .shelves-list-words {
+  min-width: 0;
+}
+
+.olde .shelves .shelves-cards :is(.shelves-list-title, .shelves-list-by) {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* When there is a second page, its edge shows at the right, to say so. */
+.shelves-cards ol:has(> li:nth-child(6)) {
+  grid-auto-columns: calc(100% - 34px);
+}
+
+/* ─── Cards, as cards ─────────────────────────────────────────────────
+   Each has an outline and rounded corners, and they stand close. Under
+   the pointer a card tips a little, at once, and casts a hard shadow
+   over its neighbours. */
+.shelves-cards {
+  column-gap: var(--sv-tight);
+}
+
+.shelves-cards .shelves-list-shelf {
+  position: relative;
+  margin-bottom: var(--sv-tight);
+  overflow: hidden;
+  border: 1px solid var(--sv-ink);
+  border-radius: 8px;
+  background: var(--sv-ground);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+
+.shelves-cards .shelves-grid {
+  padding-inline: 10px;
+  scroll-padding-inline: 10px;
+}
+
+@media (hover: hover) {
+  .shelves-cards .shelves-list-shelf:hover {
+    z-index: 2;
+    transform: rotate(-0.8deg) translateY(-2px);
+    box-shadow: 4px 5px 0 color-mix(in srgb, var(--sv-ink) 22%, transparent);
+  }
+
+  .shelves-cards .shelves-list-shelf:nth-child(even):hover {
+    transform: rotate(0.8deg) translateY(-2px);
+  }
+}
+
+/* In a card each line has its cover beside its name. The covers share
+   one column, whatever their shape, so the names start level. */
+.olde .shelves .shelves-cards li > button {
+  gap: 0;
+}
+
+.shelves-cards .shelves-list-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 12px;
+  background: none;
+}
+
+.shelves-cards .shelves-list-cover img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 2px;
+}
+
+/* A card's title has the bar's whole width. Share and the plus stand in
+   the top right corner, and only the first line gives way to them: the
+   second runs the full width under them. */
+.olde .shelves .shelves-cards h2 {
+  display: block;
+  position: relative;
+  overflow: hidden;
+}
+
+.olde .shelves .shelves-cards h2::before {
+  content: '';
+  float: right;
+  width: 48px;
+  height: 22px;
+}
+
+.olde .shelves .shelves-cards h2:has(.shelves-list-add)::before {
+  width: 80px;
+}
+
+.olde .shelves .shelves-cards h2 > span:first-child {
+  display: inline;
+  margin-top: 0;
+  padding-top: 0;
+  overflow: visible;
+}
+
+.olde .shelves .shelves-cards h2 .shelves-list-share {
+  position: absolute;
+  top: 13px;
+  right: 10px;
+  margin: 0;
+}
+
+.olde .shelves .shelves-cards h2:has(.shelves-list-add) .shelves-list-share {
+  right: 42px;
+}
+
+.olde .shelves .shelves-cards h2 .shelves-list-add {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  margin: 0;
+}
+
+/* A card's title is a little smaller than a bar's elsewhere, so that two
+   lines hold the longest of them; a third line, if ever, is cut clean. */
+.olde .shelves .shelves-cards h2 {
+  height: 46px;
+}
+
+.olde .shelves .shelves-cards h2 > span:first-child {
+  display: block;
+  max-height: calc(45px + 8px);
+  margin-top: -8px;
+  padding-top: 8px;
+  overflow: hidden;
+  font-size: 25px !important;
+}
+
+/* The room kept for Share and the plus is shallower than a line, so
+   that it never reaches down into the second. */
+.olde .shelves .shelves-cards h2::before {
+  height: 14px;
+}
+
+/* The title must not be a box that hides its overflow, or it would
+   stand wholly beside the corner's room; it is cut by its outline instead. */
+.olde .shelves .shelves-cards h2 > span:first-child {
+  max-height: none;
+  height: 45px;
+  margin-top: 0;
+  padding-top: 0;
+  overflow: visible;
+  clip-path: inset(-9px -10px 0 -10px);
+}
+
+/* ─── Cards, cut like trading cards ───────────────────────────────────
+   Each is 63 by 88, as a playing card is. The bar and the foot keep
+   their height and the five lines share what is between. The foot signs
+   the card: whose shelf it is, their face, and what is on it. */
+.shelves-cards .shelves-list-shelf {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 63 / 88;
+  border-radius: 12px;
+}
+
+.olde .shelves .shelves-cards h2 {
+  flex: none;
+}
+
+.shelves-cards ol {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+}
+
+.olde .shelves .shelves-card-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border-top: 1px solid var(--sv-ink);
+}
+
+.olde .shelves .shelves-card-foot > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--sv-ink);
+  text-decoration: none;
+}
+
+.olde .shelves .shelves-card-foot > a:hover > span:last-child {
+  text-decoration: underline;
+}
+
+.olde .shelves .shelves-card-foot .shelves-detail-face {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #222;
+}
+
+.olde .shelves .shelves-card-foot span {
+  overflow: hidden;
+  color: var(--sv-ink);
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  line-height: 1 !important;
+  text-overflow: ellipsis;
+  text-transform: uppercase !important;
+  white-space: nowrap;
+}
+
+.olde .shelves .shelves-card-foot > span {
+  flex: none;
+  color: var(--sv-mute);
+}
+
+/* The card's bar is black behind its title and then fades away down
+   into the card, with no edge. */
+.olde .shelves .shelves-cards h2 {
+  padding-bottom: 34px;
+  background: linear-gradient(to bottom, var(--sv-ink) 0, var(--sv-ink) 58%, transparent 100%);
+}
+
+/* The foot: no rule over it, and the member's face and name writ large. */
+.olde .shelves .shelves-card-foot {
+  padding: 10px 12px 12px;
+  border-top: 0;
+}
+
+.olde .shelves .shelves-card-foot > a {
+  gap: 9px;
+}
+
+.olde .shelves .shelves-card-foot .shelves-detail-face {
+  width: 34px;
+  height: 34px;
+}
+
+.olde .shelves .shelves-card-foot > a > span:last-child {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+}
+
+/* The card's bar again: black, with a hard edge under it. */
+.olde .shelves .shelves-cards h2 {
+  padding-bottom: 8px;
+  background: var(--sv-ink);
+}
+
+/* A line's cover stands nearly the height of the line, and its name is bold. */
+.olde .shelves .shelves-cards li > button {
+  align-items: stretch;
+}
+
+.olde .shelves .shelves-cards li > button > :not(.shelves-list-cover) {
+  align-self: center;
+}
+
+.shelves-cards .shelves-list-cover {
+  width: 60px;
+  height: auto;
+  margin: 3px 12px 3px 0;
+}
+
+.shelves-cards .shelves-list-cover img {
+  min-height: 0;
+}
+
+.olde .shelves .shelves-cards .shelves-list-title {
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* ─── Cards, the second way ───────────────────────────────────────────
+   The covers stand along the top of the card again, large, in a row to
+   be slid along; the lines under them are names alone. */
+.shelves-cards-top .shelves-grid {
+  --sv-tile: 100px;
+  flex: none;
+  padding: calc(var(--sv-g) + 6px) 10px var(--sv-g);
+}
+
+/* With the covers above them the five lines are shallow: set them close. */
+.olde .shelves .shelves-cards-top :is(.shelves-list-title, .shelves-list-by) {
+  line-height: 1.15 !important;
+}
+
+/* A card's corners are well rounded. */
+.shelves-cards .shelves-list-shelf {
+  border-radius: 22px;
+}
+
+/* The list turns a whole page at a time: nothing of the next page shows
+   until it is turned to, by the arrows in the foot or by a swipe. */
+.shelves-cards ol:has(> li:nth-child(6)) {
+  grid-auto-columns: 100%;
+}
+
+.shelves-cards ol {
+  padding: 1px 0;
+  grid-auto-columns: 100%;
+}
+
+.olde .shelves .shelves-card-foot .shelves-card-turn {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  margin-left: auto;
+  overflow: visible;
+}
+
+.olde .shelves .shelves-card-foot .shelves-card-turn button {
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--sv-ink);
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.olde .shelves .shelves-card-foot .shelves-card-turn button:hover {
+  opacity: 1;
+}
+
+/* A card's covers stand close together. */
+.shelves-cards .shelves-grid {
+  gap: 4px;
+}
+
+.shelves-cards .shelves-list-cover {
+  margin-right: 8px;
+}
+
+/* The card's bar is roomy: the title sits well in from every edge. */
+.olde .shelves .shelves-cards h2 {
+  padding: 22px 20px 20px;
+}
+
+.olde .shelves .shelves-cards h2 .shelves-list-share {
+  top: 26px;
+  right: 20px;
+}
+
+.olde .shelves .shelves-cards h2:has(.shelves-list-add) .shelves-list-share {
+  right: 52px;
+}
+
+.olde .shelves .shelves-cards h2 .shelves-list-add {
+  top: 19px;
+  right: 16px;
+}

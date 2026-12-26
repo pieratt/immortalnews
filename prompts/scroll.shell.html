@@ -1,0 +1,239 @@
+<!-- Object master style shell. Update Master from HTML overwrites this file.
+     Generate / Test / Reprompt reuse these CSS rules for layout & chrome. -->
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: transparent;
+    color: #f3eef7;
+    font: 15px/1.45 ui-sans-serif, system-ui, -apple-system, sans-serif;
+  }
+  body {
+    overflow: hidden;
+  }
+  .scroll-root {
+    height: 100vh;
+    height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(243,238,247,.28) transparent;
+  }
+  .scroll-page {
+    /* Left inset tracks the object pane: ~18% of its width, clamped so a
+       wide/no-nav stage gets ~300px air while a narrow pane (nav open) sits
+       ~50–100px off the left edge. */
+    --scroll-inline-start: clamp(56px, 18%, 300px);
+    box-sizing: border-box;
+    min-height: 100vh;
+    min-height: 100dvh;
+    width: min(600px, calc(100% - var(--scroll-inline-start) - 48px));
+    max-width: 600px;
+    margin: 0 auto 0 var(--scroll-inline-start);
+    padding: 10vh 20px 12vh;
+    display: grid;
+    justify-items: start;
+    align-content: center;
+    gap: 22px;
+  }
+  .scroll-header { margin: 4px 0 0; width: 100%; }
+  .scroll-eyebrow {
+    margin: 0 0 10px;
+    color: rgba(243,238,247,.5);
+    font: 600 12px/1.2 Inconsolata, ui-monospace, monospace;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .scroll-title {
+    margin: 0;
+    font-size: clamp(31.5px, 5.25vw, 54px);
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    line-height: 0.96;
+    color: #f3eef7;
+    max-width: 14ch;
+  }
+  .scroll-dek {
+    margin: 14px 0 0;
+    max-width: 36rem;
+    color: rgba(243,238,247,.72);
+    font-size: 16px;
+  }
+  .scroll-unit {
+    display: grid;
+    gap: 18px;
+    width: 100%;
+    justify-items: start;
+  }
+  .scroll-media {
+    position: relative;
+    width: 400px;
+    max-width: 100%;
+    min-height: 280px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #141416;
+    box-shadow: 0 18px 48px rgba(0,0,0,.45);
+    justify-self: start;
+  }
+  .scroll-embed-stack,
+  .scroll-iframe-stack {
+    position: relative;
+    width: 100%;
+    min-height: 280px;
+  }
+  .scroll-embed-stack .scroll-card-media,
+  .scroll-iframe-stack .scroll-card-media {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    min-height: 0;
+    width: 100%;
+  }
+  .scroll-embed-stack .scroll-embed {
+    position: relative;
+    z-index: 2;
+    background: #141416;
+  }
+  /* Image leads for iframe chapters — framed sites often blank in sandbox. */
+  .scroll-iframe-stack .scroll-card-media { z-index: 2; }
+  .scroll-iframe-stack .scroll-frame-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    height: auto;
+  }
+  .scroll-embed,
+  .scroll-embed > * {
+    display: block;
+    width: 100%;
+    min-height: 280px;
+    border: 0;
+  }
+  .scroll-frame-wrap {
+    position: relative;
+    width: 100%;
+    height: 280px;
+    overflow: hidden;
+    background: #0d0d0f;
+  }
+  .scroll-frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1100px;
+    height: 720px;
+    border: 0;
+    transform-origin: top left;
+    transform: scale(0.364);
+  }
+  .scroll-card-media {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-height: 280px;
+    background: #141416;
+    text-decoration: none;
+    color: #f3eef7;
+  }
+  .scroll-card-fallback {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: repeating-conic-gradient(from 45deg, #1c1c1c 0deg 90deg, #141414 0deg 180deg) 0 0 / 14px 14px;
+  }
+  .scroll-card-media img {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+  .scroll-card-media img.is-broken {
+    display: none;
+  }
+  .scroll-card-media.is-tile {
+    display: grid;
+    place-items: center;
+  }
+  .scroll-card-media.is-tile em {
+    position: relative;
+    z-index: 1;
+    font-style: normal;
+    font-size: clamp(22px, 4vw, 36px);
+    letter-spacing: -0.03em;
+    opacity: .88;
+  }
+  .scroll-meta { display: grid; gap: 8px; }
+  .scroll-item-dek {
+    margin: 0;
+    max-width: 40rem;
+    color: rgba(243,238,247,.68);
+    font-size: 15px;
+  }
+  .scroll-caption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin: 0;
+    color: rgba(243,238,247,.55);
+    font-size: 13px;
+  }
+  .scroll-caption a {
+    color: rgba(243,238,247,.82);
+    text-decoration: none;
+  }
+  .scroll-caption a:hover { color: #fff; }
+  .scroll-stack { display: grid; gap: 18px; }
+  .scroll-stack-item .scroll-embed,
+  .scroll-stack-item .scroll-embed > * {
+    min-height: 152px;
+  }
+  .scroll-rail {
+    position: fixed;
+    top: 50%;
+    right: 18px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transform: translateY(-50%);
+    max-height: 80vh;
+    overflow: auto;
+    padding: 0;
+    background: transparent;
+    scrollbar-width: none;
+  }
+  .scroll-rail::-webkit-scrollbar { display: none; }
+  .scroll-nav-item {
+    display: block;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: rgba(243,238,247,.45);
+    font: 600 14px/1 Inconsolata, ui-monospace, monospace;
+    letter-spacing: .02em;
+    cursor: pointer;
+  }
+  .scroll-nav-item.is-active {
+    color: rgba(243,238,247,.95);
+  }
+  .scroll-nav-item:hover {
+    color: #fff;
+  }
+  @media (max-width: 720px) {
+    .scroll-page {
+      --scroll-inline-start: clamp(40px, 12%, 120px);
+      width: min(600px, calc(100% - var(--scroll-inline-start) - 40px));
+      padding: 8vh 14px 10vh;
+    }
+    .scroll-media { width: min(400px, 100%); }
+    .scroll-rail { right: 6px; }
+  }
+</style>

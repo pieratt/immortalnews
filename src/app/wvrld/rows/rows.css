@@ -1,0 +1,701 @@
+/* ─── Rows ──────────────────────────────────────────────────────────────
+   The Rows site (`/rows`): the shelves as a plain index, after are.na.
+
+   · every part of the page is one row: its name in a column at the far
+     left, what it names running to the right;
+   · white ground, hairlines between rows, no shadows, no rounding;
+   · pictures sit straight on the page: no cells, no outlines;
+   · a line that runs past the page has no scroll bar. It ends in a
+     carousel: two arrows that turn it a page at a time;
+   · one sans, one weight, two sizes: normal (12px) and tiny (10px). Emphasis is ink
+     against grey, never size or weight;
+   · everything is set left.
+
+   wvrld.css pins every element under .olde to 12px/600 with !important.
+   Like the shelf looks, this sheet routes size through an inherited
+   custom property, so a rule here only has to set the variable.        */
+
+.olde .rows {
+  --rows-ink: #111;
+  --rows-mute: #767676;
+  --rows-rule: #e2e2e2;
+  --rows-ground: #fff;
+  --rows-plate: #f6f6f6;
+  --rows-normal: 12px;
+  --rows-tiny: 10px;
+  --rows-fs: var(--rows-normal);
+  /* The column of names, the gutter, and one thing's cell. */
+  --rows-label: 208px;
+  --rows-pad: 16px;
+  /* Every picture in a line stands this tall. A thing's width follows. */
+  --rows-tall: 184px;
+  --rows-cell: var(--rows-tall);
+  --rows-gap: 12px;
+
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--rows-ground);
+  color: var(--rows-ink);
+  line-height: 1.35;
+  text-align: left;
+}
+
+.olde .rows,
+.olde .rows * {
+  box-sizing: border-box;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: var(--rows-fs) !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html:root:has(.olde .rows) {
+  background: #fff !important;
+}
+
+html:root:has(.olde .rows) body,
+.olde:has(.rows),
+.olde:has(.rows) .olde-frame,
+.olde:has(.rows) .olde-main {
+  background: transparent !important;
+}
+
+.olde .rows a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.olde .rows a:hover {
+  color: inherit;
+}
+
+:where(.olde .rows) :where(h1, h2, h3, p, ul, ol, figure) {
+  margin: 0;
+  padding: 0;
+}
+
+.olde .rows :where(ul, ol) {
+  list-style: none;
+}
+
+.olde .rows button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+:where(.olde .rows) button {
+  color: inherit;
+}
+
+.olde .rows :where(a, button):focus-visible {
+  outline: 1px solid var(--rows-ink);
+  outline-offset: 2px;
+}
+
+.olde .rows ::selection {
+  background: var(--rows-ink);
+  color: var(--rows-ground);
+}
+
+/* The rows are the whole page: no side columns, no corner menu, no
+   foot fade. Settings, Add, About, and Login still open as windows. */
+.olde-frame:has(.rows) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.olde-frame:has(.rows) .olde-main {
+  grid-column: 1;
+  width: 100%;
+  border-left: none;
+  border-right: none;
+}
+
+.olde:has(.rows) .olde-west-nav,
+.olde:has(.rows) .olde-page-fade,
+.olde:has(.rows) .olde-legal-corner {
+  display: none;
+}
+
+.olde:has(.rows) .olde-inhabit {
+  right: 16px;
+  bottom: 14px;
+}
+
+/* ─── The two sizes, the two tones ───────────────────────────────────── */
+
+.rows-tiny {
+  --rows-fs: var(--rows-tiny);
+}
+
+.rows-mute {
+  color: var(--rows-mute);
+}
+
+/* ─── Row ── a name at the far left, its content to the right ────────── */
+
+.rows-row {
+  display: grid;
+  grid-template-columns: var(--rows-label) minmax(0, 1fr);
+  border-bottom: 1px solid var(--rows-rule);
+}
+
+.rows-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--rows-pad);
+  border-right: 1px solid var(--rows-rule);
+}
+
+.rows-content {
+  min-width: 0;
+  padding: var(--rows-pad) 0 var(--rows-pad) var(--rows-pad);
+}
+
+.rows-row.is-full > .rows-content,
+.rows-row.is-nav > .rows-content {
+  padding-right: var(--rows-pad);
+}
+
+.rows-body {
+  display: block;
+  flex: 1;
+}
+
+.rows-foot {
+  margin-top: auto;
+}
+
+.rows-foot .rows-row:last-child {
+  border-bottom: 0;
+}
+
+.rows-foot .rows-row:first-child {
+  border-top: 1px solid var(--rows-rule);
+  margin-top: -1px;
+}
+
+.rows-note {
+  margin-top: var(--rows-pad);
+}
+
+/* ─── Words ── links and buttons, set as plain text ──────────────────── */
+
+.rows-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 16px;
+}
+
+.rows-row.is-nav > .rows-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 32px;
+}
+
+.olde .rows .rows-word {
+  color: var(--rows-mute);
+  white-space: nowrap;
+}
+
+.olde .rows .rows-word:hover,
+.olde .rows .rows-word.is-on {
+  color: var(--rows-ink);
+}
+
+.olde .rows .rows-word:hover,
+.olde .rows .rows-name a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* A count, after the word it counts. */
+.rows-figure {
+  margin-left: 4px;
+  color: var(--rows-mute);
+}
+
+.rows-label > .rows-word {
+  margin-top: 6px;
+}
+
+.rows-label > .rows-word + .rows-word {
+  margin-top: 0;
+}
+
+/* ─── Sort ── in the name column, under the count ────────────────────── */
+
+.rows-sort {
+  --rows-fs: var(--rows-tiny);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 6px;
+}
+
+.olde .rows .rows-sort-item {
+  color: var(--rows-mute);
+}
+
+.olde .rows .rows-sort-item:hover,
+.olde .rows .rows-sort-item.is-on {
+  color: var(--rows-ink);
+}
+
+.olde .rows .rows-sort-item:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ─── Things ── one line with a carousel at its end, or a page that wraps ─ */
+
+/* A thing's width follows its kind, so a line of one kind stands at one
+   height: albums square, books upright, videos wide. */
+.rows-grid.is-amazon {
+  --rows-cell: calc(var(--rows-tall) * 2 / 3);
+}
+
+.rows-grid.is-video {
+  --rows-cell: calc(var(--rows-tall) * 16 / 9);
+}
+
+.rows-people {
+  --rows-cell: calc(var(--rows-tall) / 2);
+}
+
+.rows-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--rows-cell), 1fr));
+  gap: 16px var(--rows-gap);
+}
+
+.rows-grid.is-preview,
+.rows-people {
+  display: flex;
+  gap: var(--rows-gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.rows-grid.is-preview::-webkit-scrollbar,
+.rows-people::-webkit-scrollbar {
+  display: none;
+}
+
+.rows-grid.is-preview > *,
+.rows-person {
+  flex: 0 0 var(--rows-cell);
+  scroll-snap-align: start;
+}
+
+/* The line, and the arrows it ends in. */
+.rows-carousel {
+  display: flex;
+  align-items: flex-start;
+}
+
+.rows-carousel-line {
+  flex: 1;
+  min-width: 0;
+}
+
+.rows-carousel-turn {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  padding: 0 var(--rows-pad);
+}
+
+.olde .rows .rows-carousel-turn .rows-word:disabled {
+  color: var(--rows-rule);
+  cursor: default;
+  text-decoration: none;
+}
+
+/* Under each picture: the title on one line, the maker on the next,
+   then whose it is. Nothing wraps, so every line in a row lines up. */
+.rows-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+/* The picture sits straight on the page, at the left and on the floor
+   of its place, whatever shape it came in. */
+.rows-cover {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+.rows-card.is-amazon .rows-cover {
+  aspect-ratio: 2 / 3;
+}
+
+.rows-card.is-video .rows-cover {
+  aspect-ratio: 16 / 9;
+}
+
+.rows-cover-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.rows-cover-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: left bottom;
+}
+
+.rows-card:hover .rows-cover-img,
+.rows-cover:focus-visible .rows-cover-img,
+.rows-person-link:hover .rows-person-face {
+  opacity: 0.8;
+}
+
+/* No picture: the title stands in, at the top left of the cell. */
+.rows-cover-word {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--rows-mute);
+  overflow-wrap: anywhere;
+}
+
+.rows-card-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+}
+
+.rows-card-label {
+  width: 100%;
+  min-width: 0;
+}
+
+.rows-card-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.olde .rows a.rows-card-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rows-card-by {
+  --rows-fs: var(--rows-tiny);
+  display: block;
+  overflow: hidden;
+  color: var(--rows-mute);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rows-card-owner {
+  --rows-fs: var(--rows-tiny);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.olde .rows a.rows-card-owner {
+  color: var(--rows-mute);
+}
+
+.olde .rows a.rows-card-owner:hover {
+  color: var(--rows-ink);
+}
+
+.rows-card-owner-face {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  overflow: hidden;
+}
+
+.rows-card-owner-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rows-face-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--olde-face-focus-x, 50%) var(--olde-face-focus-y, 50%);
+  transform: scale(var(--olde-face-zoom, 1));
+  transform-origin: var(--olde-face-focus-x, 50%) var(--olde-face-focus-y, 50%);
+}
+
+/* ─── Stars ── on the last line of every thing, and only under the pointer ─ */
+
+/* They take no line of their own: they sit at the right end of the
+   card's last line, over the tail of whatever is written there. Every
+   card in a row has the same lines, so every rating is on one line. */
+.rows-stars {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  height: calc(var(--rows-tiny) * 1.35);
+  padding-left: 8px;
+  background: var(--rows-ground);
+  line-height: 0;
+}
+
+@media (hover: hover) {
+  .rows-stars {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .rows-card:hover .rows-stars,
+  .rows-card:focus-within .rows-stars {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.olde .rows .rows-star {
+  display: block;
+  width: 9px;
+  height: 9px;
+  color: var(--rows-ink);
+  line-height: 0;
+}
+
+.rows-star svg {
+  display: block;
+  width: 9px;
+  height: 9px;
+  transform: rotate(180deg);
+}
+
+.rows-star:not(.is-on) svg {
+  fill: none;
+  opacity: 0.45;
+}
+
+.rows-star:not(.is-on) svg path {
+  stroke-width: 1.4;
+}
+
+/* ─── Owner tools ── top right of the cell ───────────────────────────── */
+
+.rows-card-menu {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+}
+
+.olde .rows .rows-card-menu-btn {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  background: var(--rows-ground);
+  color: var(--rows-ink);
+  opacity: 0;
+}
+
+.rows-card:hover .rows-card-menu-btn,
+.rows-card-menu-btn:focus-visible,
+.rows-card-menu.is-open .rows-card-menu-btn {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .olde .rows .rows-card-menu-btn {
+    opacity: 1;
+  }
+}
+
+.rows-card-menu-list {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  display: grid;
+  min-width: 120px;
+  border: 1px solid var(--rows-ink);
+  background: var(--rows-ground);
+}
+
+.olde .rows .rows-card-menu-item {
+  padding: 6px 8px;
+  white-space: nowrap;
+}
+
+.olde .rows .rows-card-menu-item:hover {
+  background: var(--rows-ink);
+  color: var(--rows-ground);
+}
+
+.rows-card.is-busy {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* ─── Arranging ── the owner drags a thing to a new place ────────────── */
+
+.rows-grid.is-arrange .rows-card {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.rows-grid.is-arrange .rows-cover,
+.rows-grid.is-arrange .rows-cover-img {
+  -webkit-user-drag: none;
+}
+
+.rows-card.is-drag,
+.rows-card.is-drop {
+  z-index: 30;
+}
+
+.rows-card.is-drag .rows-cover-img {
+  opacity: 0.8;
+}
+
+.rows-grid.is-arranging .rows-card-menu {
+  visibility: hidden;
+}
+
+html.is-shelf-dragging,
+html.is-shelf-dragging * {
+  cursor: grabbing !important;
+}
+
+/* ─── People ── the same cells, with faces in them ───────────────────── */
+
+.rows-person {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rows-person-link {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rows-person-face {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+}
+
+.rows-person-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ─── Member ── the row under the navigation on a profile ────────────── */
+
+.rows-member {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rows-gap);
+  padding-right: var(--rows-pad);
+}
+
+.rows-row > .rows-content > .rows-mute {
+  padding-right: var(--rows-pad);
+}
+
+.rows-member-face {
+  display: block;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+}
+
+.rows-member-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  max-width: 560px;
+}
+
+.rows-member-bio {
+  overflow-wrap: anywhere;
+}
+
+/* ─── Narrow ── the name sits over its content ───────────────────────── */
+
+@media (max-width: 719px) {
+  .olde .rows {
+    --rows-tall: 148px;
+    --rows-pad: 12px;
+  }
+
+  .rows-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rows-label {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    padding-bottom: 0;
+    border-right: 0;
+  }
+
+  .rows-label > .rows-word,
+  .rows-sort {
+    margin-top: 0;
+  }
+
+  .rows-sort {
+    flex-direction: row;
+    gap: 12px;
+  }
+
+  .rows-content {
+    padding-top: 10px;
+  }
+}

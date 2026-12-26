@@ -1,0 +1,107 @@
+/* ─── Add window ── which shelves the new thing goes on ───────────────
+   Under the input: the member's shelves, each with a box to tick, and a
+   last line that makes a new shelf by naming it. */
+.olde .shelf-pick {
+  margin: 0;
+  padding: 10px 14px 14px;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.olde .shelf-pick .shelf-pick-say {
+  margin: 0 0 6px;
+  color: #8a8a8a;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1.4 !important;
+  text-transform: uppercase;
+}
+
+.olde .shelf-pick ul {
+  max-height: 168px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.olde .shelf-pick li {
+  margin: 0;
+}
+
+.olde .shelf-pick label,
+.olde .shelf-pick .shelf-pick-new {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: #111;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.3 !important;
+  text-align: left;
+  cursor: pointer;
+}
+
+.olde .shelf-pick input[type='checkbox'] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #111;
+}
+
+.olde .shelf-pick .shelf-pick-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.olde .shelf-pick .shelf-pick-count {
+  color: #9a9a9a;
+}
+
+/* The plus stands where the boxes do. */
+.olde .shelf-pick .shelf-pick-new > span {
+  flex: none;
+  width: 15px;
+  font-size: 17px !important;
+  line-height: 1 !important;
+  text-align: center;
+}
+
+.olde .shelf-pick .shelf-pick-new {
+  color: #6a6a6a;
+}
+
+.olde .shelf-pick .shelf-pick-new:hover {
+  color: #111;
+}
+
+.olde .shelf-pick .shelf-pick-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 3px 0;
+  border: 0;
+  border-bottom: 1px solid #111;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  color: #111;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+
+/* The site's sans. */
+.olde .shelf-pick,
+.olde .shelf-pick * {
+  font-family: 'Relative', Arial, Helvetica, sans-serif !important;
+}

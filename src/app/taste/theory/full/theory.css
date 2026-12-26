@@ -1,0 +1,649 @@
+/*
+ * A Theory of Taste. Sits inside the Taste.Tennis shell (a black page and a
+ * 560px column). The essay is set in Geist, its apparatus (numbers, labels,
+ * the contents) in Geist Mono, and its variables in a serif italic, the way a
+ * paper sets them. Figures and tables are white plates, a little wider than
+ * the text: black line, hatching, booktabs rules.
+ */
+html:has(.tf) {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.tf) {
+    scroll-behavior: auto;
+  }
+}
+
+.tf {
+  --tf-line: #242424;
+  --tf-dim: #8a8a8a;
+  --tf-soft: #cbcbcb;
+  --tf-sans: var(--tf-face-sans, 'Helvetica Neue'), 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --tf-mono: var(--tf-face-mono, ui-monospace), ui-monospace, 'SF Mono', Menlo, monospace;
+  --tf-math: 'Times New Roman', Times, 'Nimbus Roman', serif;
+  /* Plates break out of the text column, as far as the screen allows. */
+  --tf-wide: min(640px, 100vw - 32px);
+  font-family: var(--tf-sans);
+  font-size: 16.5px;
+  line-height: 1.68;
+  color: var(--tf-soft);
+  -webkit-font-smoothing: antialiased;
+}
+.tf p {
+  margin: 0 0 1.2em;
+  text-wrap: pretty;
+}
+.tf p a {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+/* A pointer to a figure or table: quieter than a link out. */
+.tf a.tf-ref {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: #5a5a5a;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.tf a.tf-ref:hover {
+  color: #fff;
+  text-decoration-color: currentColor;
+}
+.tf strong {
+  color: #fff;
+  font-weight: 600;
+}
+/* Variables, and the word Proof, in a serif italic. */
+.tf i,
+.tf sub {
+  font-family: var(--tf-math);
+  font-style: italic;
+  font-size: 1.14em;
+  line-height: 1;
+}
+.tf sub {
+  font-size: 0.7em;
+}
+.tf sub.tf-upright {
+  font-style: normal;
+}
+/* Numbers that run in the text stay level. */
+.tf {
+  font-variant-numeric: lining-nums;
+}
+/* Holds the hatching the figures share. */
+.tf-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.tf-n {
+  font-family: var(--tf-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Head */
+.tf-head {
+  padding-top: 12px;
+}
+.tf-kicker,
+.tf-byline {
+  font-family: var(--tf-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tf-dim);
+}
+.tf h1 {
+  margin: 20px 0 22px;
+  font-size: clamp(42px, 11.5vw, 66px);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  color: #fff;
+  text-wrap: balance;
+}
+.tf-lede {
+  margin: 52px 0 0 !important;
+  font-size: clamp(25px, 6.6vw, 32px);
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  color: #fff;
+  text-wrap: balance;
+}
+.tf-intro {
+  margin: 28px 0 0 !important;
+}
+
+/* Contents */
+.tf-toc {
+  margin: 72px 0 0;
+}
+.tf-toc h2 {
+  margin-bottom: 14px;
+}
+.tf-toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tf-toc > ol {
+  border-top: 1px solid var(--tf-line);
+}
+.tf-toc a {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--tf-line);
+  font-size: 15px;
+  line-height: 1.4;
+  color: #fff;
+  text-decoration: none;
+}
+.tf-toc a .tf-n {
+  padding-top: 2px;
+  font-size: 12px;
+  color: var(--tf-dim);
+}
+.tf-toc a:hover .tf-toc-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.tf-toc ol ol a {
+  padding-left: 52px;
+  grid-template-columns: 52px 1fr;
+  font-size: 14px;
+  color: var(--tf-soft);
+}
+
+/* Sections */
+.tf-section {
+  margin: 112px 0 0;
+  scroll-margin-top: 28px;
+}
+.tf h2 {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  margin: 0 0 24px;
+  font-family: var(--tf-mono);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tf-dim);
+}
+.tf h2 .tf-n {
+  color: #fff;
+}
+/* A step of the argument, stated once, large. */
+.tf-step {
+  margin: 0 0 32px !important;
+  font-size: clamp(26px, 6.8vw, 34px);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+  color: #fff;
+  text-wrap: balance;
+}
+.tf-subsection {
+  margin-top: 80px;
+  scroll-margin-top: 28px;
+}
+.tf h3 {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  margin: 0 0 18px;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.tf h3 .tf-n {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--tf-dim);
+}
+
+/* The opening examples: what a handful of situations are for */
+.tf-examples {
+  margin: 0 0 1.2em;
+  padding: 0;
+  list-style: none;
+}
+.tf-examples li {
+  position: relative;
+  padding: 4px 0 4px 22px;
+}
+.tf-examples li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: calc(4px + 0.84em);
+  width: 9px;
+  border-top: 1px solid var(--tf-dim);
+}
+
+/* Formulas, with their fractions stacked */
+.tf-formula {
+  margin: 40px 0 10px;
+  font-family: var(--tf-math);
+  font-size: 30px;
+  line-height: 1;
+  text-align: center;
+  color: #fff;
+}
+.tf-formula i {
+  font-size: 1em;
+}
+.tf-formula sub {
+  margin-left: 0.02em;
+  font-size: 0.55em;
+}
+.tf-frac {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  text-align: center;
+}
+.tf-frac > span {
+  padding: 0.14em 0.3em;
+}
+.tf-frac > span + span {
+  border-top: 1.5px solid currentColor;
+}
+.tf p.tf-cond {
+  margin: 0 0 40px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--tf-dim);
+}
+.tf-cond i,
+.tf-cond sub {
+  color: var(--tf-soft);
+}
+/* The formula again, with one case's numbers in it */
+.tf-worked {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 8px 0 40px;
+  padding: 22px 12px;
+  border-top: 1px solid var(--tf-line);
+  border-bottom: 1px solid var(--tf-line);
+  font-family: var(--tf-mono);
+  font-size: 14px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.tf-worked i {
+  font-size: 22px;
+}
+.tf-worked .tf-frac > span {
+  padding: 0.3em 0.4em;
+}
+.tf-worked .tf-frac > span + span {
+  border-top-width: 1px;
+}
+.tf-worked b {
+  font-weight: 600;
+}
+.tf-eq {
+  color: var(--tf-soft);
+}
+.tf p.tf-worked-note {
+  padding: 18px 0;
+  border-top: 1px solid var(--tf-line);
+  border-bottom: 1px solid var(--tf-line);
+  color: #fff;
+}
+.tf-qed {
+  margin-left: 4px;
+  color: #fff;
+}
+
+/* What follows: numbered results, each one sentence and its reason */
+.tf-follows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: follows;
+}
+.tf-follows > li {
+  position: relative;
+  padding: 0 0 4px 40px;
+  counter-increment: follows;
+}
+.tf-follows > li::before {
+  content: counter(follows);
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-family: var(--tf-mono);
+  font-size: 12px;
+  line-height: calc(16.5px * 1.68);
+  font-variant-numeric: tabular-nums;
+  color: var(--tf-dim);
+}
+
+/* Plates: figures and tables, set like a journal's */
+.tf-plate {
+  box-sizing: border-box;
+  width: var(--tf-wide);
+  margin: 48px 0 48px calc((100% - var(--tf-wide)) / 2);
+  padding: 30px 28px 24px;
+  background: #fff;
+  border-radius: 3px;
+  font-family: var(--tf-sans);
+  color: #111;
+  color-scheme: light;
+  scroll-margin-top: 28px;
+}
+.tf-plate figcaption {
+  margin-top: 22px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #3a3a3a;
+  text-wrap: pretty;
+}
+.tf-label {
+  margin-right: 8px;
+  font-family: var(--tf-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #111;
+}
+.tf-plate i {
+  font-size: 1.12em;
+}
+.tf-plate a.tf-ref:hover {
+  color: #000;
+}
+.tf-sci {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.tf-sci text {
+  font-family: var(--tf-sans);
+  font-size: 13px;
+  fill: #111;
+}
+.tf-sci .num {
+  font-family: var(--tf-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.tf-sci .var {
+  font-family: var(--tf-math);
+  font-style: italic;
+  font-size: 15px;
+}
+.tf-sci .name {
+  font-size: 12.5px;
+  fill: #333;
+}
+.tf-sci .label {
+  font-size: 12.5px;
+  fill: #555;
+}
+.tf-sci .where,
+.tf-sci .head,
+.tf-sci .title {
+  font-weight: 500;
+}
+.tf-sci .note {
+  fill: #333;
+}
+.tf-sci .verdict {
+  font-weight: 500;
+  fill: #111;
+}
+.tf-sci.compact text {
+  font-size: 12.5px;
+}
+.tf-sci.compact .title,
+.tf-sci.compact .note {
+  font-size: 13px;
+}
+.tf-sci.compact .var {
+  font-size: 15px;
+}
+.tf-grid .verdict {
+  font-size: 12px;
+}
+.tf-grid .num {
+  font-size: 11px;
+}
+/* Numbers that sit on top of linework keep a white edge. */
+.tf-sci .halo {
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+.tf-sci .axis,
+.tf-sci .col,
+.tf-sci .brace {
+  fill: none;
+  stroke: #111;
+  stroke-width: 1.1;
+}
+.tf-sci .frame {
+  fill: none;
+  stroke: #9a9a9a;
+  stroke-width: 0.7;
+}
+.tf-sci .brace {
+  stroke-width: 0.9;
+}
+/* A column: gray up to its floor, hatched above it, a dashed box where it falls short. */
+.tf-sci .met {
+  fill: #dcdcdc;
+}
+.tf-sci .surplus {
+  fill: url(#tf-hatch);
+}
+.tf-sci .short {
+  fill: none;
+  stroke: #111;
+  stroke-width: 1.2;
+  stroke-dasharray: 3 2;
+}
+.tf-sci .floor {
+  stroke: #111;
+  stroke-width: 2.6;
+}
+.tf-grid .floor {
+  stroke-width: 2.2;
+}
+.tf-stack > svg + svg {
+  margin-top: 30px;
+}
+
+/* Tables: caption above, three rules, numbers set to line up */
+.tf-table figcaption {
+  margin: 0 0 16px;
+}
+.tf-table figcaption button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: #111;
+  cursor: pointer;
+}
+.tf-table table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1.5px solid #111;
+  border-bottom: 1.5px solid #111;
+  font-size: 14px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.tf-table th,
+.tf-table td {
+  padding: 9px 0 9px 14px;
+  text-align: right;
+  vertical-align: baseline;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.tf-table td:first-child,
+.tf-table th:first-child {
+  width: 1.4em;
+  padding-left: 0;
+  text-align: left;
+  font-family: var(--tf-mono);
+  font-size: 12px;
+  color: #777;
+}
+.tf-table th:nth-child(2),
+.tf-table td:nth-child(2) {
+  width: 100%;
+  padding-left: 6px;
+  text-align: left;
+  white-space: normal;
+}
+.tf-table td b {
+  font-weight: 600;
+}
+.tf-table thead tr:last-child th {
+  padding-top: 6px;
+  border-bottom: 0.8px solid #111;
+}
+.tf-table thead th {
+  font-family: var(--tf-mono);
+  font-size: 12px;
+  color: #444;
+}
+.tf-table thead th i {
+  color: #111;
+}
+/* A heading that spans the score columns, with its own short rule. */
+.tf-table tr.tf-span th {
+  padding-bottom: 4px;
+}
+.tf-table th.tf-spanned {
+  text-align: center;
+  border-bottom: 0.6px solid #111;
+}
+.tf-table tfoot td {
+  border-top: 0.8px solid #111;
+  font-family: var(--tf-mono);
+  font-size: 13.5px;
+}
+.tf-table tfoot td:nth-child(2) {
+  font-family: var(--tf-sans);
+  font-size: 14px;
+}
+.tf-table th:nth-child(n + 3),
+.tf-table td:nth-child(n + 3) {
+  min-width: 3.1em;
+}
+.tf-table .tf-verdict {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--tf-sans);
+  font-size: 11.5px;
+  line-height: 1.2;
+  color: #444;
+}
+/* A number that can be changed reads as a number, with a dotted rule under it. */
+.tf-table input {
+  width: 2.9em;
+  padding: 0;
+  border: none;
+  border-bottom: 1px dotted #777;
+  border-radius: 0;
+  background: none;
+  font-family: var(--tf-mono);
+  font-size: 13.5px;
+  text-align: right;
+  color: #111;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.tf-table input::-webkit-outer-spin-button,
+.tf-table input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+.tf-table input:hover,
+.tf-table input:focus {
+  border-bottom: 1px solid #111;
+  outline: none;
+}
+
+/* Colophon */
+.tf-colophon {
+  margin-top: 136px;
+  padding-top: 32px;
+  border-top: 1px solid var(--tf-line);
+  font-size: 15px;
+  scroll-margin-top: 28px;
+}
+.tf-colophon h2 {
+  margin-top: 40px;
+}
+.tf-colophon h2:first-child {
+  margin-top: 0;
+}
+.tf-trail {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.tf-trail li {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--tf-line);
+  color: var(--tf-soft);
+}
+.tf-trail li:last-child {
+  color: #fff;
+  font-weight: 600;
+}
+.tf-trail span {
+  padding-top: 3px;
+  font-family: var(--tf-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tf-dim);
+}
+
+/* The note that says which draft this is. */
+.tf .tf-earlier {
+  margin: 18px 0 0;
+  padding: 10px 14px;
+  border: 1px solid var(--tf-line);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--tf-dim);
+}
+.tf .tf-earlier a {
+  color: var(--tf-soft);
+}

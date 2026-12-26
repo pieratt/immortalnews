@@ -1,0 +1,392 @@
+/* ─── Corner menu ── the checker in the top right (PosterMenu) ─────────
+   Kept apart from poster.css so any page that carries the menu gets its
+   styles with it. It wears the old rail's markup, so wvrld.css draws
+   some of it; these rules move it to the top and make it a drawer.     */
+
+/* The old menu lived in the bottom right and opened upward. Here it stays
+   in the right corner but at the top, and opens downward. */
+.olde .poster-west > .olde-west-nav {
+  /* The checker caps the black bar down the side of a shelf page: flush
+     with its top and as wide as the bar (`--sv-spine`, which the page
+     measures). */
+  --olde-lozenge-w: var(--sv-spine, 50px);
+  --olde-lozenge-h: var(--sv-spine, 50px);
+  --pm-top: 0px;
+  --pm-in: 0px;
+  /* How many squares run across it. */
+  --pm-squares: 5;
+  /* How wide the open menu is: half the window, until that is too narrow; then most of a phone's screen. */
+  --pm-wide: max(50vw, clamp(280px, 86vw, 340px));
+  /* The checker's one colour. Between its squares there is nothing: what is under it shows. */
+  --pm-ink: #000;
+  top: 0;
+  right: 0;
+  bottom: auto;
+}
+
+/* The checker is drawn fine, in more squares than the old mark has, so
+   it stays a pattern at the bar's width rather than a few big blocks. */
+.olde .poster-west .olde-west-start .olde-west-home-mark {
+  display: none;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-home.olde-west-start {
+  background:
+    conic-gradient(var(--pm-ink) 25%, transparent 0 50%, var(--pm-ink) 0 75%, transparent 0)
+    left top / calc(200% / var(--pm-squares)) calc(200% / var(--pm-squares));
+}
+
+/* The old checker is white, made for a dark wallpaper. On this white
+   page it is drawn in ink, on a white tile, so a cover passing
+   underneath never swallows it. */
+.olde .poster-west .olde-west-home-mark .olde-west-home-on {
+  background: #000;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-home {
+  background: #fff;
+  mix-blend-mode: normal;
+}
+
+/* Open, the checker goes: its squares fade and its tile clears, and the
+   house of the first row stands where it was. */
+.olde .poster-west .olde-west-start .olde-west-home-mark > span {
+  transition: opacity 0.16s ease;
+}
+
+.olde .poster-west .olde-west-nav:is(.is-open, :has(.poster-west-home:focus-visible))
+  .olde-west-start .olde-west-home-mark > span {
+  opacity: 0;
+}
+
+
+/* ─── The drawer ── chunky ────────────────────────────────────────────
+   Open, the corner sets out a column of white blocks down the whole
+   height of the window, 280px wide: one for each thing, each an equal
+   share of the height, flush one on the next. They are there at once,
+   with no sliding. Each has its name in the heavy capitals the pages
+   are set in, at the right, beside its mark. Home is the first, with
+   the checker, which stays, at its right end. Each block takes its own
+   colour under the pointer. */
+.olde .poster-west > .olde-west-nav > .olde-west-menu > .olde-west-spill {
+  top: calc(-1 * var(--pm-top));
+  right: calc(-1 * var(--pm-in));
+  bottom: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: var(--pm-wide);
+  height: 100dvh;
+  /* The first share is Home's: the rest start under it. */
+  padding-top: var(--pm-row);
+  background: none;
+  clip-path: none;
+}
+
+.olde .poster-west > .olde-west-nav {
+  /* One block's height: the window's, shared among the rows (`--pm-rows`, which the menu counts). */
+  --pm-row: calc(100dvh / var(--pm-rows, 5));
+}
+
+/* A block: in the column, or Home at the top of it. */
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link,
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home {
+  display: flex;
+  flex: none;
+  /* Its name at the left; its mark in a cell of its own at the right, as wide as the checker. */
+  position: relative;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0;
+  width: 100%;
+  height: var(--pm-row);
+  padding: 0 0 0 16px !important;
+  border-radius: 0;
+  color: #111 !important;
+  line-height: 1;
+  transform: none;
+  transition: none;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.olde .poster-west .olde-west-nav.is-open .olde-west-spill > .olde-west-link,
+.olde .poster-west .olde-west-nav.is-open .olde-west-link.poster-west-home,
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home:focus-visible {
+  transform: none;
+  transition: none;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Home runs under the checker, which stays on top of it and stays the
+   way to shut the menu. Its name ends where the checker begins. */
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home {
+  position: absolute;
+  top: calc(-1 * var(--pm-top));
+  right: calc(-1 * var(--pm-in));
+  z-index: 2;
+  width: var(--pm-wide);
+  /* Its name at the left, like the rest. */
+  flex-direction: row;
+  justify-content: flex-start;
+}
+
+/* Home needs no mark: the checker ends its row. */
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home > .olde-west-ico {
+  display: none;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link:hover,
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link:has(:focus-visible),
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home:hover,
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home:focus-visible {
+  border-radius: 0;
+  color: #111 !important;
+}
+
+/* Home takes the red. About has no drawer of its own in the old menu: it takes the violet. */
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home:hover,
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home:focus-visible {
+  background: #f71656;
+}
+
+/* Unpointed-at, a block is white, with a line down its open side to part it from the page. */
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link:not(:hover):not(:focus-visible),
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home:not(:hover):not(:focus-visible) {
+  background: #fff;
+  box-shadow: -1px 0 0 #111;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-paste:is(:hover, :focus-visible) {
+  background: #41e68b;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-forum:is(:hover, :focus-visible) {
+  background: #7ec8ff;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-settings:is(:hover, :focus-visible) {
+  background: #ffd000;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-profile:is(:hover, :focus-visible) {
+  background: #ff7900;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .poster-west-about:is(:hover, :focus-visible) {
+  background: #9e91ff;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link > .olde-west-label,
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home > .olde-west-label {
+  position: static;
+  display: block !important;
+  overflow: hidden;
+  transform: none;
+  color: inherit;
+  /* The site's sans. */
+  font-family: 'Relative', Arial, Helvetica, sans-serif !important;
+  font-size: 36px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+  line-height: 1 !important;
+  text-overflow: ellipsis;
+  text-transform: uppercase !important;
+  white-space: nowrap;
+  opacity: 1;
+  pointer-events: none;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link > .olde-west-ico,
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home > .olde-west-ico {
+  flex: none;
+  /* The mark sits in the middle of its cell. */
+  width: var(--olde-lozenge-w);
+  height: 26px;
+  color: inherit;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link,
+  .olde .poster-west .olde-west-nav .olde-west-link.poster-west-home {
+    transition: none !important;
+  }
+}
+
+/* The cell at the right end of each row, as wide as the checker: it
+   wears the other colour to its row. A white row has a black cell and a
+   white mark; a black row a white cell and a black mark. Home's cell is
+   where the checker stands. Under the pointer the whole row, cell and
+   all, is the row's colour. */
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link::after,
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--olde-lozenge-w);
+  background: #000;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link:not(:hover):not(:focus-visible) > .olde-west-ico {
+  color: #fff;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link:nth-child(odd)::after {
+  background: #fff;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link:nth-child(odd):not(:hover):not(:focus-visible) > .olde-west-ico {
+  color: #111;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link:is(:hover, :focus-visible)::after,
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home:is(:hover, :focus-visible)::after {
+  background: transparent;
+}
+
+/* Open, the checker stands on Home's black cell, so it is drawn in
+   white; with the pointer on Home it is black, and Home's red shows
+   between its squares. */
+.olde .poster-west > .olde-west-nav.is-open {
+  --pm-ink: #fff;
+}
+
+.olde .poster-west > .olde-west-nav.is-open:has(.poster-west-home:is(:hover, :focus-visible)) {
+  --pm-ink: #000;
+}
+
+/* At night the page is black, so shut, the checker is white. */
+.olde.is-night .poster-west > .olde-west-nav:not(.is-open) {
+  --pm-ink: #fff;
+}
+
+/* A row's mark stands in the top right corner of the cell its name is
+   in, small, like a superior figure. The cell at the row's end is left
+   bare: a column of squares, black and white by turns. */
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link > .olde-west-ico {
+  position: absolute;
+  top: 12px;
+  right: calc(var(--olde-lozenge-w) + 12px);
+  width: 32px;
+  height: 32px;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link:not(:hover):not(:focus-visible) > .olde-west-ico {
+  color: #111;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link:nth-child(odd):not(:hover):not(:focus-visible) > .olde-west-ico {
+  color: #fff;
+}
+
+/* With its mark lifted out of the line, a row's name starts at the left. */
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link {
+  flex-direction: row;
+  justify-content: flex-start;
+}
+
+/* ─── The squares ── a checkerboard in the corner ─────────────────────
+   Open, the menu is a block of squares tucked into the top right
+   corner, two across: one for each thing, black and white by turns
+   like the checker itself. Home is the top right square, where the
+   checker stands. Each square has its name at the left and its mark in
+   its top right corner. Under the pointer a square swaps its colours.
+   The first square is the opposite of the page: black by day.
+   These rules settle the menu's shape and colours over everything above. */
+.olde .poster-west > .olde-west-nav {
+  --pm-one: #000;
+  --pm-one-ink: #fff;
+  --pm-two: #fff;
+  --pm-two-ink: #111;
+  /* A square's side: 200px or more, and never over half a narrow screen. */
+  --pm-cell: min(50vw, max(200px, 16vw));
+  --pm-wide: calc(2 * var(--pm-cell));
+}
+
+.olde.is-night .poster-west > .olde-west-nav {
+  --pm-one: #fff;
+  --pm-one-ink: #111;
+  --pm-two: #000;
+  --pm-two-ink: #fff;
+}
+
+/* The squares are dealt from the right: Home's place first, then
+   leftward and down. */
+.olde .poster-west > .olde-west-nav > .olde-west-menu > .olde-west-spill {
+  display: grid;
+  grid-template-columns: repeat(2, var(--pm-cell));
+  grid-auto-rows: var(--pm-cell);
+  direction: rtl;
+  width: var(--pm-wide);
+  height: auto;
+  padding-top: 0;
+}
+
+/* Home's place in the deal. Home itself lies over it. */
+.olde .poster-west > .olde-west-nav > .olde-west-menu > .olde-west-spill::before {
+  content: '';
+}
+
+/* With four things under Home there is a sixth square with nothing in it: it is filled, to square the block off. */
+.olde .poster-west > .olde-west-nav.is-open > .olde-west-menu > .olde-west-spill:has(> .olde-west-link:nth-child(4):last-child)::after {
+  content: '';
+  background: var(--pm-two);
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link.olde-west-link,
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home.poster-west-home {
+  direction: ltr;
+  width: var(--pm-cell);
+  height: var(--pm-cell);
+  padding: 0 14px !important;
+  background: var(--pm-one) !important;
+  box-shadow: none !important;
+  color: var(--pm-one-ink) !important;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link.olde-west-link::after,
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home.poster-west-home::after {
+  display: none;
+}
+
+/* Dealt two to a row from the right, the squares that fall on white are the first and second of every four. */
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link.olde-west-link:is(:nth-child(4n + 1), :nth-child(4n + 2)),
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link.olde-west-link:is(:nth-child(4n + 3), :nth-child(4n)):is(:hover, :focus-visible),
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home.poster-west-home:is(:hover, :focus-visible) {
+  background: var(--pm-two) !important;
+  color: var(--pm-two-ink) !important;
+}
+
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link.olde-west-link:is(:nth-child(4n + 1), :nth-child(4n + 2)):is(:hover, :focus-visible) {
+  background: var(--pm-one) !important;
+  color: var(--pm-one-ink) !important;
+}
+
+/* A square's name, smaller than a row's was, so the longest fits. */
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link > .olde-west-label,
+.olde .poster-west .olde-west-nav .olde-west-link.poster-west-home > .olde-west-label {
+  font-size: 28px !important;
+}
+
+/* Its mark, in its top right corner, the colour of its name. */
+.olde .poster-west .olde-west-nav .olde-west-spill > .olde-west-link.olde-west-link > .olde-west-ico {
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  color: inherit !important;
+}
+
+/* Open, the checker stands on Home's square, and is drawn in the colour of Home's name. */
+.olde .poster-west > .olde-west-nav.olde-west-nav.is-open {
+  --pm-ink: var(--pm-one-ink);
+}
+
+.olde .poster-west > .olde-west-nav.olde-west-nav.is-open:has(.poster-west-home:is(:hover, :focus-visible)) {
+  --pm-ink: var(--pm-two-ink);
+}

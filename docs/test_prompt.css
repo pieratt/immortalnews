@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hard Launches!</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    html, body {
+      height: 100%;
+      background: transparent;
+    }
+    body {
+      margin: 0;
+      background: transparent;
+      font-family: 'PP Neue Montreal', system-ui, sans-serif;
+      color: #f0f0f0;
+      min-height: 100vh;
+      font-feature-settings: "case" 1,"ss01" 1,"ss02" 1;
+    }
+    .surf-wrap {
+      width: min(100% - 40px, 760px);
+      margin-inline: auto;
+      padding-top: 88px;
+      box-sizing: border-box;
+    }
+    .surf-header {
+      margin-bottom: 42px;
+    }
+    .surf-eyebrow {
+      font-size: 15px;
+      color: #9aa4b2;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      opacity: 0.58;
+    }
+    .surf-title {
+      font-size: clamp(36px, 5.5vw, 60px);
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      line-height: 0.98;
+      color: #f3eef7;
+      max-width: 16ch;
+      margin: 0 0 12px 0;
+      word-break: break-word;
+      text-wrap: balance;
+    }
+    .surf-desc {
+      font-size: 16px;
+      line-height: 1.5;
+      color: rgba(243,238,247,0.72);
+      margin-bottom: 16px;
+      max-width: 36ch;
+      margin-top: 0;
+    }
+    .surf-pager {
+      font-size: 17px;
+      color: rgba(243,238,247,0.8);
+      letter-spacing: 0.01em;
+      font-family: inherit;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 0.7em;
+      margin-bottom: 0;
+      cursor: pointer;
+      padding: 0;
+    }
+    .surf-pager-key {
+      cursor: pointer;
+      padding: 0 6px;
+      border-radius: 4px;
+      transition: background 0.14s;
+    }
+    .surf-pager-key:active, .surf-pager-key:focus-visible {
+      background: rgba(243,238,247,0.08);
+      outline: none;
+    }
+    .player-card {
+      width: 100%;
+      margin-inline: 0;
+      background: #1c1c1f;
+      border-radius: 23px;
+      box-shadow: 0 6px 48px 0 rgba(30,20,40,0.28), 0 1.5px 6px rgba(0,0,0, 0.10);
+      overflow: visible;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      min-height: 410px;
+    }
+    .player-mediazone {
+      border-radius: 22px 22px 0 0;
+      padding: 0;
+      overflow: hidden;
+      background: #151517;
+      transition: background 0.2s;
+      min-height: 255px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .player-mediazone[hidden] {
+      display: none !important;
+    }
+    .player-caption {
+      font-size: 17px;
+      line-height: 1.3;
+      color: #f3eef7;
+      background: none;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      padding: 19px 28px 13px 28px;
+      border-top: 1px solid rgba(243,238,247,.08);
+      gap: 14px;
+    }
+    .player-caption-link {
+      color: #9aa4b2;
+      font-size: 15px;
+      margin-left: 4px;
+      text-decoration: none;
+      opacity: 0.82;
+      transition: color 0.14s;
+      border-radius: 4px;
+      padding: 1px 7px;
+      line-height: 1.1;
+    }
+    .player-caption-link:active,
+    .player-caption-link:focus-visible {
+      color: #f3eef7;
+      background: rgba(154, 164, 178, 0.11);
+      outline: none;
+    }
+    .player-mediazone-buttons {
+      display: flex;
+      gap: 12px;
+      margin-left: auto;
+      align-items: center;
+    }
+    /* Flat reacts — icons + counts, no filled boxes. */
+    .ls-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: rgba(243,238,247,.55);
+      font: 600 13px/1 inherit;
+      cursor: pointer;
+      outline: none;
+      transition: color 0.12s;
+    }
+    .ls-btn:hover, .ls-btn:focus-visible {
+      color: #fff;
+    }
+    .ls-btn.liked, .ls-btn.saved,
+    .ls-btn[aria-pressed="true"] {
+      color: #e7dbfc;
+    }
+    .ls-btn .like-icon,
+    .ls-btn .save-icon {
+      font-size: 14px;
+      line-height: 1;
+    }
+    .like-count, .save-count {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      min-width: 1ch;
+      opacity: 0.85;
+    }
+    .media-card-preview {
+      display: block;
+      width: 100%;
+      min-height: 252px;
+      aspect-ratio: 16/9;
+      background: #18181a;
+      position: relative;
+      border: none;
+      isolation: isolate;
+      object-fit: cover;
+      border-radius: 22px 22px 0 0;
+      box-shadow: 0 0 0 1px rgba(243,238,247,0.05);
+    }
+    .media-card-fallback {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: repeating-conic-gradient(from 45deg, #1c1c1c 0deg 90deg, #141414 0deg 180deg) 0 0/14px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #9aa4b2;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      z-index: 1;
+      border-radius: 22px 22px 0 0;
+    }
+    .media-card-img {
+      display: block;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 22px 22px 0 0;
+      z-index: 2;
+      background: transparent;
+      transition: opacity 0.13s;
+    }
+    .player-index-root {
+      padding: 8px 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border-radius: 0 0 19px 19px;
+      background: none;
+      max-height: min(48vh, 520px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #34343c transparent;
+    }
+    .player-index-root::-webkit-scrollbar {
+      width: 6px;
+    }
+    .player-index-root::-webkit-scrollbar-thumb {
+      background: #34343c;
+      border-radius: 999px;
+    }
+    .player-index-row {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr) auto;
+      column-gap: 16px;
+      align-items: center;
+      min-height: 72px;
+      padding: 12px 14px 12px 16px;
+      cursor: pointer;
+      background: transparent;
+      position: relative;
+      transition: background 0.14s;
+      border-radius: 14px;
+    }
+    .player-index-row.selected {
+      background: #25252b;
+    }
+    .player-index-marker {
+      position: absolute;
+      left: 4px;
+      top: 14px;
+      bottom: 14px;
+      width: 3px;
+      border-radius: 999px;
+      background: #d4aaff;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .player-index-row.selected .player-index-marker {
+      opacity: 1;
+    }
+    .player-index-imgbox {
+      width: 48px;
+      height: 48px;
+      border-radius: 11px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      flex: none;
+      background: repeating-conic-gradient(from 45deg, #1c1c1c 0deg 90deg, #141414 0deg 180deg) 0 0/14px 14px;
+    }
+    .player-index-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 11px;
+      position: relative;
+      z-index: 2;
+    }
+    .player-index-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      color: rgba(243,238,247,.45);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-align: center;
+      line-height: 1.15;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .player-index-middle {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+      gap: 4px;
+    }
+    .player-index-title {
+      font-size: 15px;
+      font-weight: 650;
+      color: #f3eef7;
+      line-height: 1.25;
+      margin: 0;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      user-select: none;
+    }
+    .player-index-row.selected .player-index-title {
+      color: #fff;
+    }
+    .player-index-desc {
+      font-size: 13px;
+      color: rgba(243,238,247,.55);
+      font-weight: 400;
+      line-height: 1.4;
+      margin: 0;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      user-select: none;
+    }
+    .player-index-url {
+      font-size: 11px;
+      color: rgba(243,238,247,.38);
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      line-height: 1.3;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 40ch;
+      user-select: none;
+    }
+    .player-index-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      min-width: 0;
+      width: auto;
+    }
+    .player-index-actions {
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 12px;
+      margin: 0;
+      min-width: 0;
+    }
+    .player-index-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: rgba(243,238,247,.55);
+      font: 600 14px/1 inherit;
+      text-decoration: none;
+      cursor: pointer;
+      outline: none;
+      user-select: none;
+    }
+    .player-index-link:hover,
+    .player-index-link:focus-visible {
+      color: #fff;
+    }
+    .player-index-row:not(.selected):hover {
+      background: rgba(243,238,247,0.045);
+    }
+    .player-index-actions .ls-btn,
+    .player-index-actions .player-index-link {
+      color: rgba(243,238,247,.55);
+    }
+    .surf-footer {
+      margin-top: 46px;
+      min-height: 390px;
+      color: #a09aba;
+      font-size: 16px;
+      opacity: 0.43;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .share-control {
+      display: flex;
+      gap: 17px;
+      margin-bottom: 20px;
+      align-items: center;
+    }
+    .share-btn {
+      font-size: 15px;
+      color: #b7b3c9;
+      font-weight: 600;
+      background: none;
+      border: 1.5px solid #38384C;
+      border-radius: 7px;
+      padding: 7px 16px;
+      cursor: pointer;
+      transition: border 0.12s, color 0.12s, background 0.13s;
+      outline: none;
+      opacity: 0.9;
+    }
+    .share-btn:hover, .share-btn:focus-visible {
+      border: 1.5px solid #a694e5;
+      color: #f3eef7;
+      background: #221a36;
+    }
+    .copy-feedback {
+      padding-left: 12px;
+      font-size: 15px;
+      color: #b7b3c9;
+      opacity: 0;
+      transition: opacity 0.13s;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+    .copy-feedback.active {
+      opacity: 1;
+      color: #cdbbfc;
+    }
+    @media (max-width: 690px) {
+      .surf-wrap {
+        width: 100vw;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+      .player-card {
+        border-radius: 15px;
+      }
+      .player-mediazone {
+        border-radius: 13px 13px 0 0;
+      }
+      .player-index-row {
+        border-radius: 12px;
+        grid-template-columns: 44px minmax(0, 1fr) minmax(108px, 128px);
+        column-gap: 12px;
+        padding: 10px 12px;
+      }
+    }
+    @media (max-width:475px) {
+      .player-caption {
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+      }
+      .player-index-row {
+        min-height: 64px;
+        padding: 10px 10px 10px 12px;
+        grid-template-columns: 44px minmax(0, 1fr) auto;
+      }
+      .player-index-right { min-width: 0; }
+      .player-card {
+        border-radius: 8px;
+      }
+      .player-mediazone {
+        border-radius: 8px 8px 0 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="surf-wrap">
+    <header class="surf-header" id="surf-header">
+      <h1 class="surf-title">Hard Launches!</h1>
+      <p class="surf-desc">Celebrating the boldest launches, fundraising wins, and "we shipped" moments in founders' own words.</p>
+      <div class="surf-pager" aria-label="Browse" id="surf-pager">
+        <span class="surf-pager-key" id="pager-left" tabindex="0" role="button" aria-label="Previous">←</span>
+        <span id="pager-text">1/13</span>
+        <span class="surf-pager-key" id="pager-right" tabindex="0" role="button" aria-label="Next">→</span>
+      </div>
+    </header>
+    <main>
+      <section class="player-card" id="player-card">
+        <!-- Media Zones -->
+        <!-- Dynamically rendered; only one is shown at a time -->
+        <div class="player-mediazone" id="media-0" data-page="0" style="display: flex;">
+          <div class="media-card-preview" style="position: relative;">
+            <div class="media-card-fallback" aria-hidden="true">x.com</div>
+            <img
+              src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538544/wvrld/zine-assets/86b895c20c0ee1637efc00e34bb1eb5cc61c1eeb8256ea8068802725e2704b26.png"
+              class="media-card-img"
+              style="z-index:2;"
+              alt="jacky (: on Twitter / X"
+              loading="lazy"
+              onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+              onload="this.previousElementSibling.style.display='none';"
+            >
+          </div>
+          <div class="player-caption">
+            jacky (:
+            <a class="player-caption-link" target="_blank" rel="noopener" href="https://x.com/Jackyhuang/status/2072044972581486658">open ↗</a>
+            <div class="player-mediazone-buttons">
+              <button type="button" class="ls-btn like-btn" data-sand-like="https://x.com/Jackyhuang/status/2072044972581486658" aria-pressed="false">
+                <span class="like-icon" aria-hidden="true">♥</span>Like
+                <span class="like-count" id="like-count-media-0"></span>
+              </button>
+              <button type="button" class="ls-btn save-btn" data-sand-save="https://x.com/Jackyhuang/status/2072044972581486658" aria-pressed="false">
+                <span class="save-icon" aria-hidden="true">★</span>Save
+                <span class="save-count" id="save-count-media-0"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="player-mediazone" id="media-1" data-page="1" hidden>
+          <div class="media-card-preview" style="position: relative;">
+            <div class="media-card-fallback" aria-hidden="true">t.co</div>
+            <img
+              src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538545/wvrld/zine-assets/461f561933927d5a02f89f6ac8c5996fa39da51176fdc9c28b72937a76a65bbc.png"
+              class="media-card-img"
+              style="z-index:2;"
+              alt="Hard Launch"
+              loading="lazy"
+              onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+              onload="this.previousElementSibling.style.display='none';"
+            >
+          </div>
+          <div class="player-caption">
+            Hard Launch
+            <a class="player-caption-link" target="_blank" rel="noopener" href="https://t.co/u93AyJWsVX">open ↗</a>
+            <div class="player-mediazone-buttons">
+              <button type="button" class="ls-btn like-btn" data-sand-like="https://t.co/u93AyJWsVX" aria-pressed="false">
+                <span class="like-icon" aria-hidden="true">♥</span>Like
+                <span class="like-count" id="like-count-media-1"></span>
+              </button>
+              <button type="button" class="ls-btn save-btn" data-sand-save="https://t.co/u93AyJWsVX" aria-pressed="false">
+                <span class="save-icon" aria-hidden="true">★</span>Save
+                <span class="save-count" id="save-count-media-1"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="player-mediazone" id="media-2" data-page="2" hidden>
+          <div class="media-card-preview" style="position: relative;">
+            <div class="media-card-fallback" aria-hidden="true">hardlaunchcompany.com</div>
+            <img
+              src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538545/wvrld/zine-assets/461f561933927d5a02f89f6ac8c5996fa39da51176fdc9c28b72937a76a65bbc.png"
+              class="media-card-img"
+              style="z-index:2;"
+              alt="Hard Launch"
+              loading="lazy"
+              onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+              onload="this.previousElementSibling.style.display='none';"
+            >
+          </div>
+          <div class="player-caption">
+            Hard Launch
+            <a class="player-caption-link" target="_blank" rel="noopener" href="https://hardlaunchcompany.com/">open ↗</a>
+            <div class="player-mediazone-buttons">
+              <button type="button" class="ls-btn like-btn" data-sand-like="https://hardlaunchcompany.com/" aria-pressed="false">
+                <span class="like-icon" aria-hidden="true">♥</span>Like
+                <span class="like-count" id="like-count-media-2"></span>
+              </button>
+              <button type="button" class="ls-btn save-btn" data-sand-save="https://hardlaunchcompany.com/" aria-pressed="false">
+                <span class="save-icon" aria-hidden="true">★</span>Save
+                <span class="save-count" id="save-count-media-2"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="player-mediazone" id="media-3" data-page="3" hidden>
+          <div class="media-card-preview" style="position: relative;">
+            <div class="media-card-fallback" aria-hidden="true">x.com</div>
+            <img
+              src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538546/wvrld/zine-assets/ab216ccde948553564b8dfa3923745365ae3afeb1a9db8859b510de95c0b4534.png"
+              class="media-card-img"
+              style="z-index:2;"
+              alt="Haize Labs on Twitter / X"
+              loading="lazy"
+              onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+              onload="this.previousElementSibling.style.display='none';"
+            >
+          </div>
+          <div class="player-caption">
+            Haize Labs
+            <a class="player-caption-link" target="_blank" rel="noopener" href="https://x.com/haizelabs/status/1800936720990384174?s=20">open ↗</a>
+            <div class="player-mediazone-buttons">
+              <button type="button" class="ls-btn like-btn" data-sand-like="https://x.com/haizelabs/status/1800936720990384174?s=20" aria-pressed="false">
+                <span class="like-icon" aria-hidden="true">♥</span>Like
+                <span class="like-count" id="like-count-media-3"></span>
+              </button>
+              <button type="button" class="ls-btn save-btn" data-sand-save="https://x.com/haizelabs/status/1800936720990384174?s=20" aria-pressed="false">
+                <span class="save-icon" aria-hidden="true">★</span>Save
+                <span class="save-count" id="save-count-media-3"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="player-mediazone" id="media-4" data-page="4" hidden>
+          <div class="media-card-preview" style="position: relative;">
+            <div class="media-card-fallback" aria-hidden="true">x.com</div>
+            <img
+              src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538548/wvrld/zine-assets/fa69bd077fdfdbbbc5adc7d842b832b33ea843821d3c13cf21d8c359c5e275e1.png"
+              class="media-card-img"
+              style="z-index:2;"
+              alt="weber on Twitter / X"
+              loading="lazy"
+              onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+              onload="this.previousElementSibling.style.display='none';"
+            >
+          </div>
+          <div class="player-caption">
+            weber
+            <a class="player-caption-link" target="_blank" rel="noopener" href="https://x.com/weberwongwong/status/1894794612398792974?s=20">open ↗</a>
+            <div class="player-mediazone-buttons">
+              <button type="button" class="ls-btn like-btn" data-sand-like="https://x.com/weberwongwong/status/1894794612398792974?s=20" aria-pressed="false">
+                <span class="like-icon" aria-hidden="true">♥</span>Like
+                <span class="like-count" id="like-count-media-4"></span>
+              </button>
+              <button type="button" class="ls-btn save-btn" data-sand-save="https://x.com/weberwongwong/status/1894794612398792974?s=20" aria-pressed="false">
+                <span class="save-icon" aria-hidden="true">★</span>Save
+                <span class="save-count" id="save-count-media-4"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="player-mediazone" id="media-5" data-page="5" hidden>
+          <div class="media-card-preview" style="position: relative;">
+            <div class="media-card-fallback" aria-hidden="true">linkedin.com</div>
+            <img
+              src="https://res.cloudinary.com/dtccopacz/image/upload/v1786066766/wvrld/zine-assets/46c3bbdddf7730848389ea36adb55cba18823c515979eec547dfe9bb749c26ea.jpg"
+              class="media-card-img"
+              style="z-index:2;"
+              alt="Spur raises $4.5M seed | Anushka Nijhawan posted on the topic | LinkedIn"
+              loading="lazy"
+              onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+              onload="this.previousElementSibling.style.display='none';"
+            >
+          </div>
+          <div class="player-caption">
+            Spur raises $4.5M seed
+            <a class="player-caption-link" target="_blank" rel="noopener" href="https://www.linkedin.com/posts/anushka-nijhawan-8380361b1_were-excited-to-share-that-spur-has-raised-activity-7318673319002546178-bY3n?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso">open ↗</a>
+            <div class="player-mediazone-buttons">
+              <button type="button" class="ls-btn like-btn" data-sand-like="https://www.linkedin.com/posts/anushka-nijhawan-8380361b1_were-excited-to-share-that-spur-has-raised-activity-7318673319002546178-bY3n?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                <span class="like-icon" aria-hidden="true">♥</span>Like
+                <span class="like-count" id="like-count-media-5"></span>
+              </button>
+              <button type="button" class="ls-btn save-btn" data-sand-save="https://www.linkedin.com/posts/anushka-nijhawan-8380361b1_were-excited-to-share-that-spur-has-raised-activity-7318673319002546178-bY3n?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                <span class="save-icon" aria-hidden="true">★</span>Save
+                <span class="save-count" id="save-count-media-5"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="player-mediazone" id="media-6" data-page="6" hidden>
+          <div class="media-card-preview" style="position: relative;">
+            <div class="media-card-fallback" aria-hidden="true">linkedin.com</div>
+            <img
+              src="https://res.cloudinary.com/dtccopacz/image/upload/v1786066766/wvrld/zine-assets/5df2e012b3f9d11242580463df90c71d74a3bc0f63fd087791061494c3651e3a.jpg"
+              class="media-card-img"
+              style="z-index:2;"
+              alt="Listen Labs: $27M fundraise | Florian Juengermann posted on the topic | LinkedIn"
+              loading="lazy"
+              onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+              onload="this.previousElementSibling.style.display='none';"
+            >
+          </div>
+          <div class="player-caption">
+            Listen Labs: $27M fundraise
+            <a class="player-caption-link" target="_blank" rel="noopener" href="https://www.linkedin.com/posts/juengermann_my-first-three-startups-failed-i-learned-activity-7320831755161063424-vxgT?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso">open ↗</a>
+            <div class="player-mediazone-buttons">
+              <button type="button" class="ls-btn like-btn" data-sand-like="https://www.linkedin.com/posts/juengermann_my-first-three-startups-failed-i-learned-activity-7320831755161063424-vxgT?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                <span class="like-icon" aria-hidden="true">♥</span>Like
+                <span class="like-count" id="like-count-media-6"></span>
+              </button>
+              <button type="button" class="ls-btn save-btn" data-sand-save="https://www.linkedin.com/posts/juengermann_my-first-three-startups-failed-i-learned-activity-7320831755161063424-vxgT?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                <span class="save-icon" aria-hidden="true">★</span>Save
+                <span class="save-count" id="save-count-media-6"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="player-mediazone" id="media-7" data-page="7" hidden>
+          <div class="media-card-preview" style="position: relative;">
+            <div class="media-card-fallback" aria-hidden="true">linkedin.com</div>
+            <img
+              src="https://res.cloudinary.com/dtccopacz/image/upload/v1786066766/wvrld/zine-assets/2a7af9b81b8d898884a0de8787a612c5a9459a0dcafc00ab0d7345042830aaea.jpg"
+              class="media-card-img"
+              style="z-index:2;"
+              alt="Osmosis launches with $6.3M seed | Kasey Z. posted on the topic | LinkedIn"
+              loading="lazy"
+              onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+              onload="this.previousElementSibling.style.display='none';"
+            >
+          </div>
+          <div class="player-caption">
+            Osmosis launches with $6.3M seed
+            <a class="player-caption-link" target="_blank" rel="noopener" href="https://www.linkedin.com/posts/kasey-zhang_were-excited-to-finally-launch-osmosis-activity-7384264333322584085-Su8T?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso">open ↗</a>
+            <div class="player-mediazone-buttons">
+              <button type="button" class="ls-btn like-btn" data-sand-like="https://www.linkedin.com/posts/kasey-zhang_were-excited-to-finally-launch-osmosis-activity-7384264333322584085-Su8T?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                <span class="like-icon" aria-hidden="true">♥</span>Like
+                <span class="like-count" id="like-count-media-7"></span>
+              </button>
+              <button type="button" class="ls-btn save-btn" data-sand-save="https://www.linkedin.com/posts/kasey-zhang_were-excited-to-finally-launch-osmosis-activity-7384264333322584085-Su8T?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                <span class="save-icon" aria-hidden="true">★</span>Save
+                <span class="save-count" id="save-count-media-7"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="player-mediazone" id="media-8" data-page="8" hidden>
+          <div class="media-card-preview" style="position: relative;">
+            <div class="media-card-fallback" aria-hidden="true">x.com</div>
+            <img
+              src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538549/wvrld/zine-assets/97a82d04e279bc5d2549eb2880d11c3995cbebc6602dc97659f151d193bc239c.png"
+              class="media-card-img"
+              style="z-index:2;"
+              alt="Justin Quan on Twitter / X"
+              loading="lazy"
+              onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+              onload="this.previousElementSibling.style.display='none';"
+            >
+          </div>
+          <div class="player-caption">
+            Justin Quan
+            <a class="player-caption-link" target="_blank" rel="noopener" href="https://x.com/justoutquan/status/2070175262973862077?s=20">open ↗</a>
+            <div class="player-mediazone-buttons">
+              <button type="button" class="ls-btn like-btn" data-sand-like="https://x.com/justoutquan/status/2070175262973862077?s=20" aria-pressed="false">
+                <span class="like-icon" aria-hidden="true">♥</span>Like
+                <span class="like-count" id="like-count-media-8"></span>
+              </button>
+              <button type="button" class="ls-btn save-btn" data-sand-save="https://x.com/justoutquan/status/2070175262973862077?s=20" aria-pressed="false">
+                <span class="save-icon" aria-hidden="true">★</span>Save
+                <span class="save-count" id="save-count-media-8"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="player-mediazone" id="media-9" data-page="9" hidden>
+          <div class="media-card-preview" style="position: relative;">
+            <div class="media-card-fallback" aria-hidden="true">linkedin.com</div>
+          </div>
+          <div class="player-caption">
+            Omenai
+            <a class="player-caption-link" target="_blank" rel="noopener" href="https://www.linkedin.com/company/tryomenai/">open ↗</a>
+            <div class="player-mediazone-buttons">
+              <button type="button" class="ls-btn like-btn" data-sand-like="https://www.linkedin.com/company/tryomenai/" aria-pressed="false">
+                <span class="like-icon" aria-hidden="true">♥</span>Like
+                <span class="like-count" id="like-count-media-9"></span>
+              </button>
+              <button type="button" class="ls-btn save-btn" data-sand-save="https://www.linkedin.com/company/tryomenai/" aria-pressed="false">
+                <span class="save-icon" aria-hidden="true">★</span>Save
+                <span class="save-count" id="save-count-media-9"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="player-mediazone" id="media-10" data-page="10" hidden>
+          <div class="media-card-preview" style="position: relative;">
+            <div class="media-card-fallback" aria-hidden="true">x.com</div>
+            <img
+              src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538550/wvrld/zine-assets/679cd4603fb441086050ce050ae3703ee17d48f3a5e9714800f36d53fa2bdd82.png"
+              class="media-card-img"
+              style="z-index:2;"
+              alt="paul on Twitter / X"
+              loading="lazy"
+              onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+              onload="this.previousElementSibling.style.display='none';"
+            >
+          </div>
+          <div class="player-caption">
+            paul
+            <a class="player-caption-link" target="_blank" rel="noopener" href="https://x.com/paulscherer/status/2044812094953164914">open ↗</a>
+            <div class="player-mediazone-buttons">
+              <button type="button" class="ls-btn like-btn" data-sand-like="https://x.com/paulscherer/status/2044812094953164914" aria-pressed="false">
+                <span class="like-icon" aria-hidden="true">♥</span>Like
+                <span class="like-count" id="like-count-media-10"></span>
+              </button>
+              <button type="button" class="ls-btn save-btn" data-sand-save="https://x.com/paulscherer/status/2044812094953164914" aria-pressed="false">
+                <span class="save-icon" aria-hidden="true">★</span>Save
+                <span class="save-count" id="save-count-media-10"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="player-mediazone" id="media-11" data-page="11" hidden>
+          <div class="media-card-preview" style="position: relative;">
+            <div class="media-card-fallback" aria-hidden="true">linkedin.com</div>
+            <img
+              src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538551/wvrld/zine-assets/0a36cc6c5ab6304a92296a4d0a3bfe8a908b003991050d59086df0db2cbbd5fd.png"
+              class="media-card-img"
+              style="z-index:2;"
+              alt="Metis joins DoorDash | Aryan Shah posted on the topic | LinkedIn"
+              loading="lazy"
+              onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+              onload="this.previousElementSibling.style.display='none';"
+            >
+          </div>
+          <div class="player-caption">
+            Metis joins DoorDash
+            <a class="player-caption-link" target="_blank" rel="noopener" href="https://www.linkedin.com/posts/aryan-shah1_today-we-are-welcoming-the-metis-team-to-activity-7440073534116331520-80H6?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso">open ↗</a>
+            <div class="player-mediazone-buttons">
+              <button type="button" class="ls-btn like-btn" data-sand-like="https://www.linkedin.com/posts/aryan-shah1_today-we-are-welcoming-the-metis-team-to-activity-7440073534116331520-80H6?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                <span class="like-icon" aria-hidden="true">♥</span>Like
+                <span class="like-count" id="like-count-media-11"></span>
+              </button>
+              <button type="button" class="ls-btn save-btn" data-sand-save="https://www.linkedin.com/posts/aryan-shah1_today-we-are-welcoming-the-metis-team-to-activity-7440073534116331520-80H6?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                <span class="save-icon" aria-hidden="true">★</span>Save
+                <span class="save-count" id="save-count-media-11"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="player-mediazone" id="media-12" data-page="12" hidden>
+          <div class="media-card-preview" style="position: relative;">
+            <div class="media-card-fallback" aria-hidden="true">x.com</div>
+            <img
+              src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538553/wvrld/zine-assets/ce20193590c9ecca56726398dd2eac32d8db6ba14536e8c616b57fe70fd36edd.png"
+              class="media-card-img"
+              style="z-index:2;"
+              alt="andrew pignanelli on Twitter / X"
+              loading="lazy"
+              onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+              onload="this.previousElementSibling.style.display='none';"
+            >
+          </div>
+          <div class="player-caption">
+            andrew pignanelli
+            <a class="player-caption-link" target="_blank" rel="noopener" href="https://x.com/ndrewpignanelli/status/2051323944452411773">open ↗</a>
+            <div class="player-mediazone-buttons">
+              <button type="button" class="ls-btn like-btn" data-sand-like="https://x.com/ndrewpignanelli/status/2051323944452411773" aria-pressed="false">
+                <span class="like-icon" aria-hidden="true">♥</span>Like
+                <span class="like-count" id="like-count-media-12"></span>
+              </button>
+              <button type="button" class="ls-btn save-btn" data-sand-save="https://x.com/ndrewpignanelli/status/2051323944452411773" aria-pressed="false">
+                <span class="save-icon" aria-hidden="true">★</span>Save
+                <span class="save-count" id="save-count-media-12"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <!-- INDEX -->
+        <nav class="player-index-root" aria-label="Entries" id="player-index-root">
+          <!-- Each row is static HTML for all 13 links; Likes/Saves via data attributes. -->
+          <!-- PAGE 1 -->
+          <div class="player-index-row selected" tabindex="0" data-row="0" aria-current="true">
+            <div class="player-index-marker"></div>
+            <div class="player-index-imgbox">
+              <div class="player-index-fallback" aria-hidden="true">x.com</div>
+              <img class="player-index-img"
+                src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538544/wvrld/zine-assets/86b895c20c0ee1637efc00e34bb1eb5cc61c1eeb8256ea8068802725e2704b26.png"
+                alt="jacky (: on Twitter / X"
+                loading="lazy"
+                onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+                onload="this.previousElementSibling.style.display='none';"
+              >
+            </div>
+            <div class="player-index-middle">
+              <div class="player-index-title">jacky (:</div>
+              <div class="player-index-desc">TEN HARD LAUNCHES!!!!!</div>
+              <div class="player-index-url" title="https://x.com/Jackyhuang/status/2072044972581486658">x.com/Jackyhuang/status/2072044972581486…</div>
+            </div>
+            <div class="player-index-right">
+              <div class="player-index-actions">
+                <a class="player-index-link" href="https://x.com/Jackyhuang/status/2072044972581486658" target="_blank" rel="noopener" data-sand-click="https://x.com/Jackyhuang/status/2072044972581486658" aria-label="Open" title="Open">↗</a>
+                <button type="button" class="ls-btn like-btn" data-sand-like="https://x.com/Jackyhuang/status/2072044972581486658" aria-pressed="false">
+                  <span class="like-icon" aria-hidden="true">♥</span><span class="like-count"></span>
+                </button>
+                <button type="button" class="ls-btn save-btn" data-sand-save="https://x.com/Jackyhuang/status/2072044972581486658" aria-pressed="false">
+                  <span class="save-icon" aria-hidden="true">★</span><span class="save-count"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- PAGE 2 -->
+          <div class="player-index-row" tabindex="0" data-row="1">
+            <div class="player-index-marker"></div>
+            <div class="player-index-imgbox">
+              <div class="player-index-fallback" aria-hidden="true">t.co</div>
+              <img class="player-index-img"
+                src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538545/wvrld/zine-assets/461f561933927d5a02f89f6ac8c5996fa39da51176fdc9c28b72937a76a65bbc.png"
+                alt="Hard Launch"
+                loading="lazy"
+                onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+                onload="this.previousElementSibling.style.display='none';"
+              >
+            </div>
+            <div class="player-index-middle">
+              <div class="player-index-title">Hard Launch</div>
+              <div class="player-index-desc">working with founders you'd want to root for</div>
+              <div class="player-index-url" title="https://t.co/u93AyJWsVX">t.co/u93AyJWsVX</div>
+            </div>
+            <div class="player-index-right">
+              <div class="player-index-actions">
+                <a class="player-index-link" href="https://t.co/u93AyJWsVX" target="_blank" rel="noopener" data-sand-click="https://t.co/u93AyJWsVX" aria-label="Open" title="Open">↗</a>
+                <button type="button" class="ls-btn like-btn" data-sand-like="https://t.co/u93AyJWsVX" aria-pressed="false">
+                  <span class="like-icon" aria-hidden="true">♥</span><span class="like-count"></span>
+                </button>
+                <button type="button" class="ls-btn save-btn" data-sand-save="https://t.co/u93AyJWsVX" aria-pressed="false">
+                  <span class="save-icon" aria-hidden="true">★</span><span class="save-count"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- PAGE 3 -->
+          <div class="player-index-row" tabindex="0" data-row="2">
+            <div class="player-index-marker"></div>
+            <div class="player-index-imgbox">
+              <div class="player-index-fallback" aria-hidden="true">hardlaunchcompany.com</div>
+              <img class="player-index-img"
+                src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538545/wvrld/zine-assets/461f561933927d5a02f89f6ac8c5996fa39da51176fdc9c28b72937a76a65bbc.png"
+                alt="Hard Launch"
+                loading="lazy"
+                onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+                onload="this.previousElementSibling.style.display='none';"
+              >
+            </div>
+            <div class="player-index-middle">
+              <div class="player-index-title">Hard Launch</div>
+              <div class="player-index-desc">working with founders you'd want to root for</div>
+              <div class="player-index-url" title="https://hardlaunchcompany.com/">hardlaunchcompany.com/</div>
+            </div>
+            <div class="player-index-right">
+              <div class="player-index-actions">
+                <a class="player-index-link" href="https://hardlaunchcompany.com/" target="_blank" rel="noopener" data-sand-click="https://hardlaunchcompany.com/" aria-label="Open" title="Open">↗</a>
+                <button type="button" class="ls-btn like-btn" data-sand-like="https://hardlaunchcompany.com/" aria-pressed="false">
+                  <span class="like-icon" aria-hidden="true">♥</span><span class="like-count"></span>
+                </button>
+                <button type="button" class="ls-btn save-btn" data-sand-save="https://hardlaunchcompany.com/" aria-pressed="false">
+                  <span class="save-icon" aria-hidden="true">★</span><span class="save-count"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- PAGE 4 -->
+          <div class="player-index-row" tabindex="0" data-row="3">
+            <div class="player-index-marker"></div>
+            <div class="player-index-imgbox">
+              <div class="player-index-fallback" aria-hidden="true">x.com</div>
+              <img class="player-index-img"
+                src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538546/wvrld/zine-assets/ab216ccde948553564b8dfa3923745365ae3afeb1a9db8859b510de95c0b4534.png"
+                alt="Haize Labs on Twitter / X"
+                loading="lazy"
+                onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+                onload="this.previousElementSibling.style.display='none';"
+              >
+            </div>
+            <div class="player-index-middle">
+              <div class="player-index-title">Haize Labs</div>
+              <div class="player-index-desc">Today is a bad, bad day to be a language model. Announcing the Haize Labs manifesto — automatic red-teaming for AI failure modes</div>
+              <div class="player-index-url" title="https://x.com/haizelabs/status/1800936720990384174?s=20">x.com/haizelabs/status/18009367209903841…</div>
+            </div>
+            <div class="player-index-right">
+              <div class="player-index-actions">
+                <a class="player-index-link" href="https://x.com/haizelabs/status/1800936720990384174?s=20" target="_blank" rel="noopener" data-sand-click="https://x.com/haizelabs/status/1800936720990384174?s=20" aria-label="Open" title="Open">↗</a>
+                <button type="button" class="ls-btn like-btn" data-sand-like="https://x.com/haizelabs/status/1800936720990384174?s=20" aria-pressed="false">
+                  <span class="like-icon" aria-hidden="true">♥</span><span class="like-count"></span>
+                </button>
+                <button type="button" class="ls-btn save-btn" data-sand-save="https://x.com/haizelabs/status/1800936720990384174?s=20" aria-pressed="false">
+                  <span class="save-icon" aria-hidden="true">★</span><span class="save-count"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- PAGE 5 -->
+          <div class="player-index-row" tabindex="0" data-row="4">
+            <div class="player-index-marker"></div>
+            <div class="player-index-imgbox">
+              <div class="player-index-fallback" aria-hidden="true">x.com</div>
+              <img class="player-index-img"
+                src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538548/wvrld/zine-assets/fa69bd077fdfdbbbc5adc7d842b832b33ea843821d3c13cf21d8c359c5e275e1.png"
+                alt="weber on Twitter / X"
+                loading="lazy"
+                onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+                onload="this.previousElementSibling.style.display='none';"
+              >
+            </div>
+            <div class="player-index-middle">
+              <div class="player-index-title">weber</div>
+              <div class="player-index-desc">Introducing FLORA, your intelligent canvas. Every creative AI tool, thoughtfully connected</div>
+              <div class="player-index-url" title="https://x.com/weberwongwong/status/1894794612398792974?s=20">x.com/weberwongwong/status/1894794612398…</div>
+            </div>
+            <div class="player-index-right">
+              <div class="player-index-actions">
+                <a class="player-index-link" href="https://x.com/weberwongwong/status/1894794612398792974?s=20" target="_blank" rel="noopener" data-sand-click="https://x.com/weberwongwong/status/1894794612398792974?s=20" aria-label="Open" title="Open">↗</a>
+                <button type="button" class="ls-btn like-btn" data-sand-like="https://x.com/weberwongwong/status/1894794612398792974?s=20" aria-pressed="false">
+                  <span class="like-icon" aria-hidden="true">♥</span><span class="like-count"></span>
+                </button>
+                <button type="button" class="ls-btn save-btn" data-sand-save="https://x.com/weberwongwong/status/1894794612398792974?s=20" aria-pressed="false">
+                  <span class="save-icon" aria-hidden="true">★</span><span class="save-count"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- PAGE 6 -->
+          <div class="player-index-row" tabindex="0" data-row="5">
+            <div class="player-index-marker"></div>
+            <div class="player-index-imgbox">
+              <div class="player-index-fallback" aria-hidden="true">linkedin.com</div>
+              <img class="player-index-img"
+                src="https://res.cloudinary.com/dtccopacz/image/upload/v1786066766/wvrld/zine-assets/46c3bbdddf7730848389ea36adb55cba18823c515979eec547dfe9bb749c26ea.jpg"
+                alt="Spur raises $4.5M seed | Anushka Nijhawan posted on the topic | LinkedIn"
+                loading="lazy"
+                onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+                onload="this.previousElementSibling.style.display='none';"
+              >
+            </div>
+            <div class="player-index-middle">
+              <div class="player-index-title">Spur raises $4.5M seed</div>
+              <div class="player-index-desc">We're excited to share that Spur has raised $4.5 million in Seed funding, led by First Round Capital and from Pear VC, Y Combinator, Neo. Spur is a new way to test software. With AI agents that emulate real users clicking around your produc</div>
+              <div class="player-index-url" title="https://www.linkedin.com/posts/anushka-nijhawan-8380361b1_were-excited-to-share-that-spur-has-raised-activity-7318673319002546178-bY3n?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso">www.linkedin.com/posts/anushka-nijhawan-…</div>
+            </div>
+            <div class="player-index-right">
+              <div class="player-index-actions">
+                <a class="player-index-link" href="https://www.linkedin.com/posts/anushka-nijhawan-8380361b1_were-excited-to-share-that-spur-has-raised-activity-7318673319002546178-bY3n?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" target="_blank" rel="noopener" data-sand-click="https://www.linkedin.com/posts/anushka-nijhawan-8380361b1_were-excited-to-share-that-spur-has-raised-activity-7318673319002546178-bY3n?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-label="Open" title="Open">↗</a>
+                <button type="button" class="ls-btn like-btn" data-sand-like="https://www.linkedin.com/posts/anushka-nijhawan-8380361b1_were-excited-to-share-that-spur-has-raised-activity-7318673319002546178-bY3n?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                  <span class="like-icon" aria-hidden="true">♥</span><span class="like-count"></span>
+                </button>
+                <button type="button" class="ls-btn save-btn" data-sand-save="https://www.linkedin.com/posts/anushka-nijhawan-8380361b1_were-excited-to-share-that-spur-has-raised-activity-7318673319002546178-bY3n?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                  <span class="save-icon" aria-hidden="true">★</span><span class="save-count"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- PAGE 7 -->
+          <div class="player-index-row" tabindex="0" data-row="6">
+            <div class="player-index-marker"></div>
+            <div class="player-index-imgbox">
+              <div class="player-index-fallback" aria-hidden="true">linkedin.com</div>
+              <img class="player-index-img"
+                src="https://res.cloudinary.com/dtccopacz/image/upload/v1786066766/wvrld/zine-assets/5df2e012b3f9d11242580463df90c71d74a3bc0f63fd087791061494c3651e3a.jpg"
+                alt="Listen Labs: $27M fundraise | Florian Juengermann posted on the topic | LinkedIn"
+                loading="lazy"
+                onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+                onload="this.previousElementSibling.style.display='none';"
+              >
+            </div>
+            <div class="player-index-middle">
+              <div class="player-index-title">Listen Labs: $27M fundraise</div>
+              <div class="player-index-desc">My first three startups failed. I learned the hard way how important it is to understand what your customers want and need. Today, we're announcing our $27M fundraise, led by Sequoia Capital, to make every company customer-obsessed. I've al</div>
+              <div class="player-index-url" title="https://www.linkedin.com/posts/juengermann_my-first-three-startups-failed-i-learned-activity-7320831755161063424-vxgT?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso">www.linkedin.com/posts/juengermann_my-fi…</div>
+            </div>
+            <div class="player-index-right">
+              <div class="player-index-actions">
+                <a class="player-index-link" href="https://www.linkedin.com/posts/juengermann_my-first-three-startups-failed-i-learned-activity-7320831755161063424-vxgT?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" target="_blank" rel="noopener" data-sand-click="https://www.linkedin.com/posts/juengermann_my-first-three-startups-failed-i-learned-activity-7320831755161063424-vxgT?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-label="Open" title="Open">↗</a>
+                <button type="button" class="ls-btn like-btn" data-sand-like="https://www.linkedin.com/posts/juengermann_my-first-three-startups-failed-i-learned-activity-7320831755161063424-vxgT?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                  <span class="like-icon" aria-hidden="true">♥</span><span class="like-count"></span>
+                </button>
+                <button type="button" class="ls-btn save-btn" data-sand-save="https://www.linkedin.com/posts/juengermann_my-first-three-startups-failed-i-learned-activity-7320831755161063424-vxgT?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                  <span class="save-icon" aria-hidden="true">★</span><span class="save-count"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- PAGE 8 -->
+          <div class="player-index-row" tabindex="0" data-row="7">
+            <div class="player-index-marker"></div>
+            <div class="player-index-imgbox">
+              <div class="player-index-fallback" aria-hidden="true">linkedin.com</div>
+              <img class="player-index-img"
+                src="https://res.cloudinary.com/dtccopacz/image/upload/v1786066766/wvrld/zine-assets/2a7af9b81b8d898884a0de8787a612c5a9459a0dcafc00ab0d7345042830aaea.jpg"
+                alt="Osmosis launches with $6.3M seed | Kasey Z. posted on the topic | LinkedIn"
+                loading="lazy"
+                onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+                onload="this.previousElementSibling.style.display='none';"
+              >
+            </div>
+            <div class="player-index-middle">
+              <div class="player-index-title">Osmosis launches with $6.3M seed</div>
+              <div class="player-index-desc">We’re excited to finally launch Osmosis (YC W25): we help companies build AI agents that actually work. With reinforcement learning that enables fine-tuned models to outperform foundation models, we make AI agents better, faster, and cheape</div>
+              <div class="player-index-url" title="https://www.linkedin.com/posts/kasey-zhang_were-excited-to-finally-launch-osmosis-activity-7384264333322584085-Su8T?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso">www.linkedin.com/posts/kasey-zhang_were-…</div>
+            </div>
+            <div class="player-index-right">
+              <div class="player-index-actions">
+                <a class="player-index-link" href="https://www.linkedin.com/posts/kasey-zhang_were-excited-to-finally-launch-osmosis-activity-7384264333322584085-Su8T?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" target="_blank" rel="noopener" data-sand-click="https://www.linkedin.com/posts/kasey-zhang_were-excited-to-finally-launch-osmosis-activity-7384264333322584085-Su8T?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-label="Open" title="Open">↗</a>
+                <button type="button" class="ls-btn like-btn" data-sand-like="https://www.linkedin.com/posts/kasey-zhang_were-excited-to-finally-launch-osmosis-activity-7384264333322584085-Su8T?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                  <span class="like-icon" aria-hidden="true">♥</span><span class="like-count"></span>
+                </button>
+                <button type="button" class="ls-btn save-btn" data-sand-save="https://www.linkedin.com/posts/kasey-zhang_were-excited-to-finally-launch-osmosis-activity-7384264333322584085-Su8T?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                  <span class="save-icon" aria-hidden="true">★</span><span class="save-count"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- PAGE 9 -->
+          <div class="player-index-row" tabindex="0" data-row="8">
+            <div class="player-index-marker"></div>
+            <div class="player-index-imgbox">
+              <div class="player-index-fallback" aria-hidden="true">x.com</div>
+              <img class="player-index-img"
+                src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538549/wvrld/zine-assets/97a82d04e279bc5d2549eb2880d11c3995cbebc6602dc97659f151d193bc239c.png"
+                alt="Justin Quan on Twitter / X"
+                loading="lazy"
+                onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+                onload="this.previousElementSibling.style.display='none';"
+              >
+            </div>
+            <div class="player-index-middle">
+              <div class="player-index-title">Justin Quan</div>
+              <div class="player-index-desc">It's been 3 years since AI exploded, but nobody's life has improved outside of Silicon Valley</div>
+              <div class="player-index-url" title="https://x.com/justoutquan/status/2070175262973862077?s=20">x.com/justoutquan/status/207017526297386…</div>
+            </div>
+            <div class="player-index-right">
+              <div class="player-index-actions">
+                <a class="player-index-link" href="https://x.com/justoutquan/status/2070175262973862077?s=20" target="_blank" rel="noopener" data-sand-click="https://x.com/justoutquan/status/2070175262973862077?s=20" aria-label="Open" title="Open">↗</a>
+                <button type="button" class="ls-btn like-btn" data-sand-like="https://x.com/justoutquan/status/2070175262973862077?s=20" aria-pressed="false">
+                  <span class="like-icon" aria-hidden="true">♥</span><span class="like-count"></span>
+                </button>
+                <button type="button" class="ls-btn save-btn" data-sand-save="https://x.com/justoutquan/status/2070175262973862077?s=20" aria-pressed="false">
+                  <span class="save-icon" aria-hidden="true">★</span><span class="save-count"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- PAGE 10 -->
+          <div class="player-index-row" tabindex="0" data-row="9">
+            <div class="player-index-marker"></div>
+            <div class="player-index-imgbox">
+              <div class="player-index-fallback" aria-hidden="true">linkedin.com</div>
+            </div>
+            <div class="player-index-middle">
+              <div class="player-index-title">Omenai</div>
+              <div class="player-index-desc">AI company on LinkedIn</div>
+              <div class="player-index-url" title="https://www.linkedin.com/company/tryomenai/">www.linkedin.com/company/tryomenai/</div>
+            </div>
+            <div class="player-index-right">
+              <div class="player-index-actions">
+                <a class="player-index-link" href="https://www.linkedin.com/company/tryomenai/" target="_blank" rel="noopener" data-sand-click="https://www.linkedin.com/company/tryomenai/" aria-label="Open" title="Open">↗</a>
+                <button type="button" class="ls-btn like-btn" data-sand-like="https://www.linkedin.com/company/tryomenai/" aria-pressed="false">
+                  <span class="like-icon" aria-hidden="true">♥</span><span class="like-count"></span>
+                </button>
+                <button type="button" class="ls-btn save-btn" data-sand-save="https://www.linkedin.com/company/tryomenai/" aria-pressed="false">
+                  <span class="save-icon" aria-hidden="true">★</span><span class="save-count"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- PAGE 11 -->
+          <div class="player-index-row" tabindex="0" data-row="10">
+            <div class="player-index-marker"></div>
+            <div class="player-index-imgbox">
+              <div class="player-index-fallback" aria-hidden="true">x.com</div>
+              <img class="player-index-img"
+                src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538550/wvrld/zine-assets/679cd4603fb441086050ce050ae3703ee17d48f3a5e9714800f36d53fa2bdd82.png"
+                alt="paul on Twitter / X"
+                loading="lazy"
+                onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+                onload="this.previousElementSibling.style.display='none';"
+              >
+            </div>
+            <div class="player-index-middle">
+              <div class="player-index-title">paul</div>
+              <div class="player-index-desc">Building in public on the next wave of AI products and founder stories</div>
+              <div class="player-index-url" title="https://x.com/paulscherer/status/2044812094953164914">x.com/paulscherer/status/204481209495316…</div>
+            </div>
+            <div class="player-index-right">
+              <div class="player-index-actions">
+                <a class="player-index-link" href="https://x.com/paulscherer/status/2044812094953164914" target="_blank" rel="noopener" data-sand-click="https://x.com/paulscherer/status/2044812094953164914" aria-label="Open" title="Open">↗</a>
+                <button type="button" class="ls-btn like-btn" data-sand-like="https://x.com/paulscherer/status/2044812094953164914" aria-pressed="false">
+                  <span class="like-icon" aria-hidden="true">♥</span><span class="like-count"></span>
+                </button>
+                <button type="button" class="ls-btn save-btn" data-sand-save="https://x.com/paulscherer/status/2044812094953164914" aria-pressed="false">
+                  <span class="save-icon" aria-hidden="true">★</span><span class="save-count"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- PAGE 12 -->
+          <div class="player-index-row" tabindex="0" data-row="11">
+            <div class="player-index-marker"></div>
+            <div class="player-index-imgbox">
+              <div class="player-index-fallback" aria-hidden="true">linkedin.com</div>
+              <img class="player-index-img"
+                src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538551/wvrld/zine-assets/0a36cc6c5ab6304a92296a4d0a3bfe8a908b003991050d59086df0db2cbbd5fd.png"
+                alt="Metis joins DoorDash | Aryan Shah posted on the topic | LinkedIn"
+                loading="lazy"
+                onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+                onload="this.previousElementSibling.style.display='none';"
+              >
+            </div>
+            <div class="player-index-middle">
+              <div class="player-index-title">Metis joins DoorDash</div>
+              <div class="player-index-desc">Super excited to announce that Metis is joining DoorDash! We started Metis with a simple belief: agents fail not because the models are bad, but because there's no learning layer underneath them. No way to improve from real interactions, no</div>
+              <div class="player-index-url" title="https://www.linkedin.com/posts/aryan-shah1_today-we-are-welcoming-the-metis-team-to-activity-7440073534116331520-80H6?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso">www.linkedin.com/posts/aryan-shah1_today…</div>
+            </div>
+            <div class="player-index-right">
+              <div class="player-index-actions">
+                <a class="player-index-link" href="https://www.linkedin.com/posts/aryan-shah1_today-we-are-welcoming-the-metis-team-to-activity-7440073534116331520-80H6?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" target="_blank" rel="noopener" data-sand-click="https://www.linkedin.com/posts/aryan-shah1_today-we-are-welcoming-the-metis-team-to-activity-7440073534116331520-80H6?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-label="Open" title="Open">↗</a>
+                <button type="button" class="ls-btn like-btn" data-sand-like="https://www.linkedin.com/posts/aryan-shah1_today-we-are-welcoming-the-metis-team-to-activity-7440073534116331520-80H6?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                  <span class="like-icon" aria-hidden="true">♥</span><span class="like-count"></span>
+                </button>
+                <button type="button" class="ls-btn save-btn" data-sand-save="https://www.linkedin.com/posts/aryan-shah1_today-we-are-welcoming-the-metis-team-to-activity-7440073534116331520-80H6?utm_source=share&utm_medium=member_desktop&rcm=ACoAADAzLEwB2XMG13vnVkIumvRCIZFaIufsxso" aria-pressed="false">
+                  <span class="save-icon" aria-hidden="true">★</span><span class="save-count"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- PAGE 13 -->
+          <div class="player-index-row" tabindex="0" data-row="12">
+            <div class="player-index-marker"></div>
+            <div class="player-index-imgbox">
+              <div class="player-index-fallback" aria-hidden="true">x.com</div>
+              <img class="player-index-img"
+                src="https://res.cloudinary.com/dtccopacz/image/upload/v1785538553/wvrld/zine-assets/ce20193590c9ecca56726398dd2eac32d8db6ba14536e8c616b57fe70fd36edd.png"
+                alt="andrew pignanelli on Twitter / X"
+                loading="lazy"
+                onerror="this.style.display='none';this.previousElementSibling.style.display='flex';"
+                onload="this.previousElementSibling.style.display='none';"
+              >
+            </div>
+            <div class="player-index-middle">
+              <div class="player-index-title">andrew pignanelli</div>
+              <div class="player-index-desc">Notes from the hard-launch era of AI startups</div>
+              <div class="player-index-url" title="https://x.com/ndrewpignanelli/status/2051323944452411773">x.com/ndrewpignanelli/status/20513239444…</div>
+            </div>
+            <div class="player-index-right">
+              <div class="player-index-actions">
+                <a class="player-index-link" href="https://x.com/ndrewpignanelli/status/2051323944452411773" target="_blank" rel="noopener" data-sand-click="https://x.com/ndrewpignanelli/status/2051323944452411773" aria-label="Open" title="Open">↗</a>
+                <button type="button" class="ls-btn like-btn" data-sand-like="https://x.com/ndrewpignanelli/status/2051323944452411773" aria-pressed="false">
+                  <span class="like-icon" aria-hidden="true">♥</span><span class="like-count"></span>
+                </button>
+                <button type="button" class="ls-btn save-btn" data-sand-save="https://x.com/ndrewpignanelli/status/2051323944452411773" aria-pressed="false">
+                  <span class="save-icon" aria-hidden="true">★</span><span class="save-count"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </nav>
+      </section>
+    </main>
+    <footer class="surf-footer" id="surf-footer">
+      <div class="share-control">
+        <button class="share-btn" id="share-btn" type="button">Share this Surf</button>
+        <span class="copy-feedback" id="copy-feedback">Link copied!</span>
+      </div>
+    </footer>
+  </div>
+  <script>
+    // ---- Static Data for Index / Media coordination ----
+    const NUM_PAGES = 13;
+    let sel = 0; // index of selected page
+
+    // Key selectors
+    const pagerLeft = document.getElementById('pager-left');
+    const pagerRight = document.getElementById('pager-right');
+    const pagerText = document.getElementById('pager-text');
+    const mediaZones = Array.from({length: NUM_PAGES}).map((_,i) => document.getElementById('media-'+i));
+    const indexRows = Array.from(document.querySelectorAll('.player-index-row'));
+
+    // ---- Pager Functions ----
+    function goTo(page) {
+      if (typeof page !== "number") return;
+      // Clamp + loop
+      if (page < 0) page = NUM_PAGES - 1;
+      if (page >= NUM_PAGES) page = 0;
+      // Media zone toggle
+      for (let i = 0; i < NUM_PAGES; ++i) {
+        if (mediaZones[i]) mediaZones[i].hidden = (i !== page);
+      }
+      // Pager text
+      pagerText.textContent = (page+1) + '/' + NUM_PAGES;
+      // Index highlight
+      for (let i = 0; i < indexRows.length; ++i) {
+        if (i === page) {
+          indexRows[i].classList.add('selected');
+          indexRows[i].setAttribute('aria-current', 'true');
+        } else {
+          indexRows[i].classList.remove('selected');
+          indexRows[i].removeAttribute('aria-current');
+        }
+      }
+      sel = page;
+    }
+    function jump(delta) {
+      goTo((sel + delta + NUM_PAGES) % NUM_PAGES);
+    }
+    pagerLeft.addEventListener('click', () => jump(-1));
+    pagerRight.addEventListener('click', () => jump(1));
+    pagerLeft.addEventListener('keydown', e=>{
+      if(e.key==='Enter'||e.key===' ') {e.preventDefault();jump(-1);}
+    });
+    pagerRight.addEventListener('keydown', e=>{
+      if(e.key==='Enter'||e.key===' ') {e.preventDefault();jump(1);}
+    });
+    // Row Selection
+    indexRows.forEach((row, i) => {
+      row.addEventListener('click', (e) => {
+        // Don't steal clicks from open / like / save controls.
+        if (e.target.closest('.player-index-link, .ls-btn, [data-sand-like], [data-sand-save], [data-sand-click]')) return;
+        goTo(i);
+      });
+      row.addEventListener('keydown', e => {
+        if(e.key==="Enter"||e.key===" ") {
+          e.preventDefault();
+          goTo(i);
+        }
+        else if(e.key==="ArrowDown"){
+          e.preventDefault();
+          jump(1);
+        }
+        else if(e.key==="ArrowUp"){
+          e.preventDefault();
+          jump(-1);
+        }
+      });
+    });
+    window.addEventListener('keydown', e => {
+      if (['INPUT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); jump(-1);}
+      if (e.key === 'ArrowRight') {e.preventDefault(); jump(1);}
+    });
+    // ---- Share/Copy Control ----
+    const shareBtn = document.getElementById('share-btn');
+    const feedback = document.getElementById('copy-feedback');
+    shareBtn.addEventListener('click', async ()=>{
+      const link = window.location.href;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: document.title, url: link });
+          feedback.textContent = "Shared!";
+          feedback.classList.add('active');
+        } catch (_) {
+          navigator.clipboard.writeText(link).then(()=> {
+            feedback.textContent = "Link copied!";
+            feedback.classList.add('active');
+          });
+        }
+      } else if(navigator.clipboard) {
+        navigator.clipboard.writeText(link).then(()=> {
+          feedback.textContent = "Link copied!";
+          feedback.classList.add('active');
+        });
+      } else {
+        feedback.textContent = "Copy not supported.";
+        feedback.classList.add('active');
+      }
+      setTimeout(() => feedback.classList.remove('active'), 1800);
+    });
+
+    // Like / Save are owned by the Sand host bridge (data-sand-like / data-sand-save).
+    // Do not attach localStorage handlers — they fight the live counts.
+
+    // Initialization
+    goTo(0);
+  </script>
+</body>
+</html>

@@ -1,0 +1,412 @@
+/* Built from broadsheetSource.ts by scripts/build-forum-skins.ts. Change the source, not this file. */
+
+/*
+ * Broadsheet — a skin by @whereskap.
+ *
+ * Every rule is under the skin's own scope, so none of this exists for a
+ * member who has not picked it. The lockup, the bomb and everything they do
+ * are left exactly as built: nothing here names them.
+ *
+ * THE BRIEF IT WAS MADE FROM, as @whereskap wrote it:
+ *
+ *   Interface & Typographic Direction
+ *
+ *   Design the interface for a private message board composed of exceptionally
+ *   accomplished graphic designers, typographers, and creative practitioners.
+ *   The visual language should reflect the sensibilities of its audience:
+ *   discerning, understated, precise, and editorially sophisticated.
+ *
+ *   The interface should sit somewhere between a contemporary, high-end
+ *   newspaper and a beautifully engineered software product. It should feel
+ *   quietly exclusive without explicitly communicating luxury or exclusivity.
+ *
+ *   Typography. Typography is the primary design material. Establish a
+ *   restrained, highly systematic typographic hierarchy with as few font
+ *   sizes, weights, and styles as possible.
+ *   - Use a refined, neutral sans serif for interface elements, navigation,
+ *     controls, labels, and metadata.
+ *   - Introduce an elegant editorial serif selectively for long-form writing,
+ *     prominent discussions, and editorial content.
+ *   - Limit the typographic system to two typefaces, three or four font
+ *     sizes, and two primary weights wherever possible.
+ *   - Prioritize legibility, optical alignment, considered tracking, and
+ *     generous line heights.
+ *   - Establish hierarchy through placement, spacing, and proportion rather
+ *     than excessive variation in size, weight, or color.
+ *   - Avoid unnecessarily oversized headings, excessively small metadata, and
+ *     decorative typography.
+ *
+ *   Layout & Spatial System. The interface should feel exceptionally
+ *   spacious, composed, and breathable. Negative space should be treated as
+ *   an intentional structural element.
+ *   - Utilize 100% of the browser viewport, avoiding an unnecessarily
+ *     constrained outer container.
+ *   - Establish a fluid, responsive grid with consistent margins, gutters,
+ *     and alignment.
+ *   - Constrain individual reading columns where necessary to maintain
+ *     comfortable line lengths.
+ *   - Use generous padding and vertical rhythm without sacrificing
+ *     information density.
+ *   - Maintain spatial and typographic consistency across every page,
+ *     component, and interaction.
+ *
+ *   Responsive Behavior. Design the interface as an inherently fluid system
+ *   rather than a desktop composition adapted for smaller screens. Layouts
+ *   should reorganize naturally across viewport sizes. On mobile devices and
+ *   compressed browser windows, the interface should feel equally
+ *   intentional, native, and complete. Preserve the same visual language,
+ *   typographic proportions, and spatial logic across devices.
+ *
+ *   Visual Language. The aesthetic should be minimalist, editorial,
+ *   technical, and quietly chic.
+ *   - Predominantly monochromatic, with a restrained use of color where
+ *     functionally necessary.
+ *   - Fine rules, subtle dividers, and precise structural alignment.
+ *   - Minimal ornamentation, iconography, and visual noise.
+ *   - Avoid gratuitous cards, rounded containers, shadows, gradients, badges,
+ *     and decorative treatments.
+ *   - Favor open compositions over heavily compartmentalized interfaces.
+ *   - Make interactive elements immediately recognizable without drawing
+ *     unnecessary attention to them.
+ *
+ *   Design Principles. The interface should communicate sophistication
+ *   through restraint, not embellishment. Every detail should feel
+ *   deliberate, but nothing should feel overworked. Favor uniformity over
+ *   variety, rhythm over ornament, clarity over expression, and precision
+ *   over novelty. Establish a coherent set of design tokens and apply them
+ *   rigorously throughout the entire experience.
+ *
+ *   The result should feel timeless, intelligent, and contemporary —
+ *   combining the editorial sensibility of an independent design
+ *   publication, the typographic discipline of Swiss modernism, and the
+ *   functional precision of a well-engineered digital instrument.
+ *
+ *   Design for people who notice everything, but prefer to see very little.
+ */
+
+/* ------------------------------------------------------------------ tokens
+ * Two typefaces: the club's own sans for the instrument, a serif for reading.
+ * Four sizes. Two weights of each face. Two tones of one ink, and one rule.
+ */
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-board {
+  --bs-sans: 'Relative', sans-serif;
+  --bs-serif: var(--forum-skin-serif), 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --bs-s: 13px;
+  --bs-m: 15px;
+  --bs-l: 19px;
+  --bs-xl: 30px;
+  --bs-ink: #ededed;
+  --bs-dim: rgba(237, 237, 237, 0.6);
+  --bs-rule: rgba(237, 237, 237, 0.16);
+  --bs-margin: clamp(20px, 4vw, 64px);
+  --bs-gutter: clamp(24px, 3.2vw, 56px);
+  --bs-measure: 580px;
+  --fff-ink: var(--bs-ink);
+  --fff-dim: var(--bs-dim);
+  --fff-faint: var(--bs-dim);
+  --fff-line: var(--bs-rule);
+  --fff-col: calc(100% - 2 * var(--bs-margin));
+  font-family: var(--bs-sans);
+  font-size: var(--bs-m);
+  line-height: 1.45;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+}
+
+/* ------------------------------------------------------------------ the grid
+ * The whole window, in twelve: two columns for the rail, ten for the page.
+ * Inside the page a post keeps its author close: a column just wide enough for
+ * a face and a name, then what they said, however wide the window is.
+ */
+
+@media (min-width: 721px) {
+  #forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-board-main {
+    grid-template-columns: minmax(168px, 2fr) minmax(0, 10fr);
+    gap: var(--bs-gutter);
+  }
+
+  #forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-comment {
+    grid-template-columns: 136px minmax(0, 1fr);
+    column-gap: 24px;
+  }
+}
+
+/* ------------------------------------------------------------------ the rail */
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-rail-nav,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-rail-item,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-topics a:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)) {
+  font-size: var(--bs-m);
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-topic-count,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-active,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-active-label,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-active-row {
+  font-size: var(--bs-s);
+}
+
+/* Topics are named, not pictured. */
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-mark {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ page head */
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-page-head {
+  font-size: var(--bs-m);
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-page-head h1:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)) {
+  font-size: var(--bs-m);
+  font-weight: 700;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-thread-title,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-page-head h1.forum-thread-title {
+  max-width: 26em;
+  font-family: var(--bs-serif);
+  font-size: var(--bs-xl);
+  font-weight: 400;
+  line-height: 1.16;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-thread-byline {
+  margin-top: 12px;
+  color: var(--bs-dim);
+  font-size: var(--bs-s);
+}
+
+/* ------------------------------------------------------------------ the index */
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-table th:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)) {
+  color: var(--bs-dim);
+  font-size: var(--bs-s);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-discussion-title {
+  font-family: var(--bs-serif);
+  font-size: var(--bs-l);
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: -0.004em;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-discussion-meta,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-discussion-excerpt,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-last,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-last-time,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-last-name {
+  color: var(--bs-dim);
+  font-size: var(--bs-s);
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-reply-count,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-col-views {
+  font-size: var(--bs-m);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ a post */
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-comment-name {
+  font-size: var(--bs-m);
+  font-weight: 700;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-comment-role {
+  color: var(--bs-dim);
+  font-size: var(--bs-s);
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-comment-text {
+  max-width: var(--bs-measure);
+  font-family: var(--bs-serif);
+  font-size: var(--bs-l);
+  line-height: 1.58;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-comment-text .forum-md {
+  gap: 0.85em;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-comment-text strong:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)) {
+  font-weight: 600;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-comment-text .forum-md-list li + li:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)) {
+  margin-top: 0.3em;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-post-actions,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-post-actions button:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)),
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-post-actions a:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)),
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-comment-link,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-comment-empty {
+  font-family: var(--bs-sans);
+  font-size: var(--bs-s);
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-quote {
+  max-width: var(--bs-measure);
+  border-radius: 0;
+  font-size: var(--bs-s);
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-quote .forum-name {
+  font-size: var(--bs-s);
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-spoiler {
+  border-radius: 0;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-spoiler-label {
+  font-family: var(--bs-sans);
+  font-size: var(--bs-s);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ writing
+ * You write in the face you will be read in.
+ */
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-compose {
+  max-width: 760px;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-compose label:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)),
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-compose-meta,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-edit-hint {
+  color: var(--bs-dim);
+  font-size: var(--bs-s);
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-compose textarea:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)),
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-compose-title {
+  border-radius: 0;
+  font-family: var(--bs-serif);
+  font-size: var(--bs-l);
+  line-height: 1.5;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-compose-title {
+  font-weight: 600;
+}
+
+/* Controls are plain rectangles: recognizable, and no more than that. */
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-stage button:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)),
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-stage input:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)),
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-stage select:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)),
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-stage textarea:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)),
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-stage .forum-new,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-stage .forum-page-new {
+  border-radius: 0;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-compose-post,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-md-btn,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-compose-image,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-text-button {
+  font-family: var(--bs-sans);
+  font-size: var(--bs-m);
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-md-btn,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-compose-image {
+  font-size: var(--bs-s);
+}
+
+/* ------------------------------------------------------------------ one voice
+ * Whatever a page borrows from elsewhere in the site speaks in these two faces.
+ */
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-board {
+  font-weight: 400;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-stage h1:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)),
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-stage h2:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)),
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-stage h3:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)) {
+  font-family: var(--bs-sans);
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-stage strong:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)),
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-stage b:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)) {
+  font-family: inherit;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-avatar-fallback {
+  font-family: var(--bs-sans);
+}
+
+/* ------------------------------------------------------------------ members */
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-members-labels,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-members-labels span:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)) {
+  color: var(--bs-dim);
+  font-size: var(--bs-s);
+  letter-spacing: 0.02em;
+}
+
+/* ------------------------------------------------------------------ settings, profile */
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .olde-settings-pane-title,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-skins-title,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-bio-copy h1:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)) {
+  font-size: var(--bs-m);
+  font-weight: 700;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-settings-page .sand-modal-field > span:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)),
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-settings-page .olde-settings-label,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-settings-page .olde-settings-notice,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-topic-choose span:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)) {
+  font-size: var(--bs-s);
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-settings-page .sand-modal-input:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)),
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-settings-page .sand-modal-btn:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)),
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-settings-page .olde-settings-add,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-settings-page .olde-settings-pane > .olde-settings-hint,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-skins-hint {
+  font-family: var(--bs-sans);
+  font-size: var(--bs-m);
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-settings-page .sand-modal-btn.primary:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)) {
+  font-weight: 700;
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-banner,
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-banner img:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)),
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-banner *:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)) {
+  border-radius: 0;
+}
+
+/* ------------------------------------------------------------------ small screens
+ * The same faces, sizes and rules. Only the arrangement changes, and the forum
+ * already rearranges itself; these keep that tidy without the topic pictures.
+ */
+
+@media (max-width: 720px) {
+  /* The line under a title starts with the topic's name now that its picture is gone. */
+
+  #forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-discussion-meta > .forum-mark + *:where(:not(.forum-lockup, .forum-lockup *, .forum-bomb-void, [class*='forum-gate'], [class*='forum-gate'] *)) {
+    margin-left: var(--sep);
+  }
+}
+
+#forum-skin[data-forum-skin='broadsheet']:not([data-skin-live]) .forum-lockup {
+  --fff-ink: #ededed;
+  --fff-dim: rgba(237, 237, 237, 0.5);
+  --fff-faint: rgba(237, 237, 237, 0.4);
+  --fff-line: rgba(237, 237, 237, 0.12);
+}

@@ -1,0 +1,518 @@
+/* The chatroom: a tab at the right edge, and the pane it opens. */
+.forum-board {
+  --chat-w: 340px;
+}
+
+.forum-chat-tab {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: #3ddc84;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.forum-chat-tab:hover,
+.forum-chat-tab:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The pane has its own way out. */
+.forum-chat-tab.is-open {
+  display: none;
+}
+
+.forum-chat-count {
+  min-width: 17px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: #ff5a36;
+  color: #0a0a0a;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 13px;
+  text-align: center;
+}
+
+.forum-chat {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 44;
+  display: flex;
+  flex-direction: column;
+  width: var(--chat-w);
+  border-left: 1px solid var(--fff-line);
+  background: #0a0a0a;
+  color: var(--fff-ink);
+  font-family: var(--house-body, inherit);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+/* The left edge is a handle: no mark on it, only the hand. */
+.forum-chat-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  z-index: 2;
+  width: 10px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.forum-chat-grip.is-dragging {
+  cursor: grabbing;
+}
+
+.forum-chat:has(.forum-chat-grip.is-dragging) {
+  user-select: none;
+}
+
+@media (max-width: 720px) {
+  .forum-chat-grip {
+    display: none;
+  }
+}
+
+/* On a wide window the page makes room instead of being covered. */
+@media (min-width: 1100px) {
+  .forum-board:has(.forum-chat) {
+    padding-right: var(--chat-w);
+  }
+}
+
+.forum-chat-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--fff-line);
+  font-family: var(--house-sans, inherit);
+  font-size: 13px;
+  line-height: 1;
+}
+
+.forum-chat-shut {
+  /* Room to hit the arrow, without moving it. */
+  margin: -10px;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: var(--fff-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.forum-chat-shut:hover,
+.forum-chat-shut:focus-visible {
+  color: var(--fff-ink);
+}
+
+.forum-chat-log {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px;
+}
+
+/* A short conversation sits at the bottom, next to the box. */
+.forum-chat-lines {
+  flex: none;
+  margin-top: auto;
+}
+
+.forum-chat-note,
+.forum-chat-day {
+  margin: 0;
+  color: var(--fff-faint);
+  font-family: var(--house-sans, inherit);
+  font-size: 13px;
+}
+
+.forum-chat-day {
+  margin: 14px 0 2px;
+  text-align: center;
+}
+
+.forum-chat-day:first-child {
+  margin-top: 0;
+}
+
+.forum-chat-line {
+  margin-top: 12px;
+}
+
+.forum-chat-line {
+  position: relative;
+}
+
+/* The words of a line, under its name when it has one. The hover row stands on top of this,
+   so it is always the same distance from the words and never over them. */
+.forum-chat-said {
+  position: relative;
+}
+
+.forum-chat-edited {
+  color: var(--fff-faint);
+  font-family: var(--house-sans, inherit);
+  font-size: 12px;
+}
+
+/* Edit and delete, on a member's own lines: out of the way until the line is pointed at. */
+.forum-chat-acts,
+.forum-chat-edit-acts {
+  display: flex;
+  gap: 10px;
+  font-family: var(--house-sans, inherit);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.forum-chat-acts {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  align-items: center;
+  padding: 0 0 0 10px;
+  background: #0a0a0a;
+  opacity: 0;
+  /* Unseen, it lies over the end of the line above: let the pointer through to that. */
+  pointer-events: none;
+}
+
+.forum-chat-line:hover .forum-chat-acts,
+.forum-chat-line.is-picking .forum-chat-acts,
+.forum-chat-acts:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The house emoji in the hover row: quiet until pointed at, like the ones under a post. */
+.forum-chat-acts .forum-chat-act-emoji {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+}
+
+.forum-chat-act-emoji .forum-reaction-emoji {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.forum-chat-act-emoji:hover .forum-reaction-emoji,
+.forum-chat-act-emoji:focus-visible .forum-reaction-emoji {
+  filter: none;
+  opacity: 1;
+}
+
+.forum-chat-acts .forum-reaction-more {
+  margin: 0 2px 0 -4px;
+}
+
+/* The line this one answers, on one row above it; and the same above the box while answering. */
+.forum-chat-reply-to,
+.forum-chat-replying {
+  overflow: hidden;
+  color: var(--fff-dim);
+  font-family: var(--house-sans, inherit);
+  font-size: 12px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.forum-chat-reply-to {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.forum-chat-reply-to:hover,
+.forum-chat-reply-to:focus-visible {
+  color: var(--fff-ink);
+}
+
+.forum-chat-reply-to span,
+.forum-chat-replying span span {
+  color: var(--fff-faint);
+}
+
+.forum-chat-replying {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 16px 0;
+  border-top: 1px solid var(--fff-line);
+}
+
+.forum-chat-replying > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.forum-chat-replying button {
+  flex: none;
+  margin: -8px -10px;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  color: var(--fff-dim);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.forum-chat-replying button:hover,
+.forum-chat-replying button:focus-visible {
+  color: var(--fff-ink);
+}
+
+/* One rule above the two of them, not one between. */
+.forum-chat-replying + .forum-chat-form {
+  border-top: 0;
+}
+
+/* Pictures in a line: small, as tall as the ones on the front page, whole and at their own shape. */
+.forum-chat-pictures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* A wide one may run a little wider, so it is not shrunk to a sliver. */
+.forum-chat-pictures .forum-row-image img {
+  max-width: 88px;
+}
+
+/* A tweet, a video or a page card under a line, cut down to fit the pane. */
+.forum-board .forum-chat .forum-embeds {
+  max-width: 100%;
+  margin-top: 6px;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.forum-board .forum-chat .forum-embeds > * {
+  max-width: 100%;
+}
+
+/* The emoji members have put on a line, under it. */
+.forum-chat-reactions {
+  display: flex;
+  margin-top: 2px;
+  font-family: var(--house-sans, inherit);
+}
+
+/* The picker spans the pane, hung from the line it is for. */
+.forum-chat-line .forum-reaction-tray {
+  right: 0;
+  left: 0;
+  z-index: 5;
+  width: auto;
+}
+
+.forum-chat-acts button,
+.forum-chat-edit-acts button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fff-faint);
+  font: inherit;
+  cursor: pointer;
+}
+
+.forum-chat-acts button:hover,
+.forum-chat-acts button:focus-visible,
+.forum-chat-edit-acts button:hover,
+.forum-chat-edit-acts button:focus-visible {
+  color: var(--fff-ink);
+}
+
+.forum-chat-edit-acts button:disabled {
+  color: var(--fff-faint);
+  cursor: default;
+}
+
+.forum-chat-edit .forum-chat-box {
+  display: block;
+  width: 100%;
+  padding: 0 0 4px;
+  border-bottom: 1px solid var(--fff-line);
+}
+
+.forum-chat-edit-acts {
+  margin-top: 6px;
+}
+
+/* Nothing to point with: the two words sit under the line instead. */
+@media (hover: none) {
+  .forum-chat-acts {
+    position: static;
+    padding: 2px 0;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Only the face that opens the picker: four emoji under every line would be a wall. */
+  .forum-chat-acts .forum-chat-act-emoji {
+    display: none;
+  }
+
+  .forum-chat-acts .forum-reaction-more {
+    margin-left: -4px;
+  }
+}
+
+.forum-chat-line.is-run {
+  margin-top: 3px;
+}
+
+.forum-chat-line.is-pending {
+  opacity: 0.5;
+}
+
+.forum-chat-who {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 1px;
+  font-family: var(--house-sans, inherit);
+  font-size: 13px;
+}
+
+.forum-chat-who a,
+.forum-chat-who span {
+  color: var(--fff-dim);
+  text-decoration: none;
+}
+
+.forum-chat-who a:hover {
+  color: var(--fff-ink);
+}
+
+.forum-chat-who time {
+  color: var(--fff-faint);
+  font-size: 12px;
+}
+
+.forum-chat-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.forum-chat-text a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.forum-chat-error {
+  margin: 0;
+  padding: 8px 16px;
+  border: 0;
+  border-top: 1px solid var(--fff-line);
+  background: none;
+  color: var(--fff-dim);
+  font-family: var(--house-sans, inherit);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.forum-chat-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--fff-line);
+}
+
+.forum-chat-box {
+  flex: 1 1 0;
+  min-width: 0;
+  max-height: 120px;
+  padding: 6px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  color: var(--fff-ink);
+  font: inherit;
+  /* Grows with what is typed, where the browser knows how. */
+  field-sizing: content;
+}
+
+.forum-chat-box::placeholder {
+  color: var(--fff-faint);
+}
+
+.forum-chat-send {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--fff-ink);
+  font-family: var(--house-sans, inherit);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.forum-chat-send:disabled {
+  color: var(--fff-faint);
+  cursor: default;
+}
+
+/* Phones: the room takes the screen, above the bar of account links. */
+@media (max-width: 720px) {
+  .forum-chat {
+    left: 0;
+    /* Over the bomb in the lockup, which otherwise shows through. */
+    z-index: 70;
+    bottom: calc(var(--fff-bar) + env(safe-area-inset-bottom));
+    width: auto;
+    border-left: 0;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .forum-chat-tab {
+    top: calc(8px + env(safe-area-inset-top));
+    right: 8px;
+    /* It rides over the page as it scrolls, so it carries its own ground. */
+    padding: 8px 10px;
+    border-radius: 999px;
+    background: #0a0a0a;
+  }
+
+  .forum-chat-form {
+    padding-bottom: 10px;
+  }
+
+  /* Smaller than 16px and a phone zooms the page when the box is pressed. */
+  .forum-chat-box {
+    font-size: 16px;
+  }
+}

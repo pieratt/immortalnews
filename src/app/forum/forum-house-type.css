@@ -1,0 +1,293 @@
+/*
+ * House type: the sizes, spacing and page layout of @whereskap's Broadsheet,
+ * brought into the club as built, with the club's own faces.
+ *
+ * From Broadsheet: the scale of sizes, the line heights, the reading measure,
+ * the room around a post, and the page itself: the whole window wide, two
+ * columns of twelve for the rail and ten for the page. Left with Broadsheet:
+ * its serif, square corners, two-tone ink, and topics without their pictures.
+ *
+ * The faces: Relative for the interface, Favorit Extended for headlines and
+ * Favorit for posts.
+ *
+ * Everything is under #forum-skin so it holds over the older rules without
+ * each one being rewritten. A skin's own rules are more specific still, so a
+ * member wearing one sees no change. Nothing here names the lockup or the
+ * bomb. To go back to the old look, take this file's import out of layout.tsx.
+ */
+/* Favorit Extended: the headline face, for the title of the page you are on. */
+@font-face {
+  font-family: 'Favorit Extended';
+  src: url('/font/Favorit%20Extended%20Regular/Favorit-RegularExtended.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Favorit Extended';
+  src: url('/font/Favorit%20Extended%20Bold/Favorit-BoldExtended.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Favorit: what posts are read and written in, and a thread's name in the list. */
+@font-face {
+  font-family: 'Favorit';
+  src: url('/font/Favorit%20Regular/Favorit-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Favorit';
+  src: url('/font/Favorit%20Italic/Favorit-RegularIta.otf') format('opentype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Favorit';
+  src: url('/font/Favorit%20Bold/Favorit-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Favorit';
+  src: url('/font/Favorit%20Bold%20Italic/Favorit-BoldIta.otf') format('opentype');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+#forum-skin .forum-board {
+  --house-head: 'Favorit Extended', 'Relative', sans-serif;
+  --house-sans: 'Relative', sans-serif;
+  --house-body: 'Favorit', 'Relative', sans-serif;
+  --house-s: 13px; /* labels and metadata */
+  --house-m: 15px; /* the interface */
+  --house-l: 17px; /* reading */
+  --house-xl: 30px; /* the title of the page you are on */
+  --house-measure: 580px; /* about 68 characters of the reading size */
+  --house-margin: clamp(20px, 4vw, 64px);
+  --house-gutter: clamp(24px, 3.2vw, 56px);
+  font-size: var(--house-m);
+  line-height: 1.45;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+}
+
+/* ------------------------------------------------------------------ the grid
+ * The whole window, in twelve: two columns for the rail, ten for the page.
+ * A phone keeps the arrangement it already had.
+ */
+@media (min-width: 721px) {
+  #forum-skin .forum-board {
+    --fff-col: calc(100% - 2 * var(--house-margin));
+  }
+
+  #forum-skin .forum-board .forum-board-main {
+    grid-template-columns: minmax(168px, 2fr) minmax(0, 10fr);
+    gap: var(--house-gutter);
+  }
+}
+
+/* ------------------------------------------------------------------ the rail */
+#forum-skin .forum-board .forum-rail-nav,
+#forum-skin .forum-board .forum-rail-item,
+#forum-skin .forum-board .forum-topics a {
+  font-size: var(--house-m);
+}
+
+#forum-skin .forum-board .forum-topic-count,
+#forum-skin .forum-board .forum-active,
+#forum-skin .forum-board .forum-active-label,
+#forum-skin .forum-board .forum-active-row {
+  font-size: var(--house-s);
+}
+
+/* ------------------------------------------------------------------ page head */
+#forum-skin .forum-board .forum-page-head {
+  font-size: var(--house-m);
+}
+
+#forum-skin .forum-board .forum-page-head h1 {
+  font-family: var(--house-head);
+  font-size: var(--house-m);
+  font-weight: 700;
+}
+
+#forum-skin .forum-board .forum-thread-title,
+#forum-skin .forum-board .forum-page-head h1.forum-thread-title {
+  max-width: 24em;
+  font-family: var(--house-head);
+  font-size: var(--house-xl);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+#forum-skin .forum-board .forum-thread-byline {
+  margin-top: 12px;
+  font-size: var(--house-s);
+}
+
+/* ------------------------------------------------------------------ the index */
+#forum-skin .forum-board .forum-table th {
+  font-size: var(--house-s);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+#forum-skin .forum-board .forum-discussion-title {
+  font-family: var(--house-body);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+}
+
+#forum-skin .forum-board .forum-discussion-meta,
+#forum-skin .forum-board .forum-discussion-excerpt,
+#forum-skin .forum-board .forum-last,
+#forum-skin .forum-board .forum-last-time,
+#forum-skin .forum-board .forum-last-name {
+  font-size: var(--house-s);
+}
+
+#forum-skin .forum-board .forum-reply-count,
+#forum-skin .forum-board .forum-col-views {
+  font-size: var(--house-m);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ a post */
+@media (min-width: 721px) {
+  #forum-skin .forum-board .forum-comment {
+    grid-template-columns: 136px minmax(0, 1fr);
+    column-gap: 24px;
+  }
+}
+
+#forum-skin .forum-board .forum-comment-name {
+  font-size: var(--house-m);
+  font-weight: 700;
+}
+
+#forum-skin .forum-board .forum-comment-role {
+  font-size: var(--house-s);
+}
+
+#forum-skin .forum-board .forum-comment-text {
+  max-width: var(--house-measure);
+  font-family: var(--house-body);
+  font-size: var(--house-l);
+  line-height: 1.58;
+}
+
+#forum-skin .forum-board .forum-comment-text .forum-md {
+  gap: 0.85em;
+}
+
+#forum-skin .forum-board .forum-comment-text strong {
+  font-weight: 700;
+}
+
+#forum-skin .forum-board .forum-comment-text .forum-md-list li + li {
+  margin-top: 0.3em;
+}
+
+#forum-skin .forum-board .forum-post-actions,
+#forum-skin .forum-board .forum-post-actions button,
+#forum-skin .forum-board .forum-post-actions a,
+#forum-skin .forum-board .forum-comment-link,
+#forum-skin .forum-board .forum-comment-empty {
+  font-family: var(--house-sans);
+  font-size: var(--house-s);
+}
+
+#forum-skin .forum-board .forum-quote {
+  max-width: var(--house-measure);
+  font-size: var(--house-s);
+}
+
+#forum-skin .forum-board .forum-quote .forum-name {
+  font-size: var(--house-s);
+}
+
+#forum-skin .forum-board .forum-spoiler-label {
+  font-family: var(--house-sans);
+  font-size: var(--house-s);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ writing
+ * You write in the face you will be read in.
+ */
+#forum-skin .forum-board .forum-compose {
+  max-width: 760px;
+}
+
+#forum-skin .forum-board .forum-compose label,
+#forum-skin .forum-board .forum-compose-meta,
+#forum-skin .forum-board .forum-edit-hint {
+  font-size: var(--house-s);
+}
+
+#forum-skin .forum-board .forum-compose textarea,
+#forum-skin .forum-board .forum-compose-title {
+  font-family: var(--house-body);
+  font-size: var(--house-l);
+  line-height: 1.5;
+}
+
+#forum-skin .forum-board .forum-compose-title {
+  font-weight: 700;
+}
+
+#forum-skin .forum-board .forum-compose-post,
+#forum-skin .forum-board .forum-text-button {
+  font-family: var(--house-sans);
+  font-size: var(--house-m);
+}
+
+#forum-skin .forum-board .forum-md-btn,
+#forum-skin .forum-board .forum-compose-image {
+  font-family: var(--house-sans);
+  font-size: var(--house-s);
+}
+
+/* ------------------------------------------------------------------ members, settings, profile */
+#forum-skin .forum-board .forum-members-labels,
+#forum-skin .forum-board .forum-members-labels span {
+  font-size: var(--house-s);
+  letter-spacing: 0.02em;
+}
+
+#forum-skin .forum-board .olde-settings-pane-title,
+#forum-skin .forum-board .forum-skins-title,
+#forum-skin .forum-board .forum-bio-copy h1 {
+  font-size: var(--house-m);
+  font-weight: 700;
+}
+
+#forum-skin .forum-board .forum-settings-page .sand-modal-field > span,
+#forum-skin .forum-board .forum-settings-page .olde-settings-label,
+#forum-skin .forum-board .forum-settings-page .olde-settings-notice,
+#forum-skin .forum-board .forum-topic-choose span {
+  font-size: var(--house-s);
+}
+
+#forum-skin .forum-board .forum-settings-page .sand-modal-input,
+#forum-skin .forum-board .forum-settings-page .sand-modal-btn,
+#forum-skin .forum-board .forum-settings-page .olde-settings-add,
+#forum-skin .forum-board .forum-settings-page .olde-settings-pane > .olde-settings-hint,
+#forum-skin .forum-board .forum-skins-hint {
+  font-size: var(--house-m);
+}

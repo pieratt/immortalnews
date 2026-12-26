@@ -1,0 +1,337 @@
+/* Immortal: a front page for beauty and wisdom, after the Drudge
+   Report. White ground, black ink, four ruled columns, and type any
+   machine already has: Times throughout, in one size, with names and
+   dates a step smaller; the title is Times too, drawn out wide. */
+
+/* The page is the whole window: none of the site's rails. */
+html:root:has(.olde .immortal) {
+  background: #fff !important;
+}
+
+html:root:has(.olde .immortal) body,
+.olde:has(.immortal),
+.olde:has(.immortal) .olde-frame,
+.olde:has(.immortal) .olde-main {
+  background: transparent !important;
+}
+
+.olde-frame:has(.immortal) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.olde-frame:has(.immortal) .olde-main {
+  grid-column: 1;
+  width: 100%;
+  border-left: none;
+  border-right: none;
+}
+
+.olde:has(.immortal) .olde-west > .olde-west-nav,
+.olde:has(.immortal) .olde-page-fade,
+.olde:has(.immortal) .olde-legal-corner {
+  display: none;
+}
+
+.olde .immortal {
+  --ot-ink: #000;
+  --ot-ground: #fff;
+  --ot-red: #c00000;
+  --ot-serif: 'Times New Roman', Times, serif;
+  /* The day's feature, across two columns. */
+  --ot-large: 36px;
+  /* The one size passages and headlines are set in. */
+  --ot-size: 16px;
+  /* Names under them, the days along the top, the date. */
+  --ot-small: 13px;
+  /* The space to either side of a column's contents. Two of them part two columns. */
+  --ot-gutter: 22px;
+
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1360px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 28px 18px 96px;
+  background: var(--ot-ground);
+  color: var(--ot-ink);
+  font-family: var(--ot-serif) !important;
+  font-size: var(--ot-size) !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  line-height: 1.3;
+  text-align: left;
+}
+
+/* The site sets one face on every element, by force. Here each thing
+   takes its type from what it stands in, and the rules below say the rest. */
+.olde .immortal * {
+  font-family: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  font-style: inherit !important;
+  letter-spacing: inherit !important;
+  text-transform: inherit !important;
+}
+
+.olde .immortal *,
+.olde .immortal *::before,
+.olde .immortal *::after {
+  box-sizing: border-box;
+}
+
+.olde .immortal a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+.olde .immortal a:hover {
+  color: var(--ot-red);
+  text-decoration: underline;
+}
+
+.olde .immortal blockquote,
+.olde .immortal h1,
+.olde .immortal h2,
+.olde .immortal p {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The very top: the date, and something that happened on it. */
+
+.olde .immortal .ot-top {
+  padding: 0 var(--ot-gutter) 20px;
+  text-align: center;
+}
+
+.olde .immortal .ot-date {
+  font-size: var(--ot-small) !important;
+}
+
+.olde .immortal .ot-fact {
+  max-width: 46em;
+  margin: 6px auto 0;
+  text-wrap: balance;
+}
+
+/* The title: Times capitals drawn out to twice their width, so the
+   word is short and fills the page from the first column to the last.
+   It is a drawing of type, which is how it can be stretched to fit. */
+
+.olde .immortal .ot-mast {
+  padding: 0 var(--ot-gutter);
+}
+
+.olde .immortal .ot-mast svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.olde .immortal .ot-mast text {
+  fill: currentColor;
+  font-family: var(--ot-serif) !important;
+  /* Half the drawing's width when set plain: stretching it to fit doubles it. */
+  font-size: 91.8px !important;
+}
+
+/* The days, under the title: today, then the few before it. */
+
+.olde .immortal .ot-days {
+  padding: 14px var(--ot-gutter) 20px;
+  font-size: var(--ot-small) !important;
+  text-align: center;
+}
+
+/* One thing on the page. */
+
+.olde .immortal .ot-item {
+  position: relative;
+}
+
+.olde .immortal blockquote {
+  text-wrap: pretty;
+}
+
+/* Who and what, under a passage or a picture: small. */
+.olde .immortal .ot-by {
+  margin-top: 7px;
+  font-size: var(--ot-small) !important;
+}
+
+.olde .immortal .ot-caption {
+  margin-top: 8px;
+}
+
+.olde .immortal .ot-picture + .ot-head {
+  margin-top: 8px;
+}
+
+.olde .immortal .ot-head + .ot-by {
+  margin-top: 2px;
+}
+
+/* A picture is as wide as its column, at its own shape. */
+
+.olde .immortal .ot-picture,
+.olde .immortal .ot-picture img {
+  display: block;
+  width: 100%;
+}
+
+.olde .immortal .ot-picture img {
+  height: auto;
+  background: #f1f1f1;
+}
+
+/* A film plays in a frame as wide as its column: YouTube's own player,
+   or the browser's for a clip kept as a file. */
+
+.olde .immortal .ot-film {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  background: #000;
+}
+
+/* Four plain columns, a rule between two and over each thing in them.
+   The first two stand together under the day's feature, which is set
+   across both. */
+
+.olde .immortal .ot-columns,
+.olde .immortal .ot-pair {
+  display: flex;
+  align-items: stretch;
+}
+
+.olde .immortal .ot-column {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.olde .immortal .ot-wide {
+  display: flex;
+  flex: 2 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.olde .immortal .ot-pair {
+  flex: 1 1 auto;
+}
+
+.olde .immortal .ot-columns > * + *,
+.olde .immortal .ot-pair > * + * {
+  border-left: 1px solid var(--ot-ink);
+}
+
+.olde .immortal .ot-columns .ot-item {
+  margin: 0 var(--ot-gutter);
+  padding: 16px 0 20px;
+  border-top: 1px solid var(--ot-ink);
+}
+
+/* The feature: a passage in large type, or a picture two columns wide. */
+
+.olde .immortal .ot-feature.ot-quote {
+  padding: 22px 0 28px;
+}
+
+.olde .immortal .ot-feature blockquote {
+  font-size: var(--ot-large) !important;
+  letter-spacing: -0.015em !important;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.olde .immortal .ot-feature.ot-quote .ot-by {
+  margin-top: 14px;
+}
+
+/* The foot: the way in, for someone not signed in. */
+
+.olde .immortal .ot-foot {
+  padding: 28px var(--ot-gutter) 0;
+  font-size: var(--ot-small) !important;
+  text-align: center;
+}
+
+/* An editor's mark to take a thing off the page. */
+
+.olde .immortal .ot-off {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--ot-ink);
+  border-radius: 0;
+  background: var(--ot-ground);
+  color: var(--ot-ink);
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.olde .immortal .ot-item:hover .ot-off,
+.olde .immortal .ot-off:focus-visible {
+  opacity: 1;
+}
+
+.olde .immortal .ot-off:hover {
+  background: var(--ot-red);
+  border-color: var(--ot-red);
+  color: #fff;
+}
+
+/* A middling screen: two columns. The feature and the first two
+   stand over the last two. */
+@media (max-width: 1040px) {
+  .olde .immortal .ot-columns {
+    flex-wrap: wrap;
+  }
+
+  .olde .immortal .ot-wide {
+    flex: 0 0 100%;
+  }
+
+  .olde .immortal .ot-columns > .ot-column {
+    flex: 0 0 50%;
+  }
+
+  .olde .immortal .ot-wide + .ot-column {
+    border-left: 0;
+  }
+}
+
+/* A narrow screen: one column. The columns fall away and every thing
+   takes its place in page order, which each carries as its `order`:
+   the feature first. */
+@media (max-width: 620px) {
+  .olde .immortal {
+    --ot-gutter: 4px;
+    --ot-large: 28px;
+    padding: 18px 14px 72px;
+  }
+
+  .olde .immortal .ot-columns {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .olde .immortal .ot-wide,
+  .olde .immortal .ot-pair,
+  .olde .immortal .ot-column {
+    display: contents;
+  }
+}

@@ -1,0 +1,49 @@
+---
+description: Process for creating a handoff document when switching to a new chat
+alwaysApply: true
+---
+
+# Handoff Process
+
+When the user says "handoff" or "create a handoff", follow this process:
+
+## 1. Create Handoff Document
+Write a `docs/handoff-YYYY-MM-DD.md` with:
+
+### Current State
+- What was just built or changed
+- What's working, what's broken
+- Any in-progress work or pending TODOs
+
+### Active Decisions
+- Recent design/architecture decisions and WHY they were made
+- Things that were tried and rejected (and why)
+- User preferences discovered during the session
+
+### Next Steps
+- What the user was about to work on
+- Any ideas discussed but not yet built
+- Known issues to address
+
+## 2. Update Rules
+Review the conversation for any new patterns that should be added to `.cursor/rules/`:
+- New design principles the user expressed
+- New code conventions discovered
+- New gotchas or "don't do this" lessons
+- New naming decisions
+
+Add these to the appropriate existing rule file, or create a new one if the topic is distinct.
+
+## 3. Commit to a Handoff Branch
+- Create or switch to a branch named `dev` (keeps work off main/production)
+- Stage all changes and commit with a descriptive message summarizing the session's work
+- **Do NOT push to origin** unless the user explicitly asks
+- **Do NOT merge into main** — that's a separate, intentional step when the user is ready to deploy
+- Tell the user: "Your work is saved on the `dev` branch. When you're ready to deploy, you can merge into main."
+
+## 4. Provide the Handoff
+Tell the user:
+- The handoff doc path so they can reference it or paste it into the new chat
+- What rules were updated
+- A 2-3 sentence "elevator pitch" they can paste into a new chat to orient it quickly
+- Confirm the branch name and commit hash for reference

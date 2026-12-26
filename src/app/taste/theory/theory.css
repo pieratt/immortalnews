@@ -1,0 +1,799 @@
+/*
+ * p(taste), a theory of taste. Sits inside the Taste.Tennis shell (a black
+ * page and a 560px column). The essay is set in Geist and its numbers and
+ * labels in Geist Mono. Figures and tables are white plates, a little wider
+ * than the text: black on white, and the dark part of a box is its p(taste).
+ */
+html:has(.tt) {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.tt) {
+    scroll-behavior: auto;
+  }
+}
+
+.tt {
+  --tt-line: #242424;
+  --tt-dim: #8a8a8a;
+  --tt-soft: #cbcbcb;
+  --tt-sans: var(--tt-face-sans, 'Helvetica Neue'), 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --tt-mono: var(--tt-face-mono, ui-monospace), ui-monospace, 'SF Mono', Menlo, monospace;
+  --tt-math: 'Times New Roman', Times, 'Nimbus Roman', serif;
+  /* Plates break out of the text column, as far as the screen allows. */
+  --tt-wide: min(640px, 100vw - 32px);
+  font-family: var(--tt-sans);
+  font-size: 16.5px;
+  line-height: 1.68;
+  color: var(--tt-soft);
+  -webkit-font-smoothing: antialiased;
+}
+.tt p {
+  margin: 0 0 1.2em;
+  text-wrap: pretty;
+}
+.tt p a {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+/* A pointer to a figure or table: quieter than a link out. */
+.tt a.tt-ref {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: #5a5a5a;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.tt a.tt-ref:hover {
+  color: #fff;
+  text-decoration-color: currentColor;
+}
+.tt strong {
+  color: #fff;
+  font-weight: 600;
+}
+/* Variables, and the word Proof, in a serif italic. */
+.tt i,
+.tt sub {
+  font-family: var(--tt-math);
+  font-style: italic;
+  font-size: 1.14em;
+  line-height: 1;
+}
+.tt sub {
+  font-size: 0.7em;
+}
+.tt sub.tt-upright {
+  font-style: normal;
+}
+/* Numbers that run in the text stay level. */
+.tt {
+  font-variant-numeric: lining-nums;
+}
+.tt-n {
+  font-family: var(--tt-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Head */
+.tt-head {
+  padding-top: 12px;
+}
+.tt-kicker,
+.tt-byline {
+  font-family: var(--tt-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tt-dim);
+}
+.tt h1 {
+  margin: 20px 0 22px;
+  font-size: clamp(42px, 11.5vw, 66px);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  color: #fff;
+  text-wrap: balance;
+}
+.tt-lede {
+  margin: 52px 0 0 !important;
+  font-size: clamp(25px, 6.6vw, 32px);
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  color: #fff;
+  text-wrap: balance;
+}
+.tt-intro {
+  margin: 28px 0 0 !important;
+}
+
+/* Contents */
+.tt-toc {
+  margin: 72px 0 0;
+}
+.tt-toc h2 {
+  margin-bottom: 14px;
+}
+.tt-toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tt-toc > ol {
+  border-top: 1px solid var(--tt-line);
+}
+.tt-toc a {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--tt-line);
+  font-size: 15px;
+  line-height: 1.4;
+  color: #fff;
+  text-decoration: none;
+}
+.tt-toc a .tt-n {
+  padding-top: 2px;
+  font-size: 12px;
+  color: var(--tt-dim);
+}
+.tt-toc a:hover .tt-toc-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.tt-toc ol ol a {
+  padding-left: 52px;
+  grid-template-columns: 52px 1fr;
+  font-size: 14px;
+  color: var(--tt-soft);
+}
+
+/* Sections */
+.tt-section {
+  margin: 112px 0 0;
+  scroll-margin-top: 28px;
+}
+.tt h2 {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  margin: 0 0 24px;
+  font-family: var(--tt-mono);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tt-dim);
+}
+.tt h2 .tt-n {
+  color: #fff;
+}
+/* A step of the argument, stated once, large. */
+.tt-step {
+  margin: 0 0 32px !important;
+  font-size: clamp(26px, 6.8vw, 34px);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+  color: #fff;
+  text-wrap: balance;
+}
+.tt-subsection {
+  margin-top: 80px;
+  scroll-margin-top: 28px;
+}
+.tt h3 {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  margin: 0 0 18px;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.tt h3 .tt-n {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--tt-dim);
+}
+
+/* p(taste) never breaks across a line. */
+.tt-p {
+  white-space: nowrap;
+}
+/* A line that stands alone */
+.tt p.tt-big {
+  margin: 40px 0;
+  font-size: clamp(23px, 5.8vw, 28px);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  color: #fff;
+  text-wrap: balance;
+}
+
+/* Short ruled lists: the guesses in step 3, what the nine tries show */
+.tt-guesses,
+.tt-finds {
+  margin: 0 0 1.4em;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--tt-line);
+}
+.tt-guesses li,
+.tt-finds li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--tt-line);
+}
+.tt-guesses li {
+  display: grid;
+  grid-template-columns: 8.4em 2.4em 1fr;
+  gap: 0 8px;
+  align-items: baseline;
+}
+.tt-guesses b,
+.tt-finds li {
+  font-weight: 600;
+  color: #fff;
+}
+.tt-guesses span {
+  font-family: var(--tt-mono);
+  font-size: 14px;
+  color: #fff;
+}
+
+/* Step 4: the sum, written out. Across is times, down is plus. */
+.tt-sum {
+  display: grid;
+  grid-template-columns: 1fr repeat(5, auto);
+  align-items: baseline;
+  margin: 30px 0 34px;
+  font-family: var(--tt-mono);
+  font-size: 15px;
+  line-height: 2.2;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.tt-sum > span {
+  padding-left: 12px;
+  text-align: right;
+}
+.tt-sum > .tt-sum-name {
+  font-family: var(--tt-sans);
+  padding-left: 0;
+  font-size: 16.5px;
+  text-align: left;
+}
+.tt-sum > .tt-sum-head {
+  padding-bottom: 6px;
+  font-family: var(--tt-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tt-dim);
+}
+.tt-sum > .tt-sum-op {
+  color: var(--tt-dim);
+}
+.tt-sum > .tt-sum-total {
+  margin-top: 8px;
+  border-top: 1px solid #fff;
+  font-size: 17px;
+  font-weight: 600;
+}
+.tt-sum > .tt-sum-label {
+  grid-column: 1 / 6;
+  padding-left: 0;
+  text-align: left;
+}
+
+/* Questions, each with a short answer */
+.tt-qa {
+  margin: 0;
+  border-bottom: 1px solid var(--tt-line);
+}
+.tt-qa dt {
+  padding-top: 20px;
+  border-top: 1px solid var(--tt-line);
+  font-weight: 600;
+  color: #fff;
+}
+.tt-qa dd {
+  margin: 6px 0 20px;
+}
+.tt-qa dd p,
+.tt-qa dd ul {
+  margin: 0 0 0.7em;
+}
+.tt-qa dd ul {
+  padding: 0;
+  list-style: none;
+}
+.tt-qa dd > :last-child {
+  margin-bottom: 0;
+}
+
+
+/* Plates: figures and tables, set like a journal's */
+.tt-plate {
+  box-sizing: border-box;
+  width: var(--tt-wide);
+  margin: 48px 0 48px calc((100% - var(--tt-wide)) / 2);
+  padding: 30px 28px 24px;
+  background: #fff;
+  border-radius: 3px;
+  font-family: var(--tt-sans);
+  color: #111;
+  color-scheme: light;
+  scroll-margin-top: 28px;
+}
+.tt-plate figcaption {
+  margin: 0 0 26px;
+}
+.tt-tagrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+}
+.tt-fig-title {
+  margin-top: 8px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: #111;
+  text-wrap: balance;
+}
+.tt-how,
+.tt-after {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #3a3a3a;
+  text-wrap: pretty;
+}
+.tt-how {
+  max-width: 62ch;
+  margin-top: 7px;
+}
+.tt-after {
+  margin-top: 22px;
+}
+.tt-order {
+  display: inline-flex;
+  border: 1px solid #111;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.tt-order button {
+  padding: 4px 9px;
+  border: none;
+  background: #fff;
+  font-family: var(--tt-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: #111;
+  cursor: pointer;
+}
+.tt-order button + button {
+  border-left: 1px solid #111;
+}
+.tt-order button[aria-pressed='true'] {
+  background: #111;
+  color: #fff;
+}
+.tt-label {
+  margin-right: 8px;
+  font-family: var(--tt-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #111;
+}
+.tt-plate i {
+  font-size: 1.12em;
+}
+.tt-plate a.tt-ref:hover {
+  color: #000;
+}
+.tt-sci {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.tt-sci text {
+  font-family: var(--tt-sans);
+  font-size: 13px;
+  fill: #111;
+}
+.tt-sci .num {
+  font-family: var(--tt-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.tt-sci .var {
+  font-family: var(--tt-math);
+  font-style: italic;
+  font-size: 15px;
+}
+.tt-sci .name {
+  font-size: 12.5px;
+  fill: #333;
+}
+.tt-sci .label {
+  font-size: 12.5px;
+  fill: #555;
+}
+.tt-sci .where,
+.tt-sci .head,
+.tt-sci .title {
+  font-weight: 500;
+}
+.tt-sci .note {
+  fill: #333;
+}
+.tt-sci.compact text {
+  font-size: 12.5px;
+}
+.tt-sci.compact .title,
+.tt-sci.compact .note {
+  font-size: 13px;
+}
+.tt-sci.compact .var {
+  font-size: 15px;
+}
+.tt-sci .axis,
+.tt-sci .col,
+.tt-sci .brace {
+  fill: none;
+  stroke: #111;
+  stroke-width: 1.1;
+}
+.tt-sci .frame {
+  fill: none;
+  stroke: #9a9a9a;
+  stroke-width: 0.7;
+}
+.tt-sci .brace {
+  stroke-width: 0.9;
+}
+/* A column: as wide as its part, as tall as the choice does by it. The dark part of a box is its p(taste). */
+.tt-sci .fill {
+  fill: #111;
+}
+.tt-sci .box {
+  fill: none;
+  stroke: #111;
+  stroke-width: 1.1;
+}
+.tt-sci .inv {
+  fill: #fff;
+}
+.tt-sci .strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.tt-sci .p {
+  font-family: var(--tt-mono);
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.tt-sci .p.big {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.tt-stack > svg + svg {
+  margin-top: 30px;
+}
+
+/* Tables: caption above, three rules, numbers set to line up */
+.tt-table figcaption {
+  margin: 0 0 18px;
+}
+.tt-table figcaption button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: #111;
+  cursor: pointer;
+}
+.tt-table table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1.5px solid #111;
+  border-bottom: 1.5px solid #111;
+  font-size: 14px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.tt-table th,
+.tt-table td {
+  padding: 9px 0 9px 14px;
+  text-align: right;
+  vertical-align: baseline;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.tt-table td:first-child,
+.tt-table th:first-child {
+  width: 1.4em;
+  padding-left: 0;
+  text-align: left;
+  font-family: var(--tt-mono);
+  font-size: 12px;
+  color: #777;
+}
+.tt-table th:nth-child(2),
+.tt-table td:nth-child(2) {
+  width: 100%;
+  padding-left: 6px;
+  text-align: left;
+  white-space: normal;
+}
+.tt-table td b {
+  font-weight: 600;
+}
+.tt-table thead tr:last-child th {
+  padding-top: 6px;
+  border-bottom: 0.8px solid #111;
+}
+.tt-table thead th {
+  font-family: var(--tt-mono);
+  font-size: 12px;
+  color: #444;
+}
+.tt-table thead th i {
+  color: #111;
+}
+/* A heading that spans the score columns, with its own short rule. */
+.tt-table tr.tt-span th {
+  padding-bottom: 4px;
+}
+.tt-table th.tt-spanned {
+  text-align: center;
+  border-bottom: 0.6px solid #111;
+}
+.tt-table tfoot td {
+  border-top: 0.8px solid #111;
+  font-family: var(--tt-mono);
+  font-size: 13.5px;
+}
+.tt-table tfoot td:nth-child(2) {
+  font-family: var(--tt-sans);
+  font-size: 14px;
+}
+.tt-table th:nth-child(n + 3),
+.tt-table td:nth-child(n + 3) {
+  min-width: 3.1em;
+}
+.tt-table tfoot b {
+  font-weight: 600;
+}
+/* A number that can be changed reads as a number, with a dotted rule under it. */
+.tt-table input {
+  width: 2.9em;
+  padding: 0;
+  border: none;
+  border-bottom: 1px dotted #777;
+  border-radius: 0;
+  background: none;
+  font-family: var(--tt-mono);
+  font-size: 13.5px;
+  text-align: right;
+  color: #111;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.tt-table input::-webkit-outer-spin-button,
+.tt-table input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+.tt-table input:hover,
+.tt-table input:focus {
+  border-bottom: 1px solid #111;
+  outline: none;
+}
+
+/* Colophon */
+.tt-colophon {
+  margin-top: 136px;
+  padding-top: 32px;
+  border-top: 1px solid var(--tt-line);
+  font-size: 15px;
+  scroll-margin-top: 28px;
+}
+.tt-colophon h2 {
+  margin-top: 40px;
+}
+.tt-colophon h2:first-child {
+  margin-top: 0;
+}
+.tt-trail {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.tt-trail li {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--tt-line);
+  color: var(--tt-soft);
+}
+.tt-trail li:last-child {
+  color: #fff;
+  font-weight: 600;
+}
+.tt-trail span {
+  padding-top: 3px;
+  font-family: var(--tt-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tt-dim);
+}
+
+/* Fig. 2: who fills each of the six, situation by situation. */
+.tt-six {
+  margin-top: 26px;
+  overflow-x: auto;
+}
+.tt-six table {
+  width: 100%;
+  min-width: 460px;
+  border-collapse: collapse;
+  border-top: 1.5px solid #111;
+  border-bottom: 1.5px solid #111;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.tt-six th,
+.tt-six td {
+  padding: 7px 12px 7px 0;
+  text-align: left;
+  vertical-align: baseline;
+  font-weight: 400;
+  color: #111;
+}
+.tt-six thead th {
+  border-bottom: 0.8px solid #111;
+  font-weight: 500;
+}
+.tt-six tbody th {
+  white-space: nowrap;
+  font-family: var(--tt-mono);
+  font-size: 12px;
+  color: #555;
+}
+.tt-six tbody th span {
+  display: inline-block;
+  width: 1.5em;
+  color: #999;
+}
+.tt-six tbody tr + tr > * {
+  border-top: 0.5px solid #ddd;
+}
+/* In a situation's table: which of the six a row is. */
+.tt-table .tt-layer {
+  display: block;
+  font-family: var(--tt-mono);
+  font-size: 11px;
+  color: #888;
+}
+
+/* A situation on one line, outermost first, the way an address runs backwards. */
+.tt-line {
+  margin: 0 0 1.4em;
+  padding: 14px 16px;
+  border: 1px solid var(--tt-line);
+  border-radius: 3px;
+  overflow-x: auto;
+  font-family: var(--tt-mono);
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: #fff;
+}
+.tt p.tt-aside {
+  font-size: 0.86em;
+  opacity: 0.7;
+}
+.tt-table tbody tr:not(.tt-first) > td {
+  border-top-color: transparent;
+}
+
+/* A claim the page has not shown, marked where it is used */
+.tt .tt-unproven {
+  font-family: var(--tt-mono);
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--tt-dim);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.tt a.tt-unproven:hover {
+  color: #fff;
+}
+
+/* The questions, each with where the page takes it up */
+.tt-asks {
+  margin: 0 0 1.6em;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--tt-line);
+}
+.tt-asks li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--tt-line);
+  font-weight: 600;
+  color: #fff;
+}
+.tt-asks li > span {
+  font-family: var(--tt-mono);
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--tt-dim);
+  white-space: nowrap;
+}
+
+/* What is not yet proven, numbered as the marks above number it */
+.tt-open {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: open;
+  border-top: 1px solid var(--tt-line);
+}
+.tt-open li {
+  counter-increment: open;
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--tt-line);
+  scroll-margin-top: 28px;
+}
+.tt-open li::before {
+  content: counter(open);
+  font-family: var(--tt-mono);
+  font-size: 12px;
+  line-height: 2.3;
+  color: var(--tt-dim);
+}
+.tt-open li:target {
+  color: #fff;
+}
+.tt-open li:target::before {
+  color: #fff;
+}
+.tt-open a {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}

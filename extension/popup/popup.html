@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="popup.css" />
+  <title>wvrld</title>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>wvrld</h1>
+      <span class="version" id="version">v1.2.1</span>
+    </header>
+
+    <p class="status" id="status" hidden></p>
+
+    <section class="tabs" id="tabs" hidden>
+      <ul id="tab-list"></ul>
+    </section>
+
+    <div class="actions">
+      <button class="post" id="post-page" type="button" hidden>POST THIS PAGE</button>
+      <button class="post" id="post-all" type="button" hidden>POST ALL TABS</button>
+    </div>
+
+    <button class="ghost" id="open-site" type="button">Open wvrld</button>
+  </main>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>
