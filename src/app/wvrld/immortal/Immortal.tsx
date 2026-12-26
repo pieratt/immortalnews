@@ -2,16 +2,28 @@ import { Fragment } from 'react'
 import Link from 'next/link'
 import type { ImmortalDayPage, ImmortalResources } from '@/lib/immortal'
 import { immortalOnThisDate } from '@/lib/immortalFacts'
+import { immortalLatestLog } from '@/lib/immortalLog'
 import { immortalDayFull, immortalDayLabel, immortalDayPath } from '@/lib/immortalShared'
 import ImmortalBoard from './ImmortalBoard'
 import './immortal.css'
+
+const SOURCE = 'https://github.com/pieratt/immortalnews'
+
+/** `Dec 26, 2026, 2:20 PM`, on the page's clock. */
+function stamp(at: string) {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
+  }).format(new Date(at))
+}
 
 /**
  * One day's page. At the very top, the date and something in the arts
  * that happened on it; then the title, set wide; then the days, today
  * and the few before it, each a page of its own. Under those, four
  * plain columns with the day's feature across the first two; and at
- * the foot, three lists read out of what has been kept. On a narrow
+ * the foot, two lists read out of what has been kept, and the site's
+ * own particulars: who edits it, its build, where it runs, the latest
+ * entry in its log, and the way in. On a narrow
  * screen it is one column, in page order.
  *
  * The editor's nav also reaches a few days ahead, and to the queue.
@@ -29,12 +41,19 @@ export default function Immortal({
   /** The days in the nav, newest first. */
   days: string[]
   editor: boolean
-  /** Whether the reader is signed in. Someone who is not is offered the way in, at the foot. */
+  /** Whether the reader is signed in. Someone who is not is offered the way in, under Meta. */
   signedIn: boolean
   resources: ImmortalResources
 }) {
   const { day } = page
   const fact = immortalOnThisDate(day)
+  const log = immortalLatestLog()
+  // The host fills these in; on a machine of one's own there are none.
+  const build = {
+    commit: process.env.VERCEL_GIT_COMMIT_SHA ?? '',
+    at: process.env.VERCEL ? process.env.IMMORTAL_BUILT ?? '' : '',
+    region: process.env.VERCEL_REGION ?? '',
+  }
   return (
     <div className="immortal">
       <header className="ot-top">
@@ -88,22 +107,46 @@ export default function Immortal({
             ))}
           </ul>
         </section>
-        <section>
-          <h2>Sites</h2>
+        <section className="ot-meta">
+          <h2>Meta</h2>
           <ul>
-            {resources.sites.map(site => (
-              <li key={site.host}>
-                <a href={`https://${site.host}`} target="_blank" rel="noreferrer">{site.host}</a>
+            <li>
+              <span>Editor</span> <a href="https://pieratt.com" target="_blank" rel="noreferrer">Ben Pieratt</a>
+            </li>
+            <li>
+              <span>Build</span>{' '}
+              {build.commit ? (
+                <a href={`${SOURCE}/commit/${build.commit}`} target="_blank" rel="noreferrer">{build.commit.slice(0, 7)}</a>
+              ) : 'local'}
+              {build.at ? `, ${stamp(build.at)}` : ''}
+            </li>
+            <li>
+              <span>Host</span> Vercel{build.region ? ` (${build.region})` : ''}; Neon for the database, Cloudinary for the pictures
+            </li>
+            <li>
+              <span>Stack</span> Next.js 15, React 19, Prisma, Postgres
+            </li>
+            <li>
+              <span>Source</span> <a href={SOURCE} target="_blank" rel="noreferrer">github.com/pieratt/immortalnews</a>
+            </li>
+            {log ? (
+              <li className="ot-log">
+                <span>Log</span> v{log.v}, {stamp(log.at)}
+                <p>
+                  {log.sloppy ? 'sloppy/ ' : ''}
+                  {log.text}
+                </p>
+                <p className="ot-signed">{log.by}</p>
               </li>
-            ))}
+            ) : null}
+            <li>
+              {signedIn ? 'Signed in' : (
+                <a href={`/login?callbackUrl=${encodeURIComponent(immortalDayPath(day, today))}`}>Sign in</a>
+              )}
+            </li>
           </ul>
         </section>
       </footer>
-      {signedIn ? null : (
-        <footer className="ot-foot">
-          <a href={`/login?callbackUrl=${encodeURIComponent(immortalDayPath(day, today))}`}>Sign in</a>
-        </footer>
-      )}
     </div>
   )
 }

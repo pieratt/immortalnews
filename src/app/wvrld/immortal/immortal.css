@@ -256,14 +256,6 @@ html:root:has(.olde .immortal) body,
   margin-top: 14px;
 }
 
-/* The foot: the way in, for someone not signed in. */
-
-.olde .immortal .ot-foot {
-  padding: 28px var(--ot-gutter) 0;
-  font-size: var(--ot-small) !important;
-  text-align: center;
-}
-
 /* Share, beside the credit: a word that reads as a link. */
 
 .olde .immortal .ot-share,
@@ -307,6 +299,23 @@ html:root:has(.olde .immortal) body,
 .olde .immortal .ot-resources li {
   padding: 2px 0;
   list-style: none;
+}
+
+/* Meta: a label, then what it is. The log's entry runs as a paragraph. */
+
+.olde .immortal .ot-meta li > span {
+  display: inline-block;
+  min-width: 52px;
+  opacity: 0.55;
+}
+
+.olde .immortal .ot-log p {
+  margin-top: 4px;
+  line-height: 1.35 !important;
+}
+
+.olde .immortal .ot-log .ot-signed {
+  opacity: 0.55;
 }
 
 /* The editor's board. Tools show over a thing under the pointer; a red

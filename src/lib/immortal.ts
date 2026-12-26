@@ -357,18 +357,13 @@ export async function immortalExists(ref: ImmortalRef) {
 export type ImmortalResources = {
   books: { by: string; work: string; href: string }[]
   people: { handle: string }[]
-  sites: { host: string }[]
 }
 
-/** Places everything comes through, which say nothing about taste. */
-const PLATFORMS = /(^|\.)(x|twitter|t|twimg|cloudinary|instagram|amazon|youtube|youtu|spotify|chatgpt|apple|google|tumblr)\.(com|co|be)$|^share\.google$/
-
 /**
- * Three lists read out of what has been kept: the books with the most
- * marked passages, the people on X whose posts were saved most often
- * (the members' own accounts aside), and the sites linked to most, the
- * big platforms aside. Equal counts go to the more recent. Worked out
- * once a day.
+ * Two lists read out of what has been kept: the books with the most
+ * marked passages, and the people on X whose posts were saved most
+ * often (the members' own accounts aside). Equal counts go to the more
+ * recent. Worked out once a day.
  */
 export const immortalResources = unstable_cache(
   async (): Promise<ImmortalResources> => {
@@ -381,7 +376,6 @@ export const immortalResources = unstable_cache(
     const ours = new Set(members.map(member => member.slug.toLowerCase()))
     // A Map keeps the order things were first seen in, newest first, and a sort keeps it among equals.
     const people = new Map<string, { handle: string; count: number }>()
-    const sites = new Map<string, number>()
     for (const row of rows) {
       for (const link of parseOldeLinks(row.links)) {
         if (link.tweet?.handle) {
@@ -390,18 +384,14 @@ export const immortalResources = unstable_cache(
           const person = people.get(key) ?? { handle: link.tweet.handle, count: 0 }
           person.count++
           people.set(key, person)
-        } else if (!isOldeImageUrl(link.url)) {
-          const at = host(link.url)
-          if (at && !PLATFORMS.test(at)) sites.set(at, (sites.get(at) ?? 0) + 1)
         }
       }
     }
     return {
       books,
       people: [...people.values()].sort((a, b) => b.count - a.count).slice(0, 20).map(person => ({ handle: person.handle })),
-      sites: [...sites.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([at]) => ({ host: at })),
     }
   },
-  ['immortal-resources-3'],
+  ['immortal-resources-4'],
   { revalidate: 60 * 60 * 24 },
 )

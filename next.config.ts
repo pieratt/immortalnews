@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // When this build was made, for IMMORTAL's footer.
+  env: { IMMORTAL_BUILT: new Date().toISOString() },
   eslint: {
     ignoreDuringBuilds: true,
   },
