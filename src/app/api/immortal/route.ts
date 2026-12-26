@@ -1,54 +1,65 @@
-import { NextRequest, NextResponse } from 'next/server'
-import type { Prisma } from '@prisma/client'
-import { getArtifactAdminActor } from '@/lib/artifactAuth'
-import { IMMORTAL_HOUSE } from '@/lib/immortal'
-import { immortalSaved, withImmortal } from '@/lib/immortalShared'
-import { prisma } from '@/lib/prisma'
+import { NextResponse } from 'next/server'
+import { changeImmortalRecord, immortalEditor, immortalExists, loadImmortalDay } from '@/lib/immortal'
+import {
+  immortalAdded,
+  immortalCleanLayout,
+  immortalDayOf,
+  immortalDayOpen,
+  immortalRecordWithout,
+  isImmortalRef,
+} from '@/lib/immortalShared'
 
-export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
 
-/** The post named in the request, and the page's list as it stands. Editors only. */
-async function load(request: NextRequest) {
-  const editor = await getArtifactAdminActor()
-  if (!editor) return { error: NextResponse.json({ error: 'forbidden' }, { status: 403 }) } as const
-  const body = await request.json().catch(() => null)
-  const id = body?.id
-  if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0) {
-    return { error: NextResponse.json({ error: 'bad_request' }, { status: 400 }) } as const
+const refused = (status: number, error: string) => NextResponse.json({ error }, { status })
+
+/**
+ * The editor's changes to IMMORTAL. One of:
+ *
+ *   { action: 'layout', day, layout }   set a day's page as arranged
+ *   { action: 'add', day, ref }         put a post or passage on a day (off any other it was set on)
+ *   { action: 'hold', ref, held }       delete a thing from the site, or bring it back
+ *
+ * The Wvrld post is never changed by any of them.
+ */
+export async function POST(request: Request) {
+  if (!(await immortalEditor())) return refused(403, 'Only an editor can change the page.')
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+  const today = immortalDayOf(new Date())
+  const day = typeof body?.day === 'string' && immortalDayOpen(body.day, today, true) ? body.day : null
+
+  if (body?.action === 'layout') {
+    const layout = immortalCleanLayout(body.layout)
+    if (!day || !layout) return refused(400, 'A day and its layout are needed.')
+    await changeImmortalRecord(record => ({ ...record, days: { ...record.days, [day]: layout } }))
+    return NextResponse.json({ ok: true })
   }
-  const house = await prisma.userProfile.findUnique({
-    where: { id: IMMORTAL_HOUSE },
-    select: { imageHistory: true },
-  })
-  if (!house) return { error: NextResponse.json({ error: 'not_found' }, { status: 404 }) } as const
-  return { id, house } as const
-}
 
-function save(history: unknown, items: number[]) {
-  return prisma.userProfile.update({
-    where: { id: IMMORTAL_HOUSE },
-    data: { imageHistory: withImmortal(history, items) as Prisma.InputJsonValue },
-  })
-}
-
-/** POST /api/immortal { id } — put a public post at the top of the page. */
-export async function POST(request: NextRequest) {
-  const found = await load(request)
-  if ('error' in found) return found.error
-  const post = await prisma.quote.count({ where: { id: found.id, visibility: 'public' } })
-  if (!post) return NextResponse.json({ error: 'not_found' }, { status: 404 })
-  const items = immortalSaved(found.house)
-  await save(found.house.imageHistory, [found.id, ...items.filter(id => id !== found.id)])
-  return NextResponse.json({ ok: true })
-}
-
-/** DELETE /api/immortal { id } — take a post off the page. The post itself is untouched. */
-export async function DELETE(request: NextRequest) {
-  const found = await load(request)
-  if ('error' in found) return found.error
-  const items = immortalSaved(found.house)
-  if (items.includes(found.id)) {
-    await save(found.house.imageHistory, items.filter(id => id !== found.id))
+  if (body?.action === 'add') {
+    const ref = body.ref
+    if (!day || !isImmortalRef(ref)) return refused(400, 'A day and a thing to add are needed.')
+    if (!(await immortalExists(ref))) return refused(404, 'There is no such post or passage.')
+    // The day as it stands now, so adding to a page made by rule keeps the rest of it.
+    const page = await loadImmortalDay(day)
+    await changeImmortalRecord(record => {
+      const cleared = immortalRecordWithout(record, ref)
+      return {
+        days: { ...cleared.days, [day]: immortalAdded(cleared.days[day] ?? page.layout, ref) },
+        held: cleared.held.filter(other => String(other) !== String(ref)),
+      }
+    })
+    return NextResponse.json({ ok: true })
   }
-  return NextResponse.json({ ok: true })
+
+  if (body?.action === 'hold') {
+    const ref = body.ref
+    if (!isImmortalRef(ref)) return refused(400, 'A thing to delete or bring back is needed.')
+    await changeImmortalRecord(record => {
+      const others = record.held.filter(other => String(other) !== String(ref))
+      return body.held === false ? { ...record, held: others } : { ...immortalRecordWithout(record, ref), held: [...others, ref] }
+    })
+    return NextResponse.json({ ok: true })
+  }
+
+  return refused(400, 'No such action.')
 }

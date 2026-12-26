@@ -1,0 +1,345 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import {
+  immortalCanFeature,
+  immortalLayoutRefs,
+  immortalMoved,
+  immortalShareText,
+  immortalWithout,
+  type ImmortalItem,
+  type ImmortalLayout,
+  type ImmortalRef,
+  type ImmortalSpot,
+} from '@/lib/immortalShared'
+import { OLDE_POSTED_EVENT, type OldePostedDetail } from '../oldeSubmission'
+
+/** A link out. Anything that leaves the site opens beside it. */
+function Out({ href, children, className }: { href: string | null; children: React.ReactNode; className?: string }) {
+  if (!href) return <span className={className}>{children}</span>
+  const away = /^https?:/i.test(href)
+  return (
+    <a href={href} className={className} draggable={false} {...(away ? { target: '_blank', rel: 'noreferrer' } : {})}>
+      {children}
+    </a>
+  )
+}
+
+/** A picture as a PNG, which is the one kind every browser will take on the clipboard. */
+async function pictureBlob(src: string): Promise<Blob> {
+  const picture = new Image()
+  picture.crossOrigin = 'anonymous'
+  picture.src = src
+  await picture.decode()
+  const scale = Math.min(1, 2000 / Math.max(picture.naturalWidth, picture.naturalHeight))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(picture.naturalWidth * scale)
+  canvas.height = Math.round(picture.naturalHeight * scale)
+  canvas.getContext('2d')!.drawImage(picture, 0, 0, canvas.width, canvas.height)
+  return new Promise((resolve, reject) => canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('no picture'))), 'image/png'))
+}
+
+/**
+ * Puts the thing itself on the reader's clipboard, ready to paste
+ * somewhere else: a passage with who said it, a picture as a picture,
+ * a film as its link. Where a picture cannot be copied, its address is.
+ */
+function Share({ item }: { item: ImmortalItem }) {
+  const [copied, setCopied] = useState(false)
+  const share = async () => {
+    try {
+      if (item.type === 'image' && item.image && typeof ClipboardItem !== 'undefined') {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': pictureBlob(item.image) })])
+        } catch {
+          await navigator.clipboard.writeText(immortalShareText(item))
+        }
+      } else {
+        await navigator.clipboard.writeText(immortalShareText(item))
+      }
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1600)
+    } catch {
+      /* The browser would not let the page copy. */
+    }
+  }
+  return (
+    <button type="button" className="ot-share" onClick={share} aria-live="polite">
+      {copied ? 'Copied' : 'Share'}
+    </button>
+  )
+}
+
+/** Who and what, under a thing, and the Share button beside it. */
+function Credit({ item }: { item: ImmortalItem }) {
+  const named = item.type === 'video' && !item.clip ? '' : [item.by, item.work].filter(Boolean).length
+  return (
+    <p className="ot-by">
+      {named ? (
+        <>
+          <Out href={item.href}>
+            {item.by}
+            {item.by && item.work ? ', ' : ''}
+            {item.work ? <cite>{item.work}</cite> : null}
+          </Out>
+          <span aria-hidden> · </span>
+        </>
+      ) : null}
+      <Share item={item} />
+    </p>
+  )
+}
+
+/**
+ * A page that holds one clip and nothing else, for a frame of its own.
+ * X refuses its clips to any page that says where it is asking from,
+ * and only a page can ask without saying: a `<video>` cannot. So the
+ * clip gets a page that asks that way.
+ */
+function clipPage(src: string, poster: string | null) {
+  const safe = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+  return [
+    '<!doctype html><meta name="referrer" content="no-referrer">',
+    '<style>html,body{margin:0;height:100%;background:#000}video{display:block;width:100%;height:100%;object-fit:contain}</style>',
+    `<video src="${safe(src)}"${poster ? ` poster="${safe(poster)}"` : ''} controls playsinline preload="none"></video>`,
+  ].join('')
+}
+
+/** What a thing is, without its frame: the passage, the film, or the picture. */
+function Body({ item, eager }: { item: ImmortalItem; eager?: boolean }) {
+  if (item.type === 'quote') return <blockquote>{item.text}</blockquote>
+  if (item.type === 'video' && item.clip) {
+    return <iframe className="ot-film" srcDoc={clipPage(item.clip, item.image)} title={item.text} loading="lazy" allow="fullscreen" />
+  }
+  if (item.type === 'video' && item.youtube) {
+    return (
+      <iframe
+        className="ot-film"
+        src={`https://www.youtube-nocookie.com/embed/${item.youtube}?rel=0`}
+        title={item.text}
+        loading="lazy"
+        allow="encrypted-media; picture-in-picture; fullscreen"
+        allowFullScreen
+      />
+    )
+  }
+  const picture = item.image ? (
+    <Out href={item.href} className="ot-picture">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={item.image}
+        alt={item.type === 'image' ? item.text : ''}
+        loading={eager ? 'eager' : 'lazy'}
+        draggable={false}
+        style={item.ratio ? { aspectRatio: `1 / ${item.ratio}` } : undefined}
+      />
+    </Out>
+  ) : null
+  if (item.type === 'image') {
+    return (
+      <>
+        {picture}
+        {item.text ? <p className="ot-caption">{item.text}</p> : null}
+      </>
+    )
+  }
+  return (
+    <>
+      {picture}
+      <h2 className="ot-head">
+        <Out href={item.href}>{item.text}</Out>
+      </h2>
+    </>
+  )
+}
+
+async function send(body: Record<string, unknown>) {
+  const res = await fetch('/api/immortal', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new Error('not saved')
+}
+
+/**
+ * The columns of one day's page, with its feature across the first two.
+ *
+ * For a reader it is the page. For the editor it is also a board:
+ * anything can be dragged to another place or onto the feature, taken
+ * off the day ("Not today", which leaves it in the queue) or deleted
+ * from the site ("Delete"). Each change is saved as it is made. And
+ * anything pasted here is filed as a Wvrld post the usual way, then put
+ * on this day's page. A visitor who is not the editor pastes nothing.
+ */
+export default function ImmortalBoard({
+  day,
+  layout: given,
+  items,
+  editor,
+  edited,
+}: {
+  day: string
+  layout: ImmortalLayout
+  items: Record<string, ImmortalItem>
+  editor: boolean
+  /** Whether an editor had already set this day. The first change makes it so, and the page is read again to say so. */
+  edited: boolean
+}) {
+  const router = useRouter()
+  const [layout, setLayout] = useState(given)
+  const [dragged, setDragged] = useState<ImmortalRef | null>(null)
+  const [over, setOver] = useState<ImmortalSpot | null>(null)
+  const [failed, setFailed] = useState(false)
+  const saved = useRef(given)
+
+  useEffect(() => {
+    if (editor) return
+    // Before the site's own paste catcher hears it.
+    const onPaste = (event: ClipboardEvent) => event.stopPropagation()
+    window.addEventListener('paste', onPaste, true)
+    return () => window.removeEventListener('paste', onPaste, true)
+  }, [editor])
+
+  useEffect(() => {
+    if (!editor) return
+    const onPosted = (event: Event) => {
+      const id = (event as CustomEvent<OldePostedDetail>).detail?.id
+      if (typeof id !== 'number') return
+      send({ action: 'add', day, ref: id }).then(() => router.refresh()).catch(() => setFailed(true))
+    }
+    window.addEventListener(OLDE_POSTED_EVENT, onPosted)
+    return () => window.removeEventListener(OLDE_POSTED_EVENT, onPosted)
+  }, [editor, day, router])
+
+  /** Show a change at once and save it; if it does not save, put the page back. */
+  const change = useCallback((next: ImmortalLayout, also?: Record<string, unknown>) => {
+    setLayout(next)
+    setFailed(false)
+    const before = saved.current
+    saved.current = next
+    send({ action: 'layout', day, layout: next })
+      .then(() => (also ? send(also) : undefined))
+      .then(() => { if (!edited) router.refresh() })
+      .catch(() => {
+        saved.current = before
+        setLayout(before)
+        setFailed(true)
+      })
+  }, [day, edited, router])
+
+  const drop = () => {
+    const item = dragged !== null ? items[String(dragged)] : null
+    if (item && over && (over !== 'feature' || immortalCanFeature(item))) {
+      const next = immortalMoved(layout, item.ref, over)
+      if (JSON.stringify(next) !== JSON.stringify(layout)) change(next)
+    }
+    setDragged(null)
+    setOver(null)
+  }
+
+  const order = new Map(immortalLayoutRefs(layout).map((ref, at) => [String(ref), at]))
+  const onFeature = over === 'feature'
+  const at = (column: number, index: number) => over !== null && over !== 'feature' && over.column === column && over.index === index
+
+  const thing = (ref: ImmortalRef, where: 'feature' | { column: number; index: number; last: boolean }) => {
+    const item = items[String(ref)]
+    if (!item) return null
+    const feature = where === 'feature'
+    const marks = [
+      `ot-item ot-${item.type}`,
+      feature ? 'ot-feature' : '',
+      String(dragged) === item.key ? 'ot-lifted' : '',
+      feature && onFeature ? 'ot-drop-on' : '',
+      !feature && at(where.column, where.index) ? 'ot-drop-before' : '',
+      !feature && where.last && at(where.column, where.index + 1) ? 'ot-drop-after' : '',
+    ].filter(Boolean).join(' ')
+    return (
+      <article
+        key={item.key}
+        className={marks}
+        style={{ order: order.get(item.key) ?? 0 }}
+        draggable={editor || undefined}
+        onDragStart={editor ? event => {
+          event.dataTransfer.effectAllowed = 'move'
+          event.dataTransfer.setData('text/plain', item.key)
+          setDragged(item.ref)
+        } : undefined}
+        onDragEnd={editor ? () => { setDragged(null); setOver(null) } : undefined}
+        onDragOver={editor && dragged !== null ? event => {
+          event.preventDefault()
+          event.stopPropagation()
+          if (feature) return setOver('feature')
+          const box = event.currentTarget.getBoundingClientRect()
+          const below = event.clientY > box.top + box.height / 2
+          const index = where.index + (below ? 1 : 0)
+          if (!at(where.column, index)) setOver({ column: where.column, index })
+        } : undefined}
+      >
+        {editor ? (
+          <div className="ot-tools">
+            <span className="ot-grip" aria-hidden title="Drag to move">⠿</span>
+            <button type="button" title="Take it off this day. It stays in the queue." onClick={() => change(immortalWithout(layout, item.ref))}>
+              Not today
+            </button>
+            <button
+              type="button"
+              title="Delete it from IMMORTAL. The Wvrld post is not touched, and the queue can bring it back."
+              onClick={() => change(immortalWithout(layout, item.ref), { action: 'hold', ref: item.ref, held: true })}
+            >
+              Delete
+            </button>
+          </div>
+        ) : null}
+        <Body item={item} eager={feature} />
+        <Credit item={item} />
+      </article>
+    )
+  }
+
+  const column = (nth: number) => {
+    const refs = layout.columns[nth] ?? []
+    return (
+      <div
+        className={`ot-column${refs.length === 0 && at(nth, 0) ? ' ot-drop-empty' : ''}`}
+        onDragOver={editor && dragged !== null ? event => {
+          event.preventDefault()
+          event.stopPropagation()
+          if (!at(nth, refs.length)) setOver({ column: nth, index: refs.length })
+        } : undefined}
+      >
+        {refs.map((ref, index) => thing(ref, { column: nth, index, last: index === refs.length - 1 }))}
+      </div>
+    )
+  }
+
+  return (
+    <section
+      className={`ot-columns${dragged !== null ? ' ot-dragging' : ''}`}
+      onDragOver={editor && dragged !== null ? event => event.preventDefault() : undefined}
+      onDrop={editor ? event => { event.preventDefault(); drop() } : undefined}
+    >
+      {failed ? <p className="ot-failed" role="alert">That did not save. The page is as it was.</p> : null}
+      <div className="ot-wide">
+        {layout.feature !== null && items[String(layout.feature)] ? (
+          thing(layout.feature, 'feature')
+        ) : editor && dragged !== null ? (
+          <div
+            className={`ot-feature-slot${onFeature ? ' ot-drop-on' : ''}`}
+            style={{ order: -1 }}
+            onDragOver={event => { event.preventDefault(); event.stopPropagation(); setOver('feature') }}
+          >
+            Drop a passage or a picture here to feature it
+          </div>
+        ) : null}
+        <div className="ot-pair">
+          {column(0)}
+          {column(1)}
+        </div>
+      </div>
+      {column(2)}
+      {column(3)}
+    </section>
+  )
+}

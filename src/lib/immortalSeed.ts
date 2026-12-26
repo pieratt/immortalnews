@@ -1,347 +1,112 @@
 /**
- * What Immortal opens with, under anything an editor has put on the
- * page: passages from Ben's Kindle notes (wvrld_seed, exported April
- * 2026), word for word, each leading out to its book; and his own
- * Wvrld posts, by id, so pictures and films stand among them.
+ * The four days IMMORTAL opened with, 23 to 26 December 2026, each in
+ * page order: a number is a Wvrld post, `k12` a passage from
+ * `immortalQuotes`. From the 27th on, a day's page is made by rule
+ * (`immortalSchedule`), unless an editor has set it.
  *
- * It is set out as if the page had been going a few days: the first
- * list is today's page, the next yesterday's, and so on back, thirty
- * things to a day. Each is in page order, and its first is the day's
- * feature. Take a line out and it is off the page.
+ * Below them, the shape of each picture (its height over its width),
+ * measured once, so a page can be laid out before its pictures load.
+ * A picture posted since has no entry and is taken to be a little
+ * taller than it is wide.
  */
+import type { ImmortalRef } from './immortalShared'
 
-export type ImmortalSeed =
-  | { text: string; by: string; work: string; href: string }
-  /** A Wvrld post, by its id. For a picture, `ratio` is its height over its width. */
-  | { post: number; ratio?: number }
+export const IMMORTAL_SEED_DAYS: Record<string, ImmortalRef[]> = {
+  '2026-12-26': [
+    'k0', 'k1', 1308, 'k2', 1302, 641, 'k3', 1295, 'k4', 1290,
+    'k5', 1279, 'k6', 1277, 'k7', 1260, 1311, 'k8', 1246, 'k9',
+    1239, 'k10', 1235, 'k11', 1201, 1129, 'k12', 1194, 'k13', 1193,
+  ],
+  '2026-12-25': [
+    1276, 'k14', 1185, 'k15', 1184, 393, 'k16', 1180, 'k17', 1179,
+    'k18', 1178, 'k19', 1176, 'k20', 298, 'k21', 1175, 'k22', 1146,
+    'k23', 1122, 'k24', 1120, 'k25', 62, 1119, 'k26', 1115, 'k27',
+  ],
+  '2026-12-24': [
+    'k28', 'k29', 1111, 'k30', 1110, 'k31', 1107, 'k32', 100, 1106,
+    'k33', 1094, 'k34', 1084, 'k35', 1072, 'k36', 1059, 'k37', 1051,
+    'k38', 1050, 'k39', 226, 1048, 'k40', 1041, 'k41', 1033, 'k42',
+  ],
+  '2026-12-23': [
+    1240, 'k43', 1032, 'k44', 1030, 'k45', 1028, 'k46', 143, 1027,
+    'k47', 'k48', 994, 'k49', 991, 'k50', 988, 'k51', 970, 'k52',
+    'k53', 963, 334, 'k54', 958, 'k55', 906, 'k56', 902, 'k57',
+  ],
+}
 
-const amazon = (asin: string) => `https://www.amazon.com/dp/${asin}`
-
-const MASTER = { by: 'Iain McGilchrist', work: 'The Master and His Emissary', href: amazon('B07NS35S76') }
-const MATTER = { by: 'Iain McGilchrist', work: 'The Matter With Things', href: amazon('B09KY5B3QL') }
-const TRICKSTER = { by: 'Lewis Hyde', work: 'Trickster Makes This World', href: amazon('B005KJV3RU') }
-const GIFT = { by: 'Lewis Hyde', work: 'The Gift', href: amazon('B002GKGB00') }
-const SHADOW = { by: 'Gene Wolfe', work: 'Shadow & Claw', href: amazon('B008S0E77Q') }
-const SWORD = { by: 'Gene Wolfe', work: 'Sword & Citadel', href: amazon('B008S0E8B6') }
-const URTH = { by: 'Gene Wolfe', work: 'The Urth of the New Sun', href: amazon('B008S0EA14') }
-const GREATEST = { by: 'Will Durant', work: 'The Greatest Minds and Ideas of All Time', href: amazon('B0036QVP1I') }
-const STORY = { by: 'Will Durant', work: 'The Story of Philosophy', href: amazon('B0B9RG22BL') }
-const INSECURITY = { by: 'Alan Watts', work: 'The Wisdom of Insecurity', href: amazon('B005YNPBH0') }
-const MYTH = { by: 'Alan Watts', work: 'Myth and Ritual in Christianity', href: amazon('B0CCNJG38X') }
-const WOOD = { by: 'T. S. Eliot', work: 'The Sacred Wood', href: amazon('B0CWCK5SNV') }
-const WENTZU = { by: 'Wen-tzu', work: 'Understanding the Mysteries', href: amazon('B00GGPPA94') }
-const GITA = { by: 'Eknath Easwaran', work: 'The Bhagavad Gita', href: amazon('B004DI7R5G') }
-const MAGUS = { by: 'John Fowles', work: 'The Magus', href: amazon('B0081BTOJS') }
-const STAR = { by: 'Olaf Stapledon', work: 'Star Maker', href: amazon('B0061QGKEC') }
-const MANIAC = { by: 'Benjamin Labatut', work: 'The MANIAC', href: amazon('B0BRMK6615') }
-const STARS = { by: 'Alfred Bester', work: 'The Stars My Destination', href: amazon('B0054LNIQS') }
-const SERPENT = { by: 'Jeffrey J. Kripal', work: 'The Serpent’s Gift', href: amazon('B002KW4JP8') }
-const TIDES = { by: 'Pat Conroy', work: 'The Prince of Tides', href: amazon('B0BK9DDBR7') }
-const COURAGE = { by: 'Ichiro Kishimi and Fumitake Koga', work: 'The Courage to Be Disliked', href: amazon('B078MDSV8T') }
-const WANTS = { by: 'Kevin Kelly', work: 'What Technology Wants', href: amazon('B0043EV51W') }
-
-/** One list a day, today first. */
-export const IMMORTAL_SEED: ImmortalSeed[][] = [
-  [
-    {
-      text: 'Let’s not forget that it was with music that Orpheus once moved stones.',
-      ...MASTER,
-    },
-    {
-      text: 'We believe that we invent symbols. The truth is that they invent us; we are their creatures, shaped by their hard, defining edges.',
-      ...SHADOW,
-    },
-    { post: 1308, ratio: 1.528 },
-    {
-      text: 'The agile mind is pleased to find what it was not looking for.',
-      ...TRICKSTER,
-    },
-    { post: 1302, ratio: 1.032 },
-    { post: 641 },
-    {
-      text: 'Faith has no preconceptions; it is a plunge into the unknown. Belief clings, but faith lets go. In this sense of the word, faith is the essential virtue of science, and likewise of any religion that is not self-deception.',
-      ...INSECURITY,
-    },
-    { post: 1295, ratio: 1.517 },
-    {
-      text: 'Accumulated love becomes good fortune, accumulated hatred becomes calamity.',
-      ...WENTZU,
-    },
-    { post: 1290, ratio: 1.701 },
-    {
-      text: 'A friend once heard Ginsberg lecture on prophecy; at the end of the talk a young man asked, “Mr. Ginsberg, how does one become a prophet?” Ginsberg replied, “Tell your secrets.”',
-      ...TRICKSTER,
-    },
-    { post: 1279, ratio: 0.896 },
-    {
-      text: 'Nothing so cleanses the dross out of a man as the creation of beauty or the pursuit of truth, and if the two are merged in one with him, as they were with Dante, he must be purified.',
-      ...GREATEST,
-    },
-    { post: 1277, ratio: 1.42 },
-    {
-      text: 'The progress of an artist is a continual self-sacrifice, a continual extinction of personality.',
-      ...WOOD,
-    },
-    { post: 1260, ratio: 1.277 },
-    { post: 1311 },
-    {
-      text: 'Picasso says, “from errors one gets to know the personality.”',
-      ...TRICKSTER,
-    },
-    { post: 1246, ratio: 1.333 },
-    {
-      text: 'A crowd is not the sum of the individuals who compose it. Rather it is a species of animal, without language or real consciousness, born when they gather, dying when they depart.',
-      ...SHADOW,
-    },
-    { post: 1239, ratio: 1.361 },
-    {
-      text: 'Technology, after all, is a human excretion, and should not be considered as something Other. It is a part of us, just like the web is part of the spider.',
-      ...MANIAC,
-    },
-    { post: 1235, ratio: 1.218 },
-    {
-      text: 'I no longer want to study mystical literature. I now want to write it.',
-      ...SERPENT,
-    },
-    { post: 1201, ratio: 1.173 },
-    { post: 1129 },
-    {
-      text: 'We sail in and out of Time, then back again. There is only one ship, the captain says. All the ships we hail between the galaxies or the suns are this ship.',
-      ...URTH,
-    },
-    { post: 1194, ratio: 1.5 },
-    {
-      text: 'She saw the world through a dazzling prism of authentic imagination.',
-      ...TIDES,
-    },
-    { post: 1193, ratio: 0.667 },
-  ],
-  [
-    { post: 1276, ratio: 0.701 },
-    {
-      text: 'In a free market the people are free, the ideas are locked up.',
-      ...GIFT,
-    },
-    { post: 1185, ratio: 1.0 },
-    {
-      text: 'There shines not the sun, neither moon nor star, Nor flash of lightning, nor fire lit on earth. The Self is the light reflected by all. He shining, everything shines after him.',
-      ...GITA,
-    },
-    { post: 1184, ratio: 1.299 },
-    { post: 393 },
-    {
-      text: 'The only certainty, it seems to me, is that those who believe they are certainly right are certainly wrong.',
-      ...MASTER,
-    },
-    { post: 1180, ratio: 1.241 },
-    {
-      text: 'I was trapped in admiration for what I had once admired, as a fly in amber remains the captive of some long-vanished pine.',
-      ...SHADOW,
-    },
-    { post: 1179, ratio: 0.546 },
-    {
-      text: 'All evil is disharmony: between man and nature, or man and men, or man and himself.',
-      ...STORY,
-    },
-    { post: 1178, ratio: 1.0 },
-    {
-      text: 'The desire to consume is a kind of lust. We long to have the world flow through us like air or food.',
-      ...GIFT,
-    },
-    { post: 1176, ratio: 1.451 },
-    {
-      text: 'No poet, no artist of any art, has his complete meaning alone. His significance, his appreciation is the appreciation of his relation to the dead poets and artists.',
-      ...WOOD,
-    },
-    { post: 298 },
-    {
-      text: 'You look as if you have fallen from the sky, but I know you are only the wing of some poor bird.',
-      ...SWORD,
-    },
-    { post: 1175, ratio: 1.327 },
-    {
-      text: 'Science tells us how to heal and how to kill; it reduces the death rate in retail and then kills us wholesale in war; but only wisdom—desire coordinated in the light of all experience—can tell us when to heal and when to kill.',
-      ...STORY,
-    },
-    { post: 1146, ratio: 1.305 },
-    {
-      text: 'According to this analysis, the ego dies every night. Every morning we pick up our desires where we left off: the same person, yet a little different too.',
-      ...GITA,
-    },
-    { post: 1122, ratio: 1.227 },
-    {
-      text: 'Having ready answers means you don’t understand; understanding here means never letting go of the questions. Unknowing will turn out to be a sign not of weakness, but of wisdom.',
-      ...MATTER,
-    },
-    { post: 1120, ratio: 0.75 },
-    {
-      text: 'Gully Foyle is my name And Terra is my nation. Deep space is my dwelling place And death’s my destination.',
-      ...STARS,
-    },
-    { post: 62 },
-    { post: 1119, ratio: 0.679 },
-    {
-      text: 'The Achilles of scientific scholarship will never catch up with the tortoise of the subject, because it must ever stop to split hairs, and to split split hairs ad infinitum.',
-      ...MYTH,
-    },
-    { post: 1115, ratio: 0.753 },
-    {
-      text: 'Dorcas drew back. “Magic, you mean?” “There is no magic. There is only knowledge, more or less hidden.”',
-      ...SHADOW,
-    },
-  ],
-  [
-    {
-      text: 'To put it still more plainly: the desire for security and the feeling of insecurity are the same thing. To hold your breath is to lose your breath.',
-      ...INSECURITY,
-    },
-    {
-      text: 'In the general course of human life, attention should be minute, while aspiration should be great; knowledge should be round, while action should be straight; abilities should be many, while concerns should be few.',
-      ...WENTZU,
-    },
-    { post: 1111, ratio: 1.241 },
-    {
-      text: 'Some one said: “The dead writers are remote from us because we know so much more than they did.” Precisely, and they are that which we know.',
-      ...WOOD,
-    },
-    { post: 1110, ratio: 1.2 },
-    {
-      text: 'Anything contained within a boundary must contain as well its own exhaustion.',
-      ...GIFT,
-    },
-    { post: 1107, ratio: 1.414 },
-    {
-      text: 'Nothing attracted Duchamp like a chance to poke a hole in the platitudes of common sense—his own or his culture’s. “I force myself to contradict myself,” he famously said, “so as to avoid conforming to my own taste.”',
-      ...TRICKSTER,
-    },
-    { post: 100 },
-    { post: 1106, ratio: 1.47 },
-    {
-      text: 'Experience is forever in motion, ramifying and unpredictable. In order for us to know anything at all, that thing must have enduring properties.',
-      ...MASTER,
-    },
-    { post: 1094, ratio: 1.348 },
-    {
-      text: 'I am the offering and the fire which consumes it, and the one to whom it is offered.',
-      ...GITA,
-    },
-    { post: 1084, ratio: 1.128 },
-    {
-      text: 'Even today we are so precariously established in enlightenment that we can yet feel, as if in memory, the fearful groping of those many years.',
-      ...GREATEST,
-    },
-    { post: 1072, ratio: 1.0 },
-    {
-      text: 'In a tale from Lithuania, for example, riches that the fairies have given to mortals turn to paper as soon as they are measured or counted.',
-      ...GIFT,
-    },
-    { post: 1059, ratio: 1.25 },
-    {
-      text: 'When the nebulae were at their prime, the whole cosmos reverberated with their talk.',
-      ...STAR,
-    },
-    { post: 1051, ratio: 1.294 },
-    {
-      text: 'Pain brought me to myself. Perhaps that is what pain is for, or perhaps it is only the chain forged to bind us to the eternal present, forged in a smithy we can but guess at, by a smith we do not know.',
-      ...URTH,
-    },
-    { post: 1050, ratio: 1.181 },
-    {
-      text: 'The courage to be happy also includes the courage to be disliked. When you have gained that courage, your interpersonal relationships will all at once change into things of lightness.',
-      ...COURAGE,
-    },
-    { post: 226 },
-    { post: 1048, ratio: 1.25 },
-    {
-      text: 'Even the tiniest disposable item with a bar code shares a thin sliver of our collective mind.',
-      ...WANTS,
-    },
-    { post: 1041, ratio: 1.085 },
-    {
-      text: 'Justice is not mere strength, but harmonious strength—desires and men falling into that order which constitutes intelligence and organization; justice is not the right of the stronger, but the effective harmony of the whole.',
-      ...STORY,
-    },
-    { post: 1033, ratio: 1.0 },
-    {
-      text: 'Sattva binds us to happiness; rajas binds us to action. Tamas, distorting our understanding, binds us to delusion.',
-      ...GITA,
-    },
-  ],
-  [
-    { post: 1240, ratio: 0.526 },
-    {
-      text: 'The truth was I was not a cynic by nature; only by revolt. I had got away from what I hated, but I hadn’t found where I loved, and so I pretended that there was nowhere to love.',
-      ...MAGUS,
-    },
-    { post: 1032, ratio: 1.0 },
-    {
-      text: 'Attention is not just another ‘function’ alongside other cognitive functions. Its ontological status is of something prior to functions and even to things.',
-      ...MASTER,
-    },
-    { post: 1030, ratio: 1.316 },
-    {
-      text: 'Life, after all, is not a high thing, and in many ways is the reverse of purity. I am wise now, if not much older, and I know it is better to have all things, high and low, than to have the high only.',
-      ...SHADOW,
-    },
-    { post: 1028, ratio: 1.0 },
-    {
-      text: 'I leaped into the air and capered as the goats do on the mountainside, for I knew that I was a child, and that no man can be a man who is not.',
-      ...SWORD,
-    },
-    { post: 143 },
-    { post: 1027, ratio: 1.397 },
-    {
-      text: 'In the invention of traps, trickster is a technician of appetite and a technician of instinct.',
-      ...TRICKSTER,
-    },
-    {
-      text: 'We who are worn are seldom aware that, seeming ourselves to ourselves, we are yet Demiurge, Paraclete, or Fiend to another.',
-      ...SHADOW,
-    },
-    { post: 994, ratio: 0.562 },
-    {
-      text: 'Yet there is a road to it, a guide to excellence, which may save many detours and delays: it is the middle way, the golden mean.',
-      ...STORY,
-    },
-    { post: 991, ratio: 1.397 },
-    {
-      text: 'My quarrel is only with an excessive and misplaced rationalism which has never been subjected to the judgment of reason, and is in conflict with it.',
-      ...MASTER,
-    },
-    { post: 988, ratio: 1.25 },
-    {
-      text: 'But his torture deepened him; now he passed from easy comedies and simple characters to complex personalities moving through intricate tragedies to black inevitable destinies. He became through despair the greatest poet of all.',
-      ...GREATEST,
-    },
-    { post: 970, ratio: 1.491 },
-    {
-      text: 'You can establish the theory that your body is a movement in an unbroken process which includes all suns and stars, and yet continue to feel separate and lonely.',
-      ...INSECURITY,
-    },
-    {
-      text: 'Spacial proximity becomes social life through an exchange of gifts.',
-      ...GIFT,
-    },
-    { post: 963, ratio: 0.667 },
-    { post: 334 },
-    {
-      text: 'Where we reckon our substance by our acquisitions, the gifts of the gifted man are powerless to make him substantial.',
-      ...GIFT,
-    },
-    { post: 958, ratio: 0.843 },
-    {
-      text: 'To be able to hear, much less write, such a symphony men had to discover new noises—the vibrations of catgut, the sound of air in a tube, and the hum of a plucked wire.',
-      ...INSECURITY,
-    },
-    { post: 906, ratio: 1.515 },
-    {
-      text: 'The poet’s mind is in fact a receptacle for seizing and storing up numberless feelings, phrases, images, which remain there until all the particles which can unite to form a new compound are present together.',
-      ...WOOD,
-    },
-    { post: 902, ratio: 0.667 },
-    {
-      text: 'Perhaps it would be better, then, to say that those who work the edge between what can and can’t be said do not escape from shame but turn toward it and engage with it.',
-      ...TRICKSTER,
-    },
-  ],
-]
+export const IMMORTAL_RATIOS: Record<number, number> = {
+  133: 1.25, 204: 1.109, 205: 1.101, 210: 1.23, 211: 0.792, 212: 1.328, 219: 0.667, 220: 0.651,
+  221: 0.906, 222: 0.667, 223: 0.671, 224: 1.01, 225: 0.263, 228: 0.667, 229: 2.663, 230: 0.631,
+  231: 1.224, 232: 0.738, 233: 0.509, 234: 2.087, 235: 0.833, 236: 1, 237: 1, 238: 0.671,
+  239: 1, 240: 1, 241: 0.561, 242: 1, 243: 0.558, 246: 1.251, 247: 0.704, 248: 1,
+  249: 1.778, 251: 0.525, 252: 1.489, 253: 1.008, 254: 1.076, 255: 1.333, 283: 1.222, 286: 0.673,
+  287: 1, 289: 1, 290: 1.25, 291: 1.414, 292: 1.248, 293: 1, 294: 1.333, 295: 0.673,
+  296: 0.616, 297: 1.414, 300: 0.661, 301: 1.236, 302: 1.5, 303: 2.239, 305: 1.24, 306: 0.595,
+  307: 1.242, 308: 0.666, 310: 2.472, 311: 1.778, 312: 1.582, 313: 0.754, 341: 0.663, 342: 0.678,
+  343: 1.747, 344: 0.79, 345: 0.75, 346: 1.333, 347: 1.549, 348: 0.84, 349: 0.563, 350: 1,
+  351: 0.61, 352: 1.5, 353: 1.777, 354: 0.743, 355: 1.418, 356: 0.697, 357: 0.563, 358: 1,
+  359: 1.25, 361: 1.25, 363: 1.333, 364: 1, 365: 1, 366: 0.843, 367: 1.324, 368: 1,
+  369: 0.75, 370: 1.333, 372: 0.75, 373: 1, 374: 0.807, 375: 1, 376: 1.25, 377: 0.667,
+  378: 0.666, 379: 0.666, 381: 1.193, 382: 1, 383: 0.563, 385: 1.333, 387: 0.864, 388: 0.667,
+  389: 0.5, 390: 0.8, 391: 1.246, 392: 0.876, 394: 0.5, 395: 1, 396: 0.56, 397: 0.563,
+  398: 1.335, 399: 0.974, 401: 0.563, 402: 1, 404: 1.009, 405: 1.38, 406: 0.985, 407: 1.25,
+  408: 0.753, 409: 0.627, 410: 1.323, 411: 1.052, 412: 0.667, 414: 0.56, 416: 1.569, 417: 1.134,
+  418: 0.694, 419: 0.563, 420: 1.49, 421: 0.612, 422: 1.5, 423: 0.655, 424: 0.562, 425: 1.5,
+  426: 0.99, 427: 0.56, 430: 0.729, 431: 1, 432: 1.5, 433: 0.666, 435: 1.318, 436: 0.68,
+  437: 1.5, 440: 1.334, 441: 1.5, 442: 1, 443: 1, 444: 0.735, 445: 1.5, 446: 1.302,
+  447: 1.504, 448: 1.333, 449: 1.5, 451: 0.562, 452: 1.225, 453: 1, 454: 0.561, 455: 0.972,
+  456: 0.667, 457: 0.714, 458: 1, 459: 1.293, 460: 1.328, 461: 1.616, 462: 1.363, 464: 1.301,
+  466: 1.328, 467: 1.25, 468: 0.667, 469: 1.27, 470: 1.21, 471: 1.5, 472: 1.328, 473: 0.901,
+  474: 0.392, 476: 1.251, 477: 1.143, 479: 1.25, 480: 1.25, 481: 1, 482: 0.594, 483: 0.5,
+  484: 0.801, 485: 0.667, 486: 1.333, 487: 1.059, 488: 1.329, 489: 0.524, 490: 0.56, 491: 1.25,
+  492: 0.963, 493: 1.5, 494: 1.25, 495: 1.513, 496: 1.778, 498: 1.353, 500: 0.563, 501: 1.491,
+  502: 1.501, 503: 0.75, 504: 1.377, 505: 1.333, 506: 0.75, 507: 0.56, 508: 0.79, 509: 1.209,
+  511: 0.955, 512: 1.328, 513: 0.56, 514: 1.249, 515: 1.328, 516: 1.328, 517: 1.25, 518: 0.56,
+  519: 0.56, 520: 1.328, 521: 1.244, 522: 0.667, 523: 1.206, 524: 1, 525: 1.328, 526: 2.173,
+  527: 0.56, 528: 1.326, 529: 0.563, 530: 0.981, 531: 0.75, 532: 1.226, 533: 1.413, 534: 0.563,
+  535: 0.802, 536: 0.666, 537: 1, 538: 0.893, 539: 0.792, 540: 1.23, 541: 1.333, 542: 1.328,
+  543: 0.877, 544: 1.362, 545: 0.74, 546: 1.25, 547: 1.25, 548: 0.571, 549: 1.501, 550: 0.668,
+  551: 1.499, 552: 0.667, 553: 1.25, 554: 0.59, 555: 1.111, 556: 1.212, 557: 1.309, 558: 1.5,
+  559: 0.667, 560: 1.334, 561: 0.75, 562: 0.75, 563: 1, 564: 1.294, 566: 0.5, 567: 1,
+  568: 0.746, 569: 1, 570: 1.491, 571: 1.01, 572: 0.75, 573: 0.562, 574: 1.22, 575: 1,
+  576: 1.5, 577: 0.493, 578: 1.134, 579: 0.75, 580: 1.526, 583: 0.667, 584: 0.5, 585: 0.667,
+  586: 1, 587: 0.797, 588: 1.333, 589: 1.5, 590: 1.25, 591: 1, 592: 1.231, 593: 1.333,
+  594: 0.666, 595: 0.667, 596: 0.8, 597: 1.25, 598: 0.561, 599: 0.563, 600: 1, 601: 0.714,
+  602: 1, 603: 1.358, 604: 0.621, 606: 0.959, 607: 1.25, 608: 1.956, 609: 1.25, 610: 1.016,
+  611: 1.25, 612: 1, 613: 1, 639: 0.568, 643: 1.01, 670: 1.052, 674: 0.687, 694: 1.233,
+  695: 1, 697: 1.024, 707: 1.315, 737: 1.25, 739: 1.5, 742: 0.75, 746: 0.722, 757: 1.382,
+  777: 1.25, 778: 1.283, 783: 0.75, 791: 1.115, 792: 1.097, 808: 1.333, 810: 1.328, 817: 1,
+  820: 0.889, 821: 0.813, 823: 0.963, 824: 1.25, 833: 1.262, 834: 0.75, 844: 1.415, 864: 1.429,
+  865: 0.59, 866: 0.999, 867: 0.678, 868: 1, 869: 1.691, 870: 1.435, 871: 0.666, 872: 0.704,
+  873: 0.788, 874: 1.691, 875: 0.979, 876: 0.75, 877: 0.619, 878: 0.857, 879: 1.238, 880: 0.979,
+  881: 1.414, 882: 1.2, 883: 1.142, 884: 1.483, 888: 1.969, 890: 1.528, 892: 1, 894: 0.527,
+  895: 1.229, 899: 1.125, 900: 1.495, 901: 0.667, 902: 0.667, 905: 1.333, 906: 1.515, 909: 1.363,
+  927: 1, 928: 0.646, 947: 0.973, 948: 2.154, 949: 0.553, 950: 0.73, 951: 1.175, 952: 0.71,
+  953: 0.835, 954: 0.5, 956: 1.693, 957: 1.05, 958: 0.843, 959: 1.105, 960: 0.665, 962: 1.163,
+  963: 0.667, 964: 0.7, 966: 1.425, 969: 0.998, 970: 1.491, 971: 1.001, 972: 1.161, 973: 1.375,
+  974: 1, 975: 1.333, 976: 1.47, 978: 1.331, 988: 1.25, 989: 1.309, 990: 0.667, 991: 1.397,
+  992: 1, 993: 1.333, 994: 0.563, 995: 1.419, 996: 1.293, 997: 0.58, 999: 0.322, 1001: 1.001,
+  1003: 3.038, 1004: 0.701, 1008: 1.338, 1009: 1.006, 1010: 0.783, 1011: 1.25, 1013: 1.259, 1014: 0.991,
+  1016: 0.956, 1017: 1.284, 1018: 1.925, 1019: 1.414, 1021: 1.591, 1026: 0.667, 1027: 1.397, 1028: 1,
+  1030: 1.316, 1031: 1.107, 1032: 1, 1033: 1, 1034: 0.657, 1035: 1.318, 1037: 1.829, 1038: 1.499,
+  1041: 1.085, 1042: 1.47, 1043: 1.25, 1044: 1.821, 1045: 0.689, 1046: 1.294, 1048: 1.25, 1049: 1.001,
+  1050: 1.181, 1051: 1.294, 1052: 0.689, 1057: 1, 1059: 1.25, 1061: 1.353, 1062: 1.281, 1064: 1.325,
+  1065: 0.571, 1066: 0.719, 1067: 1.308, 1068: 0.563, 1069: 0.686, 1070: 1, 1071: 1.39, 1072: 1,
+  1073: 0.533, 1074: 1.454, 1075: 0.617, 1080: 1.437, 1081: 0.577, 1084: 1.128, 1086: 1.342, 1088: 1,
+  1090: 1, 1093: 0.766, 1094: 1.348, 1095: 0.806, 1099: 0.969, 1100: 1.695, 1102: 0.883, 1103: 2.026,
+  1104: 0.662, 1105: 1.177, 1106: 1.47, 1107: 1.414, 1109: 1.26, 1110: 1.2, 1111: 1.241, 1112: 0.918,
+  1115: 0.753, 1118: 0.563, 1119: 0.679, 1120: 0.75, 1121: 0.564, 1122: 1.227, 1123: 1.213, 1124: 1.333,
+  1126: 1.333, 1127: 1.25, 1128: 0.783, 1130: 2.165, 1132: 1.252, 1133: 1.198, 1134: 0.75, 1135: 1.5,
+  1144: 0.641, 1145: 0.75, 1146: 1.305, 1147: 0.667, 1155: 1.238, 1162: 1.263, 1172: 1, 1173: 1.167,
+  1174: 1.42, 1175: 1.327, 1176: 1.451, 1177: 2.014, 1178: 1, 1179: 0.546, 1180: 1.241, 1181: 1.442,
+  1182: 1.429, 1184: 1.299, 1185: 1, 1192: 0.731, 1193: 0.667, 1194: 1.5, 1198: 0.563, 1199: 0.706,
+  1200: 1.347, 1201: 1.173, 1202: 1.258, 1207: 1.5, 1209: 1, 1210: 1.339, 1211: 1.452, 1212: 0.722,
+  1213: 1.228, 1214: 0.425, 1219: 1.734, 1220: 1.125, 1221: 0.999, 1224: 2.164, 1225: 1.333, 1226: 0.76,
+  1227: 2, 1228: 1.333, 1229: 1.359, 1233: 1, 1234: 0.999, 1235: 1.218, 1236: 1.388, 1237: 1.003,
+  1238: 1, 1239: 1.361, 1240: 0.526, 1241: 1.339, 1246: 1.333, 1247: 1.098, 1248: 1.034, 1249: 1,
+  1250: 0.792, 1255: 1, 1260: 1.277, 1261: 0.805, 1276: 0.701, 1277: 1.42, 1279: 0.896, 1281: 1.666,
+  1284: 1.472, 1285: 0.888, 1286: 0.75, 1287: 1.275, 1288: 0.869, 1290: 1.701, 1291: 0.98, 1292: 0.612,
+  1294: 1.396, 1295: 1.517, 1296: 0.662, 1297: 1, 1298: 0.903, 1299: 1.333, 1300: 1.854, 1301: 1.282,
+  1302: 1.032, 1303: 0.713, 1304: 1.003, 1305: 0.733, 1306: 1.495, 1307: 1.106, 1308: 1.528, 1309: 0.702,
+  1310: 1.5, 1312: 1.478, 1330: 1.113,
+}

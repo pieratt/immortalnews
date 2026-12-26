@@ -264,34 +264,196 @@ html:root:has(.olde .immortal) body,
   text-align: center;
 }
 
-/* An editor's mark to take a thing off the page. */
+/* Share, beside the credit: a word that reads as a link. */
 
-.olde .immortal .ot-off {
-  position: absolute;
-  top: 6px;
-  right: 0;
-  z-index: 2;
-  width: 22px;
-  height: 22px;
+.olde .immortal .ot-share,
+.olde .immortal .ot-link {
   padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.olde .immortal .ot-share:hover,
+.olde .immortal .ot-link:hover {
+  color: var(--ot-red);
+}
+
+/* The lists at the foot. */
+
+.olde .immortal .ot-resources {
+  display: flex;
+  margin-top: 36px;
+  font-size: var(--ot-small) !important;
+}
+
+.olde .immortal .ot-resources section {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0 var(--ot-gutter);
+  padding-top: 14px;
+  border-top: 1px solid var(--ot-ink);
+}
+
+.olde .immortal .ot-resources h2 {
+  margin-bottom: 8px;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+}
+
+.olde .immortal .ot-resources li {
+  padding: 2px 0;
+  list-style: none;
+}
+
+/* The editor's board. Tools show over a thing under the pointer; a red
+   bar shows where a dragged thing will land. */
+
+.olde .immortal .ot-state {
+  opacity: 0.55;
+}
+
+.olde .immortal .ot-item[draggable='true'] {
+  cursor: grab;
+}
+
+.olde .immortal .ot-tools {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 3px 7px;
+  border: 1px solid var(--ot-ink);
+  background: var(--ot-ground);
+  font-size: var(--ot-small) !important;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.olde .immortal .ot-item:hover .ot-tools,
+.olde .immortal .ot-tools:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.olde .immortal .ot-dragging .ot-tools {
+  display: none;
+}
+
+.olde .immortal .ot-tools button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.olde .immortal .ot-tools button:hover {
+  color: var(--ot-red);
+}
+
+.olde .immortal .ot-lifted {
+  opacity: 0.35;
+}
+
+/* A film's frame would swallow the drag: while one is on, frames let it through. */
+.olde .immortal .ot-dragging iframe {
+  pointer-events: none;
+}
+
+.olde .immortal .ot-columns .ot-drop-before {
+  box-shadow: 0 -4px 0 var(--ot-red);
+}
+
+.olde .immortal .ot-columns .ot-drop-after {
+  box-shadow: 0 4px 0 var(--ot-red);
+}
+
+.olde .immortal .ot-drop-empty {
+  box-shadow: inset 0 4px 0 var(--ot-red);
+}
+
+.olde .immortal .ot-columns .ot-drop-on {
+  outline: 4px solid var(--ot-red);
+  outline-offset: -4px;
+}
+
+.olde .immortal .ot-feature-slot {
+  margin: 0 var(--ot-gutter) 16px;
+  padding: 26px 12px;
+  border: 1px dashed var(--ot-ink);
+  font-size: var(--ot-small) !important;
+  text-align: center;
+}
+
+.olde .immortal .ot-failed {
+  order: -2;
+  flex: 0 0 100%;
+  margin: 0 var(--ot-gutter) 12px;
+  color: var(--ot-red);
+  font-size: var(--ot-small) !important;
+}
+
+/* The queue: a wall of everything there is, small. */
+
+.olde .immortal .ot-queue-top {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: 10px var(--ot-gutter);
+  border-bottom: 1px solid var(--ot-ink);
+  background: var(--ot-ground);
+  font-size: var(--ot-small) !important;
+}
+
+.olde .immortal .ot-queue-top select {
   border: 1px solid var(--ot-ink);
   border-radius: 0;
   background: var(--ot-ground);
-  color: var(--ot-ink);
-  line-height: 1;
-  cursor: pointer;
-  opacity: 0;
+  color: inherit;
 }
 
-.olde .immortal .ot-item:hover .ot-off,
-.olde .immortal .ot-off:focus-visible {
-  opacity: 1;
+.olde .immortal .ot-queue-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 22px var(--ot-gutter);
+  padding: 20px var(--ot-gutter);
 }
 
-.olde .immortal .ot-off:hover {
-  background: var(--ot-red);
-  border-color: var(--ot-red);
-  color: #fff;
+.olde .immortal .ot-queue-quotes {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.olde .immortal .ot-queued img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #f1f1f1;
+}
+
+.olde .immortal .ot-queued.ot-on img,
+.olde .immortal .ot-queued.ot-on blockquote {
+  outline: 3px solid var(--ot-ink);
+  outline-offset: 2px;
+}
+
+.olde .immortal .ot-held img,
+.olde .immortal .ot-held blockquote {
+  opacity: 0.25;
+}
+
+.olde .immortal .ot-queue-foot {
+  padding: 30px var(--ot-gutter) 60px;
+  font-size: var(--ot-small) !important;
+  text-align: center;
 }
 
 /* A middling screen: two columns. The feature and the first two
@@ -333,5 +495,10 @@ html:root:has(.olde .immortal) body,
   .olde .immortal .ot-pair,
   .olde .immortal .ot-column {
     display: contents;
+  }
+
+  .olde .immortal .ot-resources {
+    flex-direction: column;
+    gap: 22px;
   }
 }
