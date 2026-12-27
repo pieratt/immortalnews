@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { immortalEditor } from '@/lib/immortal'
+import { immortalEditor, immortalFacets } from '@/lib/immortal'
 import { immortalDayLabel, immortalDayOf, immortalDayShift, IMMORTAL_LAUNCH } from '@/lib/immortalShared'
 import ImmortalQueue from '../ImmortalQueue'
 import '../immortal.css'
@@ -16,10 +16,10 @@ export default async function ImmortalQueuePage({ searchParams }: { searchParams
     const day = immortalDayShift(today, by)
     if (day >= IMMORTAL_LAUNCH) days.push({ day, label: immortalDayLabel(day, today) })
   }
-  const asked = (await searchParams).day
+  const [asked, facets] = await Promise.all([searchParams.then(params => params.day), immortalFacets()])
   return (
     <div className="immortal ot-queue">
-      <ImmortalQueue today={today} days={days} start={days.some(each => each.day === asked) ? asked! : today} />
+      <ImmortalQueue today={today} days={days} start={days.some(each => each.day === asked) ? asked! : today} facets={facets} />
     </div>
   )
 }

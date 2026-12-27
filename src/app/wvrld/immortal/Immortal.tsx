@@ -3,8 +3,18 @@ import Link from 'next/link'
 import type { ImmortalDayPage, ImmortalResources } from '@/lib/immortal'
 import { immortalOnThisDate } from '@/lib/immortalFacts'
 import { immortalLatestLog } from '@/lib/immortalLog'
-import { immortalDayFull, immortalDayLabel, immortalDayPath } from '@/lib/immortalShared'
+import {
+  IMMORTAL_HOUR_SAID,
+  immortalDayFull,
+  immortalDayLabel,
+  immortalDayPath,
+  immortalNextOut,
+  immortalRun,
+  immortalWait,
+} from '@/lib/immortalShared'
 import ImmortalBoard from './ImmortalBoard'
+import ImmortalDice from './ImmortalDice'
+import ImmortalNext from './ImmortalNext'
 import './immortal.css'
 
 const SOURCE = 'https://github.com/pieratt/immortalnews'
@@ -17,9 +27,33 @@ function stamp(at: string) {
 }
 
 /**
- * One day's page. At the very top, the date and something in the arts
- * that happened on it; then the title, set wide; then the days, today
- * and the few before it, each a page of its own. Under those, four
+ * The days counted the way they are on a cell wall: a stroke a day,
+ * and every fifth struck through the four before it.
+ */
+function Tally({ days }: { days: number }) {
+  const marks: React.ReactNode[] = []
+  for (let done = 0; done < days; done += 5) {
+    const strokes = Math.min(5, days - done)
+    // A group still being counted is only as wide as its strokes, so one day is one stroke and no gap.
+    const width = strokes === 5 ? 19 : Math.round(6 + (strokes - 1) * 4.2)
+    marks.push(
+      <svg key={done} className="ot-tally" viewBox={`0 0 ${width} 11`} width={width} height="11" aria-hidden>
+        {Array.from({ length: Math.min(4, strokes) }, (_, nth) => (
+          <line key={nth} x1={3 + nth * 4.2} y1="0.5" x2={3 + nth * 4.2} y2="10.5" />
+        ))}
+        {strokes === 5 ? <line x1="0.5" y1="9" x2="18.5" y2="2" /> : null}
+      </svg>,
+    )
+  }
+  return <>{marks}</>
+}
+
+/**
+ * One day's page. Along the very top edge, in the smallest type, one
+ * row: when a page goes out, the date, and how long until the next
+ * with how many days running there has been one. Under that, something in the arts that
+ * happened on the date; then the title, set wide; then the days, today
+ * and those before it back to the first, each a page of its own. Under those, four
  * plain columns with the day's feature across the first two; and at
  * the foot, two lists read out of what has been kept, and the site's
  * own particulars: who edits it, its build, where it runs, the latest
@@ -47,6 +81,9 @@ export default function Immortal({
 }) {
   const { day } = page
   const fact = immortalOnThisDate(day)
+  const now = new Date()
+  const next = immortalNextOut(now)
+  const run = immortalRun(day)
   const log = immortalLatestLog()
   // The host fills these in; on a machine of one's own there are none.
   const build = {
@@ -56,10 +93,21 @@ export default function Immortal({
   }
   return (
     <div className="immortal">
-      <header className="ot-top">
-        <p className="ot-date">{immortalDayFull(day)}</p>
-        {fact ? <p className="ot-fact">{fact}</p> : null}
-      </header>
+      <p className="ot-edge">
+        <span>Beauty &amp; Wisdom served every day at {IMMORTAL_HOUR_SAID}</span>
+        <span className="ot-date">{immortalDayFull(day)}</span>
+        <span className="ot-run">
+          <ImmortalNext at={next.toISOString()} said={immortalWait(next, now)} />
+          <span aria-hidden> · </span>
+          <Tally days={run} />
+          {run} {run === 1 ? 'day' : 'days'} in the Cave
+        </span>
+      </p>
+      {fact ? (
+        <header className="ot-top">
+          <p className="ot-fact">{fact}</p>
+        </header>
+      ) : null}
       <h1 className="ot-mast">
         {/* Times, drawn out to twice its width: the letters are stretched until the word fills the page. */}
         <svg viewBox="0 0 1000 66" role="img" aria-label="Immortal">
@@ -81,9 +129,15 @@ export default function Immortal({
           <>
             <span aria-hidden> · </span>
             <Link href={`/immortal/queue?day=${day}`}>Queue</Link>
-            <span className="ot-state"> · {page.edited ? 'set by hand' : day > today ? 'as it will make itself' : 'made itself'}</span>
+            <span className="ot-state">
+              {' · '}
+              {day > today
+                ? `${page.edited ? 'set by hand' : 'drafted by rule'}; goes out ${immortalDayLabel(day, today)} at ${IMMORTAL_HOUR_SAID}`
+                : page.edited ? 'set by hand' : 'made itself'}
+            </span>
           </>
         ) : null}
+        <ImmortalDice day={day} />
       </nav>
       <ImmortalBoard key={`${day}:${page.edited}:${JSON.stringify(page.layout)}`} day={day} layout={page.layout} items={page.items} editor={editor} edited={page.edited} />
       <footer className="ot-resources">
@@ -128,6 +182,9 @@ export default function Immortal({
             </li>
             <li>
               <span>Source</span> <a href={SOURCE} target="_blank" rel="noreferrer">github.com/pieratt/immortalnews</a>
+            </li>
+            <li>
+              <span>Feed</span> <a href="/feed.xml">RSS</a>, a page a day
             </li>
             {log ? (
               <li className="ot-log">

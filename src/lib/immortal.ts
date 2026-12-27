@@ -12,16 +12,25 @@ import {
   oldeYoutubeVideoId,
   parseOldeLinks,
 } from '@/lib/oldeLinks'
-import { immortalRatio } from '@/lib/immortalMeasure'
+import { immortalColorOrder, immortalHue, IMMORTAL_HUES, type ImmortalHue } from '@/lib/immortalColor'
+import { immortalColor, immortalRatio } from '@/lib/immortalMeasure'
 import { IMMORTAL_BOOKS, IMMORTAL_QUOTES } from '@/lib/immortalQuotes'
 import { IMMORTAL_RATIOS, IMMORTAL_SEED_DAYS } from '@/lib/immortalSeed'
+import { IMMORTAL_POST_COLORS } from '@/lib/immortalTags'
+import { IMMORTAL_THEMES, immortalThemesOf } from '@/lib/immortalThemes'
 import {
   IMMORTAL_AUTO_FROM,
+  IMMORTAL_LAUNCH,
+  immortalAdded,
+  immortalByHand,
   immortalDayOf,
   immortalDayShift,
   immortalLayoutOf,
   immortalLayoutRefs,
   immortalRecordOf,
+  immortalRecordOut,
+  immortalRecordSet,
+  immortalRecordWithout,
   immortalSchedule,
   withImmortalRecord,
   type ImmortalItem,
@@ -114,10 +123,22 @@ function host(url: string) {
   }
 }
 
+/** What someone said on X, whole, less the short links X hangs on the end for a picture. */
+function tweetWords(text: string) {
+  return text.replace(/(?:\s*(?:https:\/\/t\.co|pic\.twitter\.com)\/\w+)+\s*$/, '').trim()
+}
+
+/** Who said it there: their name, their @, and their picture. */
+function tweetBy(tweet: { name: string; handle: string; avatar: string | null }) {
+  return { by: tweet.name?.trim() || `@${tweet.handle}`, handle: tweet.handle || null, avatar: tweet.avatar ?? null }
+}
+
 /** One Wvrld post as the page shows it: a film, a picture, a passage, or a link, in that order of claim. */
 export function immortalItemOf(row: Row): ImmortalItem {
   const links = parseOldeLinks(row.links)
-  const base = { ref: row.id, key: String(row.id), work: '', youtube: null, clip: null, image: null, ratio: null } as const
+  const base = {
+    ref: row.id, key: String(row.id), work: '', youtube: null, clip: null, image: null, ratio: null, handle: null, avatar: null,
+  } as const
   const said = row.text.trim() || row.comment?.trim() || ''
 
   const film = links.find(link => oldeYoutubeVideoId(link.url))
@@ -142,8 +163,8 @@ export function immortalItemOf(row: Row): ImmortalItem {
     return {
       ...base,
       type: 'video',
-      text: clipped.tweet.text.trim() || said,
-      by: `@${clipped.tweet.handle}`,
+      text: tweetWords(clipped.tweet.text) || said,
+      ...tweetBy(clipped.tweet),
       href: clipped.url,
       image: clipped.tweet.poster ?? null,
       clip: clipped.tweet.video,
@@ -156,8 +177,9 @@ export function immortalItemOf(row: Row): ImmortalItem {
     return {
       ...base,
       type: 'image',
-      text: said,
-      by: from?.tweet?.handle ? `@${from.tweet.handle}` : from ? host(from.url) : '',
+      // A picture posted on X comes with everything its author said about it.
+      text: (from?.tweet ? tweetWords(from.tweet.text) : '') || said,
+      ...(from?.tweet?.handle ? tweetBy(from.tweet) : { by: from ? host(from.url) : '' }),
       href: from?.url ?? links.find(link => link.source)?.source ?? null,
       image: picture,
       ratio: IMMORTAL_RATIOS[row.id] ?? null,
@@ -169,8 +191,8 @@ export function immortalItemOf(row: Row): ImmortalItem {
     return {
       ...base,
       type: 'quote',
-      text: from.tweet.text.trim(),
-      by: from.tweet.name || `@${from.tweet.handle}`,
+      text: tweetWords(from.tweet.text),
+      ...tweetBy(from.tweet),
       href: from.url,
     }
   }
@@ -209,6 +231,8 @@ export function immortalPassage(ref: string): ImmortalItem | null {
     by: book.by,
     work: book.work,
     href: book.href,
+    handle: null,
+    avatar: null,
     image: null,
     ratio: null,
     clip: null,
@@ -242,27 +266,55 @@ export async function immortalItems(refs: ImmortalRef[], measure = false): Promi
 
 const SEEDED = new Set(Object.values(IMMORTAL_SEED_DAYS).flat().map(String))
 
+type Listed = {
+  id: number
+  /** The day it was made, by the page's clock. */
+  day: string
+  type: ImmortalItem['type']
+  /** Where it is from, as the queue names it: `@someone`, a site, a channel. */
+  source: string
+  /** Its picture, where its color has yet to be measured. */
+  image: string | null
+}
+
 /**
- * Every post a page can take by rule, oldest first, with the day it was
- * made: the pictures and the films. A post that is only words or a link
- * waits in the queue for an editor to choose it. Read afresh every few
- * minutes; a day draws only on the days before it, so nothing is missed.
+ * Every post there is, oldest first, with what the rule and the queue
+ * need to know of it. Read afresh every few minutes; a day draws only
+ * on the days before it, so nothing is missed.
  */
-const pool = unstable_cache(
-  async () => {
+const catalog = unstable_cache(
+  async (): Promise<Listed[]> => {
     const rows = await prisma.quote.findMany({ where: POOL, select: { ...SELECT, createdAt: true }, orderBy: { id: 'asc' } })
-    return rows
-      .filter(row => ['image', 'video'].includes(immortalItemOf(row).type))
-      .map(row => ({ id: row.id, day: immortalDayOf(row.createdAt) }))
+    return rows.map(row => {
+      const item = immortalItemOf(row)
+      const pictured = item.type === 'image' || item.type === 'video'
+      return {
+        id: row.id,
+        day: immortalDayOf(row.createdAt),
+        type: item.type,
+        source: item.handle ? `@${item.handle}` : item.by,
+        image: pictured && !IMMORTAL_POST_COLORS[row.id] ? item.image : null,
+      }
+    })
   },
-  ['immortal-pool'],
+  ['immortal-catalog-1'],
   { revalidate: 300 },
 )
 
-/** The pages made by rule, from the first of them up to a day. */
-async function scheduled(upTo: string) {
+/**
+ * The posts a page can take by rule: the pictures and the films. A post
+ * that is only words or a link waits in the queue for an editor to choose it.
+ */
+async function pool() {
+  return (await catalog()).filter(post => post.type === 'image' || post.type === 'video')
+}
+
+/** The pages made by rule, from the first of them up to a day, given what has been set and deleted. */
+async function scheduled(upTo: string, record: ImmortalRecord) {
   if (upTo < IMMORTAL_AUTO_FROM) return new Map<string, ImmortalRef[]>()
-  return immortalSchedule(await pool(), IMMORTAL_QUOTES.length, SEEDED, upTo)
+  const set: Record<string, ImmortalRef[]> = {}
+  for (const [day, layout] of Object.entries(record.days)) set[day] = immortalLayoutRefs(layout)
+  return immortalSchedule(await pool(), IMMORTAL_QUOTES.length, SEEDED, upTo, set, new Set(record.held.map(String)))
 }
 
 export type ImmortalDayPage = {
@@ -274,12 +326,12 @@ export type ImmortalDayPage = {
 }
 
 /**
- * One day's page: as an editor set it, else its starter page, else by
- * rule. Whatever is deleted from the site, gone from Wvrld, or set by
- * an editor on some other day is left off.
+ * One day's page: as it was set (by an editor, or written down as it
+ * went out), else its starter page, else by rule. Whatever is deleted
+ * from the site or gone from Wvrld is left off.
  */
-export async function loadImmortalDay(day: string): Promise<ImmortalDayPage> {
-  const record = await readImmortalRecord()
+export async function loadImmortalDay(day: string, given?: ImmortalRecord): Promise<ImmortalDayPage> {
+  const record = given ?? (await readImmortalRecord())
   const held = new Set(record.held.map(String))
   const set = record.days[day]
   if (set) {
@@ -289,25 +341,46 @@ export async function loadImmortalDay(day: string): Promise<ImmortalDayPage> {
       feature: set.feature !== null && here(set.feature) ? set.feature : null,
       columns: set.columns.map(column => column.filter(here)),
     }
-    return { day, layout, items, edited: true }
+    return { day, layout, items, edited: immortalByHand(record, day) }
   }
+  // A starter page gives up whatever an editor has since put on a day of their own.
   const elsewhere = new Set(Object.values(record.days).flatMap(layout => immortalLayoutRefs(layout)).map(String))
-  const refs = (IMMORTAL_SEED_DAYS[day] ?? (await scheduled(day)).get(day) ?? [])
-    .filter(ref => !held.has(String(ref)) && !elsewhere.has(String(ref)))
+  const refs = (IMMORTAL_SEED_DAYS[day]?.filter(ref => !elsewhere.has(String(ref))) ?? (await scheduled(day, record)).get(day) ?? [])
+    .filter(ref => !held.has(String(ref)))
   const items = await immortalItems(refs, true)
   const layout = immortalLayoutOf(refs.map(ref => items[String(ref)]).filter(Boolean))
   return { day, layout, items, edited: false }
 }
 
 /**
+ * The daily job: write down, as it stands, the page of every day that
+ * has gone out and was not yet written down. After that a page stays as
+ * it was, whatever is posted, deleted or rearranged later. Safe to run
+ * any number of times. Answers with the days it stamped.
+ */
+export async function immortalPutOut(now = new Date()) {
+  const today = immortalDayOf(now)
+  const stamped: string[] = []
+  for (let day = IMMORTAL_LAUNCH; day <= today; day = immortalDayShift(day, 1)) {
+    const record = await readImmortalRecord()
+    if (record.out[day]) continue
+    const page = await loadImmortalDay(day, record)
+    await changeImmortalRecord(latest => immortalRecordOut(latest, day, page.layout, now.toISOString()))
+    stamped.push(day)
+  }
+  return { today, stamped }
+}
+
+/**
  * Where everything stands: for each ref, the day whose page it is on,
- * as far as some weeks ahead. An editor's days first, then the starter
- * days, then the rule.
+ * as far as some weeks ahead. The days that are set first, then the
+ * starter days, then the rule.
  */
 export async function immortalWhereabouts(today: string) {
   const record = await readImmortalRecord()
   const where = new Map<string, string>()
-  for (const [day, layout] of Object.entries(record.days)) {
+  // In order, so that of two days a thing stands on, the later is the one named.
+  for (const [day, layout] of Object.entries(record.days).sort(([a], [b]) => (a < b ? -1 : 1))) {
     for (const ref of immortalLayoutRefs(layout)) where.set(String(ref), day)
   }
   const later = (pages: Iterable<[string, ImmortalRef[]]>) => {
@@ -317,33 +390,148 @@ export async function immortalWhereabouts(today: string) {
     }
   }
   later(Object.entries(IMMORTAL_SEED_DAYS))
-  later(await scheduled(immortalDayShift(today, 90)))
+  later(await scheduled(immortalDayShift(today, 60), record))
   return { where, held: new Set(record.held.map(String)) }
 }
 
-export type ImmortalQueued = { item: ImmortalItem; on: string | null; held: boolean }
+/* The editor's queue. */
 
-/** A screenful of the queue: posts newest first, or passages in the order of their list. */
-export async function immortalQueue(kind: 'media' | 'quotes', before: number | null, today: string) {
-  const { where, held } = await immortalWhereabouts(today)
-  const queued = (item: ImmortalItem): ImmortalQueued => ({ item, on: where.get(item.key) ?? null, held: held.has(item.key) })
-  if (kind === 'quotes') {
-    const from = before ?? 0
-    const items: ImmortalQueued[] = []
-    for (let nth = from; nth < Math.min(from + 60, IMMORTAL_QUOTES.length); nth++) {
-      const passage = immortalPassage(`k${nth}`)
-      if (passage) items.push(queued(passage))
-    }
-    const next = from + 60 < IMMORTAL_QUOTES.length ? from + 60 : null
-    return { items, next }
+export type ImmortalQueued = { item: ImmortalItem; on: string | null; held: boolean; themes: string[] }
+
+export type ImmortalQueueAsk = {
+  kind: 'media' | 'quotes'
+  /** Only what carries this theme. */
+  theme: string | null
+  /** Only pictures of this color. */
+  hue: ImmortalHue | null
+  /** Only what is from here: `@someone` or a site for a post, a book's place in the list for a passage. */
+  source: string | null
+  /** Pictures through the spectrum, in place of newest first. */
+  byColor: boolean
+  /** How many to pass over: where the last screenful ended. */
+  from: number
+}
+
+const SCREEN = 48
+
+/** The colors of the pictures, by post. One never measured is measured now, a few at a time, and kept. */
+async function colors(posts: Listed[]) {
+  const known = new Map<number, string>()
+  const unknown: Listed[] = []
+  for (const post of posts) {
+    const color = IMMORTAL_POST_COLORS[post.id]
+    if (color) known.set(post.id, color)
+    else if (post.image) unknown.push(post)
   }
-  const rows = await prisma.quote.findMany({
-    where: { ...POOL, ...(before ? { id: { lt: before } } : {}) },
-    select: SELECT,
-    orderBy: { id: 'desc' },
-    take: 48,
+  await Promise.all(unknown.slice(-40).map(async post => {
+    const color = await immortalColor(post.image!)
+    if (color) known.set(post.id, color)
+  }))
+  return known
+}
+
+/**
+ * A screenful of the queue: pictures and films newest first (or through
+ * the spectrum), or the passages in the order of their list; narrowed,
+ * if asked, to a theme, a color, or where they are from.
+ */
+export async function immortalQueue(ask: ImmortalQueueAsk, today: string) {
+  const { where, held } = await immortalWhereabouts(today)
+  const queued = (item: ImmortalItem): ImmortalQueued => ({
+    item, on: where.get(item.key) ?? null, held: held.has(item.key), themes: immortalThemesOf(item.ref),
   })
-  return { items: rows.map(row => queued(immortalItemOf(row))), next: rows.length === 48 ? rows[rows.length - 1].id : null }
+  const carries = (ref: ImmortalRef) => !ask.theme || immortalThemesOf(ref).includes(ask.theme)
+
+  if (ask.kind === 'quotes') {
+    const book = ask.source === null ? null : Number(ask.source)
+    const refs: string[] = []
+    IMMORTAL_QUOTES.forEach((quote, nth) => {
+      if ((book === null || quote.book === book) && carries(`k${nth}`)) refs.push(`k${nth}`)
+    })
+    const items = refs.slice(ask.from, ask.from + SCREEN).map(immortalPassage).filter((item): item is ImmortalItem => Boolean(item)).map(queued)
+    return { items, next: ask.from + SCREEN < refs.length ? ask.from + SCREEN : null, total: refs.length }
+  }
+
+  let posts = (await catalog()).filter(post => carries(post.id) && (ask.source === null || post.source === ask.source))
+  if (ask.hue || ask.byColor) {
+    const color = await colors(posts)
+    posts = posts.filter(post => color.has(post.id) && (!ask.hue || immortalHue(color.get(post.id)!) === ask.hue))
+    posts.sort((a, b) => immortalColorOrder(color.get(a.id)!) - immortalColorOrder(color.get(b.id)!) || b.id - a.id)
+  } else {
+    posts.reverse()
+  }
+  const ids = posts.slice(ask.from, ask.from + SCREEN).map(post => post.id)
+  const items = await immortalItems(ids)
+  return {
+    items: ids.map(id => items[String(id)]).filter(Boolean).map(queued),
+    next: ask.from + SCREEN < posts.length ? ask.from + SCREEN : null,
+    total: posts.length,
+  }
+}
+
+export type ImmortalFacets = {
+  /** The themes, with how many pictures and how many passages carry each. */
+  themes: { id: string; name: string; media: number; quotes: number }[]
+  /** How many pictures there are of each color. */
+  hues: { hue: ImmortalHue; count: number }[]
+  /** Where the posts are from, the most often first: those with three or more. */
+  sources: { source: string; count: number }[]
+  /** The books, the most marked first. */
+  books: { source: string; name: string; count: number }[]
+}
+
+/** What the queue can be narrowed to, and how much there is of each. */
+export async function immortalFacets(): Promise<ImmortalFacets> {
+  const posts = await catalog()
+  const media = new Map<string, number>()
+  const quotes = new Map<string, number>()
+  const sources = new Map<string, number>()
+  const hues = new Map<ImmortalHue, number>()
+  for (const post of posts) {
+    for (const theme of immortalThemesOf(post.id)) media.set(theme, (media.get(theme) ?? 0) + 1)
+    if (post.source) sources.set(post.source, (sources.get(post.source) ?? 0) + 1)
+    const color = IMMORTAL_POST_COLORS[post.id]
+    if (color) hues.set(immortalHue(color), (hues.get(immortalHue(color)) ?? 0) + 1)
+  }
+  const books = new Map<number, number>()
+  IMMORTAL_QUOTES.forEach((quote, nth) => {
+    for (const theme of immortalThemesOf(`k${nth}`)) quotes.set(theme, (quotes.get(theme) ?? 0) + 1)
+    books.set(quote.book, (books.get(quote.book) ?? 0) + 1)
+  })
+  return {
+    themes: IMMORTAL_THEMES.map(theme => ({ ...theme, media: media.get(theme.id) ?? 0, quotes: quotes.get(theme.id) ?? 0 })),
+    hues: IMMORTAL_HUES.map(hue => ({ hue, count: hues.get(hue) ?? 0 })),
+    sources: [...sources].filter(([, count]) => count >= 3).sort((a, b) => b[1] - a[1]).map(([source, count]) => ({ source, count })),
+    books: [...books].sort((a, b) => b[1] - a[1]).map(([book, count]) => ({
+      source: String(book), name: `${IMMORTAL_BOOKS[book].work}, ${IMMORTAL_BOOKS[book].by}`, count,
+    })),
+  }
+}
+
+/* The feed. */
+
+/** The last so many days that have a page, newest first, each with its page. */
+export async function immortalLatestDays(many: number, now = new Date()) {
+  const today = immortalDayOf(now)
+  const record = await readImmortalRecord()
+  const days: string[] = []
+  for (let day = today; day >= IMMORTAL_LAUNCH && days.length < many; day = immortalDayShift(day, -1)) days.push(day)
+  return Promise.all(days.map(day => loadImmortalDay(day, record)))
+}
+
+/**
+ * Put a post or a passage on a day's page, keeping the rest of the page
+ * as it stands (so adding to one made by rule keeps what the rule put
+ * there). It comes off any other coming day it was set on; a page that
+ * has already gone out keeps it. If it had been deleted, it is back.
+ */
+export async function immortalPutOn(day: string, ref: ImmortalRef, today: string) {
+  const page = await loadImmortalDay(day)
+  await changeImmortalRecord(record => {
+    const cleared = immortalRecordWithout(record, ref, today < day ? today : day)
+    const put = immortalRecordSet(cleared, day, immortalAdded(cleared.days[day] ?? page.layout, ref))
+    return { ...put, held: put.held.filter(other => String(other) !== String(ref)) }
+  })
 }
 
 /** Whether a ref names something that can go on a page. */

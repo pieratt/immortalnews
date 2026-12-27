@@ -11,6 +11,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: title },
     description: 'Beauty and wisdom.',
+    alternates: { types: { 'application/rss+xml': 'https://immortal.news/feed.xml' } },
     openGraph: { title, description: 'Beauty and wisdom.', type: 'website' },
     twitter: { card: 'summary', title, description: 'Beauty and wisdom.' },
   }

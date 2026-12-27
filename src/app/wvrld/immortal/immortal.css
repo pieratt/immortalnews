@@ -103,20 +103,58 @@ html:root:has(.olde .immortal) body,
   border: 0;
 }
 
-/* The very top: the date, and something that happened on it. */
+/* The top edge, one row: when a page goes out, the date in the
+   middle, and the wait for the next beside the days counted off. The smallest type on the page;
+   texture more than reading matter. */
 
+.olde .immortal .ot-edge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px 24px;
+  margin-top: -16px;
+  padding: 0 var(--ot-gutter) 18px;
+  font-size: 10px !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+.olde .immortal .ot-edge * {
+  font-size: inherit !important;
+  letter-spacing: inherit !important;
+}
+
+.olde .immortal .ot-run {
+  text-align: right;
+}
+
+.olde .immortal .ot-tally {
+  display: inline-block;
+  margin-right: 5px;
+  vertical-align: -1px;
+  overflow: visible;
+}
+
+.olde .immortal .ot-tally line {
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: square;
+}
+
+.olde .immortal .ot-date {
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Under the edge: something that happened on the date. */
 .olde .immortal .ot-top {
   padding: 0 var(--ot-gutter) 20px;
   text-align: center;
 }
 
-.olde .immortal .ot-date {
-  font-size: var(--ot-small) !important;
-}
-
 .olde .immortal .ot-fact {
   max-width: 46em;
-  margin: 6px auto 0;
+  margin: 0 auto;
   text-wrap: balance;
 }
 
@@ -164,6 +202,27 @@ html:root:has(.olde .immortal) body,
 .olde .immortal .ot-by {
   margin-top: 7px;
   font-size: var(--ot-small) !important;
+}
+
+/* Something said on X keeps its line breaks, and is signed with the
+   face, the name and the @ of whoever said it. */
+
+.olde .immortal .ot-said {
+  white-space: pre-line;
+}
+
+.olde .immortal .ot-avatar {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: -4px;
+  object-fit: cover;
+}
+
+.olde .immortal .ot-handle {
+  opacity: 0.6;
 }
 
 .olde .immortal .ot-caption {
@@ -259,7 +318,7 @@ html:root:has(.olde .immortal) body,
 /* Share, beside the credit: a word that reads as a link. */
 
 .olde .immortal .ot-share,
-.olde .immortal .ot-link {
+.olde .immortal button.ot-link {
   padding: 0;
   border: 0;
   background: none;
@@ -270,8 +329,101 @@ html:root:has(.olde .immortal) body,
 }
 
 .olde .immortal .ot-share:hover,
-.olde .immortal .ot-link:hover {
+.olde .immortal button.ot-link:hover {
   color: var(--ot-red);
+}
+
+/* Share keeps to itself until the pointer is on it. */
+.olde .immortal .ot-share {
+  text-decoration: none;
+  opacity: 0.35;
+  transition: opacity 0.12s;
+}
+
+.olde .immortal .ot-share:hover,
+.olde .immortal .ot-share:focus-visible,
+.olde .immortal .ot-shared {
+  opacity: 1;
+}
+
+/* A link's title, and its address in the title's place under the
+   pointer. The title stays where it is, unseen, and holds the room. */
+.olde .immortal .ot-swap {
+  position: relative;
+  display: block;
+}
+
+.olde .immortal .ot-url {
+  position: absolute;
+  inset: 0;
+  display: -webkit-box;
+  visibility: hidden;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--ot-lines, 1);
+  line-clamp: var(--ot-lines, 1);
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+@media (hover: hover) {
+  .olde .immortal .ot-swap:hover .ot-title,
+  .olde .immortal .ot-swap:focus-visible .ot-title {
+    visibility: hidden;
+  }
+
+  .olde .immortal .ot-swap:hover .ot-url,
+  .olde .immortal .ot-swap:focus-visible .ot-url {
+    visibility: visible;
+  }
+}
+
+/* The dice, at the end of the line of days. */
+.olde .immortal .ot-days {
+  position: relative;
+}
+
+.olde .immortal .ot-dice {
+  position: absolute;
+  top: 14px;
+  right: var(--ot-gutter);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.olde .immortal .ot-dice span {
+  margin-left: 4px;
+}
+
+.olde .immortal .ot-dice:hover {
+  color: var(--ot-red);
+}
+
+.olde .immortal .ot-die {
+  display: block;
+  flex: none;
+}
+
+.olde .immortal .ot-rolling .ot-die {
+  animation: ot-rattle 0.11s steps(2) infinite;
+}
+
+.olde .immortal .ot-rolling .ot-die + .ot-die {
+  animation-direction: reverse;
+}
+
+@keyframes ot-rattle {
+  from { transform: translateY(-2px) rotate(-12deg); }
+  to { transform: translateY(1px) rotate(12deg); }
 }
 
 /* The lists at the foot. */
@@ -472,6 +624,14 @@ html:root:has(.olde .immortal) body,
     flex-wrap: wrap;
   }
 
+  /* No room beside the days: the dice take the line below. */
+  .olde .immortal .ot-dice {
+    position: static;
+    display: flex;
+    width: fit-content;
+    margin: 8px auto 0;
+  }
+
   .olde .immortal .ot-wide {
     flex: 0 0 100%;
   }
@@ -482,6 +642,23 @@ html:root:has(.olde .immortal) body,
 
   .olde .immortal .ot-wide + .ot-column {
     border-left: 0;
+  }
+}
+
+/* No room for the edge in one row: its three parts stand one over
+   another, the date first. */
+@media (max-width: 760px) {
+  .olde .immortal .ot-edge {
+    grid-template-columns: minmax(0, 1fr);
+    text-align: center;
+  }
+
+  .olde .immortal .ot-date {
+    order: -1;
+  }
+
+  .olde .immortal .ot-run {
+    text-align: center;
   }
 }
 
@@ -510,4 +687,69 @@ html:root:has(.olde .immortal) body,
     flex-direction: column;
     gap: 22px;
   }
+}
+
+/* Narrowing the queue: to a theme, a color, or where things are from. */
+
+.olde .immortal .ot-narrow {
+  padding: 8px var(--ot-gutter) 10px;
+  border-bottom: 1px solid var(--ot-ink);
+  font-size: var(--ot-small) !important;
+}
+
+.olde .immortal .ot-narrow p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 12px;
+  margin: 3px 0;
+}
+
+.olde .immortal .ot-narrow * {
+  font-size: inherit !important;
+}
+
+.olde .immortal .ot-narrow-name {
+  display: inline-block;
+  min-width: 3.6em;
+  margin-right: 8px;
+  opacity: 0.6;
+}
+
+.olde .immortal .ot-narrow small,
+.olde .immortal .ot-count,
+.olde .immortal .ot-about {
+  opacity: 0.6;
+}
+
+.olde .immortal .ot-narrow small {
+  font-size: 11px !important;
+}
+
+.olde .immortal .ot-narrow [aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.olde .immortal .ot-narrow select {
+  max-width: 28em;
+  border: 1px solid var(--ot-ink);
+  border-radius: 0;
+  background: var(--ot-ground);
+  color: inherit;
+}
+
+.olde .immortal .ot-swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--ot-ink);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.olde .immortal .ot-swatch-on {
+  outline: 2px solid var(--ot-ink);
+  outline-offset: 2px;
 }

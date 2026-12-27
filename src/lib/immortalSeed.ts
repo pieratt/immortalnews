@@ -1,10 +1,10 @@
 /**
- * The four days IMMORTAL opened with, 23 to 26 December 2026, each in
- * page order: a number is a Wvrld post, `k12` a passage from
- * `immortalQuotes`. From the 27th on, a day's page is made by rule
- * (`immortalSchedule`), unless an editor has set it.
+ * The page IMMORTAL opened with, on 26 December 2026, in page order: a
+ * number is a Wvrld post, `k12` a passage from `immortalQuotes`. From
+ * the 27th on, a day's page is made by rule (`immortalSchedule`),
+ * unless an editor has set it.
  *
- * Below them, the shape of each picture (its height over its width),
+ * Below it, the shape of each picture (its height over its width),
  * measured once, so a page can be laid out before its pictures load.
  * A picture posted since has no entry and is taken to be a little
  * taller than it is wide.
@@ -16,21 +16,6 @@ export const IMMORTAL_SEED_DAYS: Record<string, ImmortalRef[]> = {
     'k0', 'k1', 1308, 'k2', 1302, 641, 'k3', 1295, 'k4', 1290,
     'k5', 1279, 'k6', 1277, 'k7', 1260, 1311, 'k8', 1246, 'k9',
     1239, 'k10', 1235, 'k11', 1201, 1129, 'k12', 1194, 'k13', 1193,
-  ],
-  '2026-12-25': [
-    1276, 'k14', 1185, 'k15', 1184, 393, 'k16', 1180, 'k17', 1179,
-    'k18', 1178, 'k19', 1176, 'k20', 298, 'k21', 1175, 'k22', 1146,
-    'k23', 1122, 'k24', 1120, 'k25', 62, 1119, 'k26', 1115, 'k27',
-  ],
-  '2026-12-24': [
-    'k28', 'k29', 1111, 'k30', 1110, 'k31', 1107, 'k32', 100, 1106,
-    'k33', 1094, 'k34', 1084, 'k35', 1072, 'k36', 1059, 'k37', 1051,
-    'k38', 1050, 'k39', 226, 1048, 'k40', 1041, 'k41', 1033, 'k42',
-  ],
-  '2026-12-23': [
-    1240, 'k43', 1032, 'k44', 1030, 'k45', 1028, 'k46', 143, 1027,
-    'k47', 'k48', 994, 'k49', 991, 'k50', 988, 'k51', 970, 'k52',
-    'k53', 963, 334, 'k54', 958, 'k55', 906, 'k56', 902, 'k57',
   ],
 }
 

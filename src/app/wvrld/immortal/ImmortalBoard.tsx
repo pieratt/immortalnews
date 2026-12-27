@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
+  immortalBareUrl,
   immortalCanFeature,
   immortalLayoutRefs,
   immortalMoved,
@@ -13,6 +14,7 @@ import {
   type ImmortalRef,
   type ImmortalSpot,
 } from '@/lib/immortalShared'
+import { IMMORTAL_SHUFFLE_EVENT, IMMORTAL_TUMBLES, immortalRandom, immortalTumbled, type ImmortalRoll } from '@/lib/immortalShuffle'
 import { OLDE_POSTED_EVENT, type OldePostedDetail } from '../oldeSubmission'
 
 /** A link out. Anything that leaves the site opens beside it. */
@@ -65,7 +67,7 @@ function Share({ item }: { item: ImmortalItem }) {
     }
   }
   return (
-    <button type="button" className="ot-share" onClick={share} aria-live="polite">
+    <button type="button" className={`ot-share${copied ? ' ot-shared' : ''}`} onClick={share} aria-live="polite">
       {copied ? 'Copied' : 'Share'}
     </button>
   )
@@ -74,6 +76,20 @@ function Share({ item }: { item: ImmortalItem }) {
 /** Who and what, under a thing, and the Share button beside it. */
 function Credit({ item }: { item: ImmortalItem }) {
   const named = item.type === 'video' && !item.clip ? '' : [item.by, item.work].filter(Boolean).length
+  // Something said on X is signed the way it is there: the face, the name, the @.
+  if (item.handle) {
+    return (
+      <p className="ot-by ot-tweeter">
+        <Out href={item.href}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {item.avatar ? <img className="ot-avatar" src={item.avatar} alt="" loading="lazy" draggable={false} /> : null}
+          <span>{item.by}</span> <span className="ot-handle">@{item.handle}</span>
+        </Out>
+        <span aria-hidden> · </span>
+        <Share item={item} />
+      </p>
+    )
+  }
   return (
     <p className="ot-by">
       {named ? (
@@ -106,9 +122,32 @@ function clipPage(src: string, poster: string | null) {
   ].join('')
 }
 
+/**
+ * A link's title, which gives way to its address under the pointer.
+ * The title keeps its place unseen, so nothing below it moves: an
+ * address longer than the title is cut to the title's lines, and one
+ * shorter leaves the rest of them empty.
+ */
+function Title({ item }: { item: ImmortalItem }) {
+  if (!item.href) return <span>{item.text}</span>
+  const away = /^https?:/i.test(item.href)
+  /** How many lines the title stands on, so the address can be cut to as many. */
+  const fit = (event: React.SyntheticEvent<HTMLElement>) => {
+    const link = event.currentTarget
+    const line = parseFloat(getComputedStyle(link).lineHeight)
+    if (line > 0) link.style.setProperty('--ot-lines', String(Math.max(1, Math.round(link.getBoundingClientRect().height / line))))
+  }
+  return (
+    <a href={item.href} className="ot-swap" draggable={false} onMouseEnter={fit} onFocus={fit} {...(away ? { target: '_blank', rel: 'noreferrer' } : {})}>
+      <span className="ot-title">{item.text}</span>
+      <span className="ot-url" aria-hidden>{immortalBareUrl(item.href)}</span>
+    </a>
+  )
+}
+
 /** What a thing is, without its frame: the passage, the film, or the picture. */
 function Body({ item, eager }: { item: ImmortalItem; eager?: boolean }) {
-  if (item.type === 'quote') return <blockquote>{item.text}</blockquote>
+  if (item.type === 'quote') return <blockquote className={item.handle ? 'ot-said' : undefined}>{item.text}</blockquote>
   if (item.type === 'video' && item.clip) {
     return <iframe className="ot-film" srcDoc={clipPage(item.clip, item.image)} title={item.text} loading="lazy" allow="fullscreen" />
   }
@@ -140,7 +179,7 @@ function Body({ item, eager }: { item: ImmortalItem; eager?: boolean }) {
     return (
       <>
         {picture}
-        {item.text ? <p className="ot-caption">{item.text}</p> : null}
+        {item.text ? <p className={`ot-caption${item.handle ? ' ot-said' : ''}`}>{item.text}</p> : null}
       </>
     )
   }
@@ -148,7 +187,7 @@ function Body({ item, eager }: { item: ImmortalItem; eager?: boolean }) {
     <>
       {picture}
       <h2 className="ot-head">
-        <Out href={item.href}>{item.text}</Out>
+        <Title item={item} />
       </h2>
     </>
   )
@@ -192,6 +231,8 @@ export default function ImmortalBoard({
   const [dragged, setDragged] = useState<ImmortalRef | null>(null)
   const [over, setOver] = useState<ImmortalSpot | null>(null)
   const [failed, setFailed] = useState(false)
+  /** Whether the dice have been thrown. A shuffled page is read down its columns on a narrow screen, so what the shuffle put together stays together. */
+  const [shuffled, setShuffled] = useState(false)
   const saved = useRef(given)
 
   useEffect(() => {
@@ -212,6 +253,20 @@ export default function ImmortalBoard({
     window.addEventListener(OLDE_POSTED_EVENT, onPosted)
     return () => window.removeEventListener(OLDE_POSTED_EVENT, onPosted)
   }, [editor, day, router])
+
+  // The dice. A shuffle is the reader's own look at the page and is not saved;
+  // an editor who then moves something saves the page as it then stands.
+  useEffect(() => {
+    const onShuffle = (event: Event) => {
+      const roll = (event as CustomEvent<ImmortalRoll>).detail
+      const tumble = IMMORTAL_TUMBLES[(roll?.tumble ?? 0) - 1]
+      if (!tumble) return
+      setLayout(now => immortalTumbled(now, items, tumble, roll.turn, immortalRandom(roll.seed)))
+      setShuffled(true)
+    }
+    window.addEventListener(IMMORTAL_SHUFFLE_EVENT, onShuffle)
+    return () => window.removeEventListener(IMMORTAL_SHUFFLE_EVENT, onShuffle)
+  }, [items])
 
   /** Show a change at once and save it; if it does not save, put the page back. */
   const change = useCallback((next: ImmortalLayout, also?: Record<string, unknown>) => {
@@ -239,7 +294,8 @@ export default function ImmortalBoard({
     setOver(null)
   }
 
-  const order = new Map(immortalLayoutRefs(layout).map((ref, at) => [String(ref), at]))
+  const reading = shuffled ? [...(layout.feature === null ? [] : [layout.feature]), ...layout.columns.flat()] : immortalLayoutRefs(layout)
+  const order = new Map(reading.map((ref, at) => [String(ref), at]))
   const onFeature = over === 'feature'
   const at = (column: number, index: number) => over !== null && over !== 'feature' && over.column === column && over.index === index
 

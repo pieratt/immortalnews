@@ -12,14 +12,22 @@
  *   3. otherwise, by rule (`immortalSchedule`): fifteen Wvrld posts and
  *      fifteen passages a day, so a new page makes itself every morning.
  *
- * What an editor sets is one record on the house profile's `imageHistory`:
+ * A day's page goes out at eleven in the morning, New York time; until
+ * then the day before's is still the front page. As it goes out, a
+ * daily job writes it down as it stands, so that it stays as it was.
+ *
+ * What is set is one record on the house profile's `imageHistory`:
  *
  *   { type: 'immortal',
  *     days: { '2026-12-27': { feature: 1308, columns: [[…], […], […], […]] } },
- *     held: [641, 'k12'] }
+ *     held: [641, 'k12'],
+ *     out:  { '2026-12-27': '2026-12-27T16:04:11.000Z' },
+ *     auto: ['2026-12-27'] }
  *
  * `held` is what the editor has deleted from the site: it is on no page.
- * The Wvrld post itself is never touched.
+ * The Wvrld post itself is never touched. `out` is when each page went
+ * out, and `auto` the days whose page the rule made (an editor's change
+ * to one takes it off that list).
  *
  * Everything in this file runs on the server and in the browser alike.
  */
@@ -43,6 +51,9 @@ export type ImmortalItem = {
   text: string
   /** Who said it, made it, or published it. */
   by: string
+  /** For a post on X: its author's name there, without the @, and their picture. */
+  handle: string | null
+  avatar: string | null
   /** The book or work a passage is from. */
   work: string
   /** Where a click goes. */
@@ -59,11 +70,14 @@ export type ImmortalItem = {
 
 /* Days. */
 
-/** The page's clock: a day turns over at midnight in New York. */
+/** The page's clock is New York's, and a day's page goes out at this hour of its morning. */
 const ZONE = 'America/New_York'
+export const IMMORTAL_HOUR = 11
+/** The same, as the page says it. */
+export const IMMORTAL_HOUR_SAID = '11AM ET'
 
-/** The first day there is a page for, and the first one made by rule. */
-export const IMMORTAL_LAUNCH = '2026-12-23'
+/** The day the site opened, which is the first there is a page for; and the first day made by rule. */
+export const IMMORTAL_LAUNCH = '2026-12-26'
 export const IMMORTAL_AUTO_FROM = '2026-12-27'
 
 /** How many days the nav reaches back, today included; and how far ahead an editor's reaches. */
@@ -72,9 +86,50 @@ export const IMMORTAL_AHEAD = 3
 /** The furthest ahead an editor can open and set a page, in days. */
 export const IMMORTAL_AHEAD_MOST = 30
 
-/** The day a moment falls on, as `2026-12-26`. */
+function clock(date: Date) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',
+  }).formatToParts(date)
+  const part = (type: string) => parts.find(each => each.type === type)?.value ?? ''
+  return { day: `${part('year')}-${part('month')}-${part('day')}`, hour: Number(part('hour')) }
+}
+
+/**
+ * The day whose page a moment belongs to, as `2026-12-26`: the day in
+ * New York, or the one before it until that morning's page is out.
+ */
 export function immortalDayOf(date: Date) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
+  const { day, hour } = clock(date)
+  return hour < IMMORTAL_HOUR ? immortalDayShift(day, -1) : day
+}
+
+/** The moment a day's page goes out. */
+export function immortalOutAt(day: string) {
+  // New York is four or five hours behind Greenwich; whichever makes it the hour there.
+  for (const behind of [4, 5]) {
+    const at = new Date(`${day}T${String(IMMORTAL_HOUR + behind).padStart(2, '0')}:00:00Z`)
+    const there = clock(at)
+    if (there.day === day && there.hour === IMMORTAL_HOUR) return at
+  }
+  return new Date(`${day}T${String(IMMORTAL_HOUR + 5).padStart(2, '0')}:00:00Z`)
+}
+
+/** The moment the next page goes out. */
+export function immortalNextOut(now: Date) {
+  return immortalOutAt(immortalDayShift(immortalDayOf(now), 1))
+}
+
+/** How many days running there has been a page, up to and counting this one. */
+export function immortalRun(day: string) {
+  const days = Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${IMMORTAL_LAUNCH}T12:00:00Z`)) / 86_400_000)
+  return Math.max(0, days + 1)
+}
+
+/** `16h 42m`, or `42m`: how long until a moment. */
+export function immortalWait(until: Date, now: Date) {
+  const minutes = Math.max(0, Math.ceil((until.getTime() - now.getTime()) / 60_000))
+  const hours = Math.floor(minutes / 60)
+  return hours ? `${hours}h ${String(minutes % 60).padStart(2, '0')}m` : `${minutes}m`
 }
 
 export function isImmortalDay(value: string) {
@@ -90,9 +145,10 @@ export function immortalDayShift(day: string, by: number) {
   return date.toISOString().slice(0, 10)
 }
 
-/** `Today`, or `Fri, Dec 25`. */
+/** `Today`, `Tomorrow`, or `Fri, Dec 25`. */
 export function immortalDayLabel(day: string, today: string) {
   if (day === today) return 'Today'
+  if (day === immortalDayShift(today, 1)) return 'Tomorrow'
   return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
     .format(new Date(`${day}T12:00:00Z`))
 }
@@ -170,6 +226,11 @@ export function immortalLayoutRefs(layout: ImmortalLayout): ImmortalRef[] {
 /** A passage or a picture can be the feature. A film or a link cannot. */
 export function immortalCanFeature(item: ImmortalItem) {
   return item.type === 'quote' || (item.type === 'image' && Boolean(item.image))
+}
+
+/** A link's address the way it is said aloud: no scheme, no www, no slash on the end. */
+export function immortalBareUrl(href: string) {
+  return href.trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '')
 }
 
 /** About how wide a column is, in px, and the space around what is in it. For the sums below only. */
@@ -319,17 +380,28 @@ export function immortalAdded(layout: ImmortalLayout, ref: ImmortalRef): Immorta
 
 /* The editor's record. */
 
-export type ImmortalRecord = { days: Record<string, ImmortalLayout>; held: ImmortalRef[] }
+export type ImmortalRecord = {
+  days: Record<string, ImmortalLayout>
+  held: ImmortalRef[]
+  /** When each day's page went out, as the daily job stamped it. */
+  out: Record<string, string>
+  /** The days whose page the rule made, written down as it went out. */
+  auto: string[]
+}
+
+export function immortalEmptyRecord(): ImmortalRecord {
+  return { days: {}, held: [], out: {}, auto: [] }
+}
 
 const RECORD = 'immortal'
 
 /** The record, out of the house profile's `imageHistory`. Empty where there is none. */
 export function immortalRecordOf(history: unknown): ImmortalRecord {
-  const record: ImmortalRecord = { days: {}, held: [] }
+  const record = immortalEmptyRecord()
   if (!Array.isArray(history)) return record
   for (const entry of history) {
     if (!entry || typeof entry !== 'object' || (entry as { type?: unknown }).type !== RECORD) continue
-    const raw = entry as { days?: unknown; held?: unknown }
+    const raw = entry as { days?: unknown; held?: unknown; out?: unknown; auto?: unknown }
     if (raw.days && typeof raw.days === 'object') {
       for (const [day, value] of Object.entries(raw.days as Record<string, unknown>)) {
         const layout = isImmortalDay(day) ? immortalCleanLayout(value) : null
@@ -337,6 +409,14 @@ export function immortalRecordOf(history: unknown): ImmortalRecord {
       }
     }
     if (Array.isArray(raw.held)) record.held = [...new Map(raw.held.filter(isImmortalRef).map(ref => [String(ref), ref])).values()]
+    if (raw.out && typeof raw.out === 'object') {
+      for (const [day, at] of Object.entries(raw.out as Record<string, unknown>)) {
+        if (isImmortalDay(day) && typeof at === 'string') record.out[day] = at
+      }
+    }
+    if (Array.isArray(raw.auto)) {
+      record.auto = [...new Set(raw.auto.filter((day): day is string => typeof day === 'string' && Boolean(record.days[day])))]
+    }
     return record
   }
   return record
@@ -347,14 +427,43 @@ export function withImmortalRecord(history: unknown, record: ImmortalRecord): un
   const rest = Array.isArray(history)
     ? history.filter(entry => !entry || typeof entry !== 'object' || (entry as { type?: unknown }).type !== RECORD)
     : []
-  return [...rest, { type: RECORD, days: record.days, held: record.held }]
+  return [...rest, { type: RECORD, days: record.days, held: record.held, out: record.out, auto: record.auto }]
 }
 
-/** Every explicit day a thing stands on, cleared of it. */
-export function immortalRecordWithout(record: ImmortalRecord, ref: ImmortalRef): ImmortalRecord {
+/**
+ * Every set day a thing stands on, cleared of it; with `from`, only
+ * that day and the ones after, so a page that has gone out keeps it.
+ */
+export function immortalRecordWithout(record: ImmortalRecord, ref: ImmortalRef, from = ''): ImmortalRecord {
   const days: Record<string, ImmortalLayout> = {}
-  for (const [day, layout] of Object.entries(record.days)) days[day] = immortalWithout(layout, ref)
+  for (const [day, layout] of Object.entries(record.days)) days[day] = day >= from ? immortalWithout(layout, ref) : layout
   return { ...record, days }
+}
+
+/** A day's page as an editor has now set it: from here on it is theirs, not the rule's. */
+export function immortalRecordSet(record: ImmortalRecord, day: string, layout: ImmortalLayout): ImmortalRecord {
+  return { ...record, days: { ...record.days, [day]: layout }, auto: record.auto.filter(each => each !== day) }
+}
+
+/**
+ * A day's page written down as it goes out. One an editor set is left
+ * as they set it; one the rule made is kept as it stood, and marked so.
+ * A day already out is not stamped again.
+ */
+export function immortalRecordOut(record: ImmortalRecord, day: string, layout: ImmortalLayout, at: string): ImmortalRecord {
+  if (record.out[day]) return record
+  const mine = Boolean(record.days[day])
+  return {
+    ...record,
+    days: mine ? record.days : { ...record.days, [day]: layout },
+    out: { ...record.out, [day]: at },
+    auto: mine ? record.auto : [...record.auto, day],
+  }
+}
+
+/** Whether a day's page is an editor's own doing. */
+export function immortalByHand(record: ImmortalRecord, day: string) {
+  return Boolean(record.days[day]) && !record.auto.includes(day)
 }
 
 /* The rule that makes a day's page when no editor has. */
@@ -383,29 +492,54 @@ export function immortalRank(ref: ImmortalRef) {
  *
  * They alternate down the page. A day only draws on posts made before
  * it, so a page that has been seen does not change when something new
- * is posted. `taken` is what the starter days already used.
+ * is posted.
+ *
+ * `taken` is what the starter days already used. `set` is what stands
+ * on the days an editor set or that have gone out: the rule makes no
+ * page for those, and gives nothing on them to another day. `skip` is
+ * what has been deleted from the site.
+ *
+ * When everything has had its day, the rule starts round again rather
+ * than send out a thin page: so there is a full one every day.
  */
 export function immortalSchedule(
   posts: { id: number; day: string }[],
   quotes: number,
   taken: ReadonlySet<string>,
   upTo: string,
+  set: Readonly<Record<string, ImmortalRef[]>> = {},
+  skip: ReadonlySet<string> = new Set(),
 ): Map<string, ImmortalRef[]> {
   const pages = new Map<string, ImmortalRef[]>()
-  let free = posts.filter(post => !taken.has(String(post.id))).sort((a, b) => immortalRank(a.id) - immortalRank(b.id))
+  const ranked = posts.filter(post => !skip.has(String(post.id))).sort((a, b) => immortalRank(a.id) - immortalRank(b.id))
   const passages: string[] = []
-  for (let nth = 0; nth < quotes; nth++) if (!taken.has(`k${nth}`)) passages.push(`k${nth}`)
+  for (let nth = 0; nth < quotes; nth++) if (!skip.has(`k${nth}`)) passages.push(`k${nth}`)
+  const used = new Set<string>([...taken, ...Object.values(set).flat().map(String)])
+  /** What stands on a set day still to come: spoken for, however many times round. */
+  const ahead = (day: string) => new Set(Object.entries(set).filter(([each]) => each > day).flatMap(([, refs]) => refs.map(String)))
+  /** So many of the unused; and if there are too few, everything not spoken for is unused again. */
+  const take = <T,>(from: T[], key: (each: T) => string, many: number, day: string) => {
+    const mine = from.filter(each => !used.has(key(each))).slice(0, many)
+    if (mine.length < many) {
+      const kept = ahead(day)
+      const got = new Set(mine.map(key))
+      const again = from.filter(each => !got.has(key(each)) && !kept.has(key(each)))
+      for (const each of again) used.delete(key(each))
+      mine.push(...again.slice(0, many - mine.length))
+    }
+    for (const each of mine) used.add(key(each))
+    return mine
+  }
   let turn = 0
   for (let day = IMMORTAL_AUTO_FROM; day <= upTo; day = immortalDayShift(day, 1), turn++) {
+    if (set[day]) continue
     const eve = immortalDayShift(day, -1)
-    const fresh = free.filter(post => post.day === eve).sort((a, b) => b.id - a.id)
-    const older = free.filter(post => post.day < eve)
-    const mine = [...fresh, ...older].slice(0, IMMORTAL_POSTS_A_DAY)
-    const gone = new Set(mine.map(post => post.id))
-    free = free.filter(post => !gone.has(post.id))
-    const said = passages.splice(0, IMMORTAL_QUOTES_A_DAY)
+    const fresh = ranked.filter(post => post.day === eve).sort((a, b) => b.id - a.id)
+    const older = ranked.filter(post => post.day < eve)
+    const mine = take([...fresh, ...older], post => String(post.id), IMMORTAL_POSTS_A_DAY, day).map(post => post.id)
+    const said = take(passages, ref => ref, IMMORTAL_QUOTES_A_DAY, day)
     // A picture leads one day and a passage the next.
-    const [first, second]: ImmortalRef[][] = turn % 2 ? [said, mine.map(post => post.id)] : [mine.map(post => post.id), said]
+    const [first, second]: ImmortalRef[][] = turn % 2 ? [said, mine] : [mine, said]
     const page: ImmortalRef[] = []
     for (let nth = 0; nth < Math.max(first.length, second.length); nth++) {
       if (nth < first.length) page.push(first[nth])
@@ -420,7 +554,8 @@ export function immortalSchedule(
 
 /** What the Share button puts on the clipboard where it cannot put the thing itself. */
 export function immortalShareText(item: ImmortalItem) {
-  const credit = [item.by, item.work].filter(Boolean).join(', ')
+  const who = item.handle ? [item.by, `@${item.handle}`].filter(Boolean).join(' ') : item.by
+  const credit = [who, item.work].filter(Boolean).join(', ')
   if (item.type === 'quote') return `“${item.text.trim()}”${credit ? `\n— ${credit}` : ''}`
   if (item.type === 'video') return item.href ?? item.text
   if (item.type === 'image') return [item.text.trim(), credit, item.image ?? item.href ?? ''].filter(Boolean).join('\n')

@@ -1,5 +1,6 @@
 {
   "crons": [
-    { "path": "/api/cron/potluck", "schedule": "0 14 * * *" }
+    { "path": "/api/cron/potluck", "schedule": "0 14 * * *" },
+    { "path": "/api/immortal/cron", "schedule": "5 16 * * *" }
   ]
 }

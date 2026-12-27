@@ -2,32 +2,56 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import type { ImmortalQueued } from '@/lib/immortal'
+import type { ImmortalFacets, ImmortalQueued } from '@/lib/immortal'
+import { IMMORTAL_SWATCHES, type ImmortalHue } from '@/lib/immortalColor'
 import { immortalDayLabel, immortalDayPath, type ImmortalRef } from '@/lib/immortalShared'
+import { immortalThemeName } from '@/lib/immortalThemes'
 
 type Kind = 'media' | 'quotes'
+
+/** What the queue is narrowed to. */
+type Ask = { kind: Kind; theme: string | null; hue: ImmortalHue | null; source: string | null; byColor: boolean }
+
+function address(ask: Ask, from: number | null) {
+  const params = new URLSearchParams({ kind: ask.kind })
+  if (ask.theme) params.set('theme', ask.theme)
+  if (ask.source) params.set('source', ask.source)
+  if (ask.kind === 'media' && ask.hue) params.set('hue', ask.hue)
+  if (ask.kind === 'media' && ask.byColor) params.set('order', 'color')
+  if (from) params.set('from', String(from))
+  return `/api/immortal/queue?${params}`
+}
 
 /**
  * The editor's queue: everything there is to put on a page, pictures
  * and films newest first, or the passages. It goes on for as long as
  * there is more. Choose a day at the top; "Add" puts a thing on that
- * day's page (taking it off any other day it was set on), and "Delete"
- * keeps it off every page until it is brought back. Under each thing is
- * the day whose page it is on, if any.
+ * day's page (taking it off any other coming day it was set on), and
+ * "Delete" keeps it off every page until it is brought back. Under each
+ * thing is the day whose page it is on, if any, and what it is about.
+ *
+ * Under the top line the queue can be narrowed: to a theme (which holds
+ * as you go between pictures and passages, so a day can be gathered
+ * around one), to where things are from, and, for pictures, to a color,
+ * or laid out through the spectrum.
  */
 export default function ImmortalQueue({
   today,
   days,
   start,
+  facets,
 }: {
   today: string
   days: { day: string; label: string }[]
   start: string
+  facets: ImmortalFacets
 }) {
   const [day, setDay] = useState(start)
-  const [kind, setKind] = useState<Kind>('media')
+  const [ask, setAsk] = useState<Ask>({ kind: 'media', theme: null, hue: null, source: null, byColor: false })
+  const { kind } = ask
   const [items, setItems] = useState<ImmortalQueued[]>([])
   const [next, setNext] = useState<number | null>(null)
+  const [total, setTotal] = useState<number | null>(null)
   const [done, setDone] = useState(false)
   const [failed, setFailed] = useState(false)
   const loading = useRef(false)
@@ -35,16 +59,17 @@ export default function ImmortalQueue({
   // Which list a load belongs to, so a slow answer for the other one is dropped.
   const run = useRef(0)
 
-  const more = useCallback(async (from: number | null, mine: number, which: Kind) => {
+  const more = useCallback(async (from: number | null, mine: number, which: Ask) => {
     if (loading.current) return
     loading.current = true
     try {
-      const res = await fetch(`/api/immortal/queue?kind=${which}${from ? `&before=${from}` : ''}`)
+      const res = await fetch(address(which, from))
       if (!res.ok) throw new Error('no queue')
-      const page = (await res.json()) as { items: ImmortalQueued[]; next: number | null }
+      const page = (await res.json()) as { items: ImmortalQueued[]; next: number | null; total: number }
       if (run.current !== mine) return
       setItems(have => [...have, ...page.items])
       setNext(page.next)
+      setTotal(page.total)
       setDone(page.next === null)
     } catch {
       if (run.current === mine) setFailed(true)
@@ -58,20 +83,21 @@ export default function ImmortalQueue({
     loading.current = false
     setItems([])
     setNext(null)
+    setTotal(null)
     setDone(false)
     setFailed(false)
-    void more(null, mine, kind)
-  }, [kind, more])
+    void more(null, mine, ask)
+  }, [ask, more])
 
   useEffect(() => {
     const mark = foot.current
     if (!mark || done || failed) return
     const watch = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting) && next !== null) void more(next, run.current, kind)
+      if (entries.some(entry => entry.isIntersecting) && next !== null) void more(next, run.current, ask)
     }, { rootMargin: '900px' })
     watch.observe(mark)
     return () => watch.disconnect()
-  }, [next, done, failed, kind, more])
+  }, [next, done, failed, ask, more])
 
   const act = async (ref: ImmortalRef, body: Record<string, unknown>, after: Partial<ImmortalQueued>) => {
     setFailed(false)
@@ -85,6 +111,16 @@ export default function ImmortalQueue({
   }
 
   const label = days.find(each => each.day === day)?.label ?? day
+  const themes = facets.themes.filter(theme => (kind === 'media' ? theme.media : theme.quotes) > 0)
+  const sources = kind === 'media'
+    ? facets.sources.map(each => ({ source: each.source, name: each.source, count: each.count }))
+    : facets.books
+  /** One of a row of choices: plain where it is the one chosen, a link where it is not. */
+  const choice = (key: string, chosen: boolean, said: React.ReactNode, to: Partial<Ask>) => (
+    chosen
+      ? <span key={key} aria-current="true">{said}</span>
+      : <button key={key} type="button" className="ot-link" onClick={() => setAsk(have => ({ ...have, ...to }))}>{said}</button>
+  )
 
   return (
     <>
@@ -106,16 +142,58 @@ export default function ImmortalQueue({
             {each === kind ? (
               <span aria-current="true">{each === 'media' ? 'Pictures and films' : 'Passages'}</span>
             ) : (
-              <button type="button" className="ot-link" onClick={() => setKind(each)}>
+              // The theme is kept across the two; where things are from is not, being a different list.
+              <button type="button" className="ot-link" onClick={() => setAsk(have => ({ ...have, kind: each, source: null }))}>
                 {each === 'media' ? 'Pictures and films' : 'Passages'}
               </button>
             )}
           </span>
         ))}
+        {total !== null ? <span className="ot-count"> · {total}</span> : null}
       </header>
+      <nav className="ot-narrow" aria-label="Narrow the queue">
+        <p>
+          <span className="ot-narrow-name">Theme</span>
+          {choice('any', ask.theme === null, 'Any', { theme: null })}
+          {themes.map(theme => choice(
+            theme.id,
+            ask.theme === theme.id,
+            <>{theme.name} <small>{kind === 'media' ? theme.media : theme.quotes}</small></>,
+            { theme: theme.id },
+          ))}
+        </p>
+        {kind === 'media' ? (
+          <p>
+            <span className="ot-narrow-name">Color</span>
+            {choice('any', ask.hue === null && !ask.byColor, 'Newest first', { hue: null, byColor: false })}
+            {choice('spectrum', ask.hue === null && ask.byColor, 'Through the spectrum', { hue: null, byColor: true })}
+            {facets.hues.filter(each => each.count > 0).map(each => (
+              <button
+                key={each.hue}
+                type="button"
+                className={`ot-swatch${ask.hue === each.hue ? ' ot-swatch-on' : ''}`}
+                style={{ background: `#${IMMORTAL_SWATCHES[each.hue]}` }}
+                title={`${each.hue}, ${each.count}`}
+                aria-label={`${each.hue}, ${each.count} pictures`}
+                aria-pressed={ask.hue === each.hue}
+                onClick={() => setAsk(have => ({ ...have, hue: have.hue === each.hue ? null : each.hue }))}
+              />
+            ))}
+          </p>
+        ) : null}
+        <p>
+          <label>
+            <span className="ot-narrow-name">From</span>
+            <select value={ask.source ?? ''} onChange={event => setAsk(have => ({ ...have, source: event.target.value || null }))}>
+              <option value="">Anywhere</option>
+              {sources.map(each => <option key={each.source} value={each.source}>{each.name} ({each.count})</option>)}
+            </select>
+          </label>
+        </p>
+      </nav>
       {failed ? <p className="ot-failed" role="alert">That did not work. Try again.</p> : null}
       <div className={`ot-queue-grid ot-queue-${kind}`}>
-        {items.map(({ item, on, held }) => (
+        {items.map(({ item, on, held, themes }) => (
           <article key={item.key} className={`ot-queued${held ? ' ot-held' : ''}${on === day ? ' ot-on' : ''}`}>
             {item.image ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -125,7 +203,8 @@ export default function ImmortalQueue({
             )}
             <p className="ot-by">
               {item.type === 'video' ? 'Film · ' : ''}
-              {[item.by, item.work].filter(Boolean).join(', ')}
+              {[item.handle ? `@${item.handle}` : item.by, item.work].filter(Boolean).join(', ')}
+              {themes.length ? <span className="ot-about">{item.by || item.work ? ' · ' : ''}{themes.map(immortalThemeName).join(', ')}</span> : null}
             </p>
             <p className="ot-by">
               <span className="ot-where">{held ? 'Deleted' : on ? immortalDayLabel(on, today) : 'On no page'}</span>
@@ -153,7 +232,7 @@ export default function ImmortalQueue({
           </article>
         ))}
       </div>
-      <div ref={foot} className="ot-queue-foot">{done ? 'That is everything.' : failed ? '' : 'More…'}</div>
+      <div ref={foot} className="ot-queue-foot">{done ? (items.length ? 'That is everything.' : 'Nothing here.') : failed ? '' : 'More…'}</div>
     </>
   )
 }
