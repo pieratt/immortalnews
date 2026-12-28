@@ -1,5 +1,5 @@
 /* Immortal: a front page for beauty and wisdom, after the Drudge
-   Report. White ground, black ink, four ruled columns, and type any
+   Report. White ground, black ink, five ruled columns, and type any
    machine already has: Times throughout, in one size, with names and
    dates a step smaller; the title is Times too, drawn out wide. */
 
@@ -44,11 +44,12 @@ html:root:has(.olde .immortal) body,
   /* Names under them, the days along the top, the date. */
   --ot-small: 13px;
   /* The space to either side of a column's contents. Two of them part two columns. */
-  --ot-gutter: 22px;
+  --ot-gutter: clamp(14px, 1.3vw, 22px);
 
   box-sizing: border-box;
   width: 100%;
-  max-width: 1360px;
+  /* Five columns as wide as four were on the narrower page. */
+  max-width: 1720px;
   min-height: 100vh;
   margin: 0 auto;
   padding: 28px 18px 96px;
@@ -148,7 +149,7 @@ html:root:has(.olde .immortal) body,
 
 /* Under the edge: something that happened on the date. */
 .olde .immortal .ot-top {
-  padding: 0 var(--ot-gutter) 20px;
+  padding: 0 var(--ot-gutter) 9px;
   text-align: center;
 }
 
@@ -158,9 +159,11 @@ html:root:has(.olde .immortal) body,
   text-wrap: balance;
 }
 
-/* The title: Times capitals drawn out to twice their width, so the
-   word is short and fills the page from the first column to the last.
-   It is a drawing of type, which is how it can be stretched to fit. */
+/* The title: Times capitals drawn out to more than three times their
+   width, so the word is very short and fills the page from the first
+   column to the last. It is a drawing of type, which is how it can be
+   stretched to fit. It is faint: a mark in the paper more than a
+   headline. */
 
 .olde .immortal .ot-mast {
   padding: 0 var(--ot-gutter);
@@ -175,9 +178,15 @@ html:root:has(.olde .immortal) body,
 
 .olde .immortal .ot-mast text {
   fill: currentColor;
+  fill-opacity: 0.1;
   font-family: var(--ot-serif) !important;
-  /* Half the drawing's width when set plain: stretching it to fit doubles it. */
-  font-size: 91.8px !important;
+  /* The capitals stand as tall as the drawing; stretching does the rest. */
+  font-size: 58px !important;
+}
+
+/* A day with nothing to say of its date: the title comes up as near the edge. */
+.olde .immortal .ot-edge + .ot-mast {
+  margin-top: -9px;
 }
 
 /* The days, under the title: today, then the few before it. */
@@ -261,7 +270,7 @@ html:root:has(.olde .immortal) body,
   background: #000;
 }
 
-/* Four plain columns, a rule between two and over each thing in them.
+/* Five plain columns, a rule between two and over each thing in them.
    The first two stand together under the day's feature, which is set
    across both. */
 
@@ -600,6 +609,22 @@ html:root:has(.olde .immortal) body,
   background: #f1f1f1;
 }
 
+/* A picture in the queue is a way into the ones like it. */
+.olde .immortal .ot-like {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.olde .immortal .ot-like:hover img,
+.olde .immortal .ot-like:focus-visible img {
+  outline: 1px solid var(--ot-ink);
+  outline-offset: 2px;
+}
+
 .olde .immortal .ot-queued.ot-on img,
 .olde .immortal .ot-queued.ot-on blockquote {
   outline: 3px solid var(--ot-ink);
@@ -617,30 +642,71 @@ html:root:has(.olde .immortal) body,
   text-align: center;
 }
 
-/* A middling screen: two columns. The feature and the first two
-   stand over the last two. */
+/* No room beside the days: the dice take the line below. */
 @media (max-width: 1040px) {
-  .olde .immortal .ot-columns {
-    flex-wrap: wrap;
-  }
-
-  /* No room beside the days: the dice take the line below. */
   .olde .immortal .ot-dice {
     position: static;
     display: flex;
     width: fit-content;
     margin: 8px auto 0;
   }
+}
 
-  .olde .immortal .ot-wide {
+/* A window with room for three columns, or two. The page is set afresh
+   for it once it is running (`.ot-set`: that many columns, side by
+   side, the same as the wide page). Until then, the five it came in
+   are stood in rows: at three, the feature and the first two beside
+   the third, and under them the fourth, and the fifth run in two. */
+@media (max-width: 1240px) {
+  .olde .immortal .ot-columns:not(.ot-set) {
+    flex-wrap: wrap;
+  }
+
+  .olde .immortal .ot-columns:not(.ot-set) > .ot-wide {
+    flex: 0 0 66.666%;
+  }
+
+  .olde .immortal .ot-columns:not(.ot-set) > .ot-column {
+    flex: 0 0 33.333%;
+  }
+
+  .olde .immortal .ot-columns:not(.ot-set) > .ot-column:nth-last-child(2) {
+    border-left: 0;
+  }
+
+  .olde .immortal .ot-columns:not(.ot-set) > .ot-column:last-child {
+    flex: 0 0 66.666%;
+    column-count: 2;
+    column-gap: 0;
+    column-rule: 1px solid var(--ot-ink);
+  }
+
+  .olde .immortal .ot-columns:not(.ot-set) > .ot-column:last-child .ot-item {
+    break-inside: avoid;
+  }
+}
+
+/* At two: the feature and the first two over the third and fourth,
+   and the fifth run in two under those. */
+@media (max-width: 820px) {
+  .olde .immortal .ot-columns:not(.ot-set) > .ot-wide {
     flex: 0 0 100%;
   }
 
-  .olde .immortal .ot-columns > .ot-column {
+  .olde .immortal .ot-columns:not(.ot-set) > .ot-column {
     flex: 0 0 50%;
   }
 
-  .olde .immortal .ot-wide + .ot-column {
+  .olde .immortal .ot-columns:not(.ot-set) > .ot-column:nth-last-child(3) {
+    border-left: 0;
+  }
+
+  .olde .immortal .ot-columns:not(.ot-set) > .ot-column:nth-last-child(2) {
+    border-left: 1px solid var(--ot-ink);
+  }
+
+  .olde .immortal .ot-columns:not(.ot-set) > .ot-column:last-child {
+    flex: 0 0 100%;
     border-left: 0;
   }
 }
@@ -679,6 +745,7 @@ html:root:has(.olde .immortal) body,
 
   .olde .immortal .ot-wide,
   .olde .immortal .ot-pair,
+  .olde .immortal .ot-columns:not(.ot-set) > .ot-column,
   .olde .immortal .ot-column {
     display: contents;
   }

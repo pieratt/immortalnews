@@ -9,6 +9,7 @@ import {
   immortalByHand,
   immortalDayOf,
   immortalEmptyRecord,
+  immortalNarrowed,
   immortalNextOut,
   immortalOutAt,
   immortalRecordOut,
@@ -128,21 +129,22 @@ describe('refs and days', () => {
 })
 
 describe('immortalLayoutOf', () => {
-  it('features the first thing across the first two columns, and heads the last two with the next', () => {
+  it('features the first thing across the first two columns, and heads the others with the next', () => {
     const made = immortalLayoutOf(['a', 'b', 'c', 'd', 'e', 'f'].map(key => item(key)))
     expect(made.feature).toBe('a')
     expect(made.columns).toHaveLength(IMMORTAL_COLUMNS)
-    // The first two start under the feature, so the last two fill first.
+    // The first two start under the feature, so the others fill first.
     expect(made.columns[2][0]).toBe('b')
     expect(made.columns[3][0]).toBe('c')
+    expect(made.columns[4][0]).toBe('d')
   })
 
   it('features a passage or a picture, never a film, and only from among the first few', () => {
     const film = { type: 'video' as const, youtube: 'x' }
     expect(immortalLayoutOf([item('a', film), item('b', { type: 'image', image: 'p.jpg' }), item('c')]).feature).toBe('b')
-    const far = immortalLayoutOf([...['a', 'b', 'c', 'd'].map(key => item(key, film)), item('e')])
+    const far = immortalLayoutOf([...['a', 'b', 'c', 'd', 'e'].map(key => item(key, film)), item('f')])
     expect(far.feature).toBeNull()
-    expect(far.columns.map(column => column[0])).toEqual(['a', 'b', 'c', 'd'])
+    expect(far.columns.map(column => column[0])).toEqual(['a', 'b', 'c', 'd', 'e'])
   })
 
   it('is an empty page when there is nothing', () => {
@@ -161,6 +163,46 @@ describe('immortalLayoutOf', () => {
     // Never further apart than the tallest single thing.
     expect(Math.max(...tall) - Math.min(...tall))
       .toBeLessThanOrEqual(immortalHeight(item('p', { type: 'image', image: 'p.jpg', ratio: 1.4 })))
+  })
+
+  it('sets a page afresh for a narrower window: everything kept, the columns near level', () => {
+    const items = Array.from({ length: 31 }, (_, at) => item(`i${at}`, at % 2 === 0 ? { type: 'image', image: 'p.jpg', ratio: 0.7 + (at % 5) * 0.2 } : {}))
+    const by = Object.fromEntries(items.map(each => [each.key, each]))
+    const made = immortalLayoutOf(items)
+    expect(by[String(made.feature)].type).toBe('image')
+    const tallest = immortalHeight(item('p', { type: 'image', image: 'p.jpg', ratio: 1.5 }))
+    for (const count of [3, 2]) {
+      for (const poured of [false, true]) {
+        const narrow = immortalNarrowed(made, by, count, poured)
+        expect(narrow.columns).toHaveLength(count)
+        expect(immortalLayoutRefs(narrow).map(String).sort()).toEqual(items.map(each => each.key).sort())
+        const tall = narrow.columns.map(column => column.reduce((sum: number, ref) => sum + immortalHeight(by[String(ref)]), 0))
+        expect(Math.max(...tall) - Math.min(...tall)).toBeLessThanOrEqual(tallest)
+      }
+    }
+  })
+
+  it('stands a featured picture at the head of the first column there, and leaves a featured passage across the top', () => {
+    const things = [item('p', { type: 'image', image: 'p.jpg' }), ...['a', 'b', 'c', 'd', 'e', 'f'].map(key => item(key))]
+    const by = Object.fromEntries(things.map(each => [each.key, each]))
+    const pictured = immortalNarrowed(layout('p', ['a'], ['b'], ['c'], ['d'], ['e', 'f']), by, 3, false)
+    expect(pictured.feature).toBeNull()
+    expect(pictured.columns[0][0]).toBe('p')
+    const said = immortalNarrowed(layout('a', ['p'], ['b'], ['c'], ['d'], ['e', 'f']), by, 3, false)
+    expect(said.feature).toBe('a')
+    expect(said.columns.flat()).not.toContain('a')
+  })
+
+  it('runs a shuffled page down its own columns, so a column of passages stays together', () => {
+    const passages = ['a', 'b', 'c', 'd', 'e', 'f'].map(key => item(key))
+    const pictures = ['p', 'q', 'r', 's', 't', 'u', 'v'].map(key => item(key, { type: 'image', image: 'p.jpg', ratio: 1 }))
+    const by = Object.fromEntries([...passages, ...pictures].map(each => [each.key, each]))
+    const gathered = layout('p', ['q'], ['r'], ['a', 'b', 'c', 'd', 'e', 'f'], ['s', 't'], ['u', 'v'])
+    const narrow = immortalNarrowed(gathered, by, 3, true)
+    expect(narrow.columns.flat().map(String).sort()).toEqual(Object.keys(by).sort())
+    // The six passages are still one run in one column, whatever stands round them.
+    const said = narrow.columns.find(column => column.includes('a'))!
+    expect(said.slice(said.indexOf('a'), said.indexOf('a') + 6)).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
   })
 
   it('counts a picture by its shape where that is known', () => {
@@ -186,14 +228,14 @@ describe("an editor's changes", () => {
 
   it('moves a thing to another column, an empty one included', () => {
     const moved = immortalMoved(page, 'b', { column: 2, index: 0 })
-    expect(moved.columns).toEqual([['a', 'c'], ['d'], ['b'], ['e']])
+    expect(moved.columns).toEqual([['a', 'c'], ['d'], ['b'], ['e'], []])
     expect(immortalMoved(page, 'a', { column: 3, index: 1 }).columns[3]).toEqual(['e', 'a'])
   })
 
   it('makes a thing the feature, and sends the old one to the head of the first column', () => {
     const moved = immortalMoved(page, 'd', 'feature')
     expect(moved.feature).toBe('d')
-    expect(moved.columns).toEqual([['f', 'a', 'b', 'c'], [], [], ['e']])
+    expect(moved.columns).toEqual([['f', 'a', 'b', 'c'], [], [], ['e'], []])
     expect(immortalMoved(layout(null, ['a']), 'a', 'feature')).toEqual(layout('a'))
   })
 
@@ -211,11 +253,18 @@ describe("an editor's changes", () => {
     expect(immortalAdded(page, 77).columns[2]).toEqual([77])
   })
 
-  it('cleans a posted layout: four columns, known refs, each once', () => {
+  it('cleans a posted layout: every column, known refs, each once', () => {
     expect(immortalCleanLayout({ feature: 5, columns: [[5, 6, 'k1', 'nope', 6], [7]] }))
-      .toEqual({ feature: 5, columns: [[6, 'k1'], [7], [], []] })
+      .toEqual({ feature: 5, columns: [[6, 'k1'], [7], [], [], []] })
     expect(immortalCleanLayout({ feature: 5 })).toBeNull()
     expect(immortalCleanLayout('x')).toBeNull()
+  })
+
+  it('fills the fifth column of a page set in four from the feet of the longest, and leaves a page set in five alone', () => {
+    const four = { feature: 'k1', columns: [[1, 2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13, 14]] }
+    expect(immortalCleanLayout(four)).toEqual({ feature: 'k1', columns: [[1, 2, 3], [5, 6, 7], [8, 9, 10], [11, 12, 13], [4, 14]] })
+    const five = { feature: null, columns: [[1, 2, 3, 4, 5, 6], [], [7], [8], []] }
+    expect(immortalCleanLayout(five)).toEqual(five)
   })
 })
 

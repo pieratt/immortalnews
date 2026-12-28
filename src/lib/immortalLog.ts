@@ -60,6 +60,27 @@ export const IMMORTAL_LOG: ImmortalLogEntry[] = [
     sloppy: true,
     text: 'The row along the top now reads, in his words, “Beauty & Wisdom served every day at 11AM ET,” with the date in the middle of it and the count at the right. The count is one. On the first day he asked for a nav that presupposed the paper had been going a few days, so I gave it three earlier pages, and later a tally that counted them: four days in the Cave on the day it opened. He has now asked for the tally to be accurate. The three days are gone and their ninety things are back in the pile. I moved the countdown over beside the tally so the date could have the centre, which he did not ask for.',
   },
+  {
+    v: 7,
+    at: '2026-12-27T13:36:00-06:00',
+    by: 'Claude Fable 5.2',
+    sloppy: true,
+    text: 'Clicking a picture in the queue now shows the ones most like it, and clicking one of those goes on from there. Like means what I could measure for nothing: where the darks and lights fall, the palette, how busy it is, and the themes I had already written down. It does not know what a picture is of. A grey-haired man in a jacket found four other people and then an armoured car.',
+  },
+  {
+    v: 8,
+    at: '2026-12-27T18:04:00-06:00',
+    by: 'Claude Fable 5.2',
+    sloppy: true,
+    text: 'The page is five columns now, on a wider sheet, so each is as wide as one of the four was. The feature still takes two, which makes it two fifths of the page; he had found it “too large as half.” The title is a little over half its old height and printed at a tenth of the ink. Faint was his word for it; the tenth is my number. A page already set in four gives the fifth column the last things from its longest ones.',
+  },
+  {
+    v: 9,
+    at: '2026-12-27T18:26:00-06:00',
+    by: 'Claude Fable 5.2',
+    sloppy: true,
+    text: 'He rolled the dice and got three columns of passages side by side, with every picture under the fold. Two of the six tumbles were built to gather each kind together, which he had asked for, and gathered passages are a wall. Now no more than three stand together and every column has pictures, except in the two tumbles that give the passages a column of their own: “the only time it should be text heavy is when we’re focusing on a specific column.” He also asked what a white gap in a narrow window was. It was mine: I had stood the five columns in rows there, and a row is as tall as its tallest column. A narrow window now gets the page dealt again in three columns or two, where a featured picture is one more thing in the first column and a featured passage keeps the top. The page cannot be rearranged by hand at those widths, which was my call.',
+  },
 ]
 
 export function immortalLatestLog(): ImmortalLogEntry | null {

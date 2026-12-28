@@ -13,10 +13,12 @@ import {
   parseOldeLinks,
 } from '@/lib/oldeLinks'
 import { immortalColorOrder, immortalHue, IMMORTAL_HUES, type ImmortalHue } from '@/lib/immortalColor'
-import { immortalColor, immortalRatio } from '@/lib/immortalMeasure'
+import { immortalColor, immortalLook, immortalRatio } from '@/lib/immortalMeasure'
 import { IMMORTAL_BOOKS, IMMORTAL_QUOTES } from '@/lib/immortalQuotes'
 import { IMMORTAL_RATIOS, IMMORTAL_SEED_DAYS } from '@/lib/immortalSeed'
 import { IMMORTAL_POST_COLORS } from '@/lib/immortalTags'
+import { immortalAlike } from '@/lib/immortalLook'
+import { IMMORTAL_POST_LOOKS } from '@/lib/immortalLooks'
 import { IMMORTAL_THEMES, immortalThemesOf } from '@/lib/immortalThemes'
 import {
   IMMORTAL_AUTO_FROM,
@@ -273,7 +275,7 @@ type Listed = {
   type: ImmortalItem['type']
   /** Where it is from, as the queue names it: `@someone`, a site, a channel. */
   source: string
-  /** Its picture, where its color has yet to be measured. */
+  /** Its picture, where its color or its look has yet to be read. */
   image: string | null
 }
 
@@ -293,11 +295,11 @@ const catalog = unstable_cache(
         day: immortalDayOf(row.createdAt),
         type: item.type,
         source: item.handle ? `@${item.handle}` : item.by,
-        image: pictured && !IMMORTAL_POST_COLORS[row.id] ? item.image : null,
+        image: pictured && !(IMMORTAL_POST_COLORS[row.id] && IMMORTAL_POST_LOOKS[row.id]) ? item.image : null,
       }
     })
   },
-  ['immortal-catalog-1'],
+  ['immortal-catalog-2'],
   { revalidate: 300 },
 )
 
@@ -408,6 +410,8 @@ export type ImmortalQueueAsk = {
   source: string | null
   /** Pictures through the spectrum, in place of newest first. */
   byColor: boolean
+  /** A post: the pictures most like its picture, the most alike first, whatever else is asked. */
+  like: number | null
   /** How many to pass over: where the last screenful ended. */
   from: number
 }
@@ -430,10 +434,28 @@ async function colors(posts: Listed[]) {
   return known
 }
 
+/** How the pictures look, by post. One never read is read now, a few at a time, and kept. */
+async function looks(posts: Listed[]) {
+  const known = new Map<number, string>()
+  const unknown: Listed[] = []
+  for (const post of posts) {
+    const look = IMMORTAL_POST_LOOKS[post.id]
+    if (look) known.set(post.id, look)
+    else if (post.image) unknown.push(post)
+  }
+  await Promise.all(unknown.slice(-40).map(async post => {
+    const look = await immortalLook(post.image!)
+    if (look) known.set(post.id, look)
+  }))
+  return known
+}
+
 /**
  * A screenful of the queue: pictures and films newest first (or through
  * the spectrum), or the passages in the order of their list; narrowed,
- * if asked, to a theme, a color, or where they are from.
+ * if asked, to a theme, a color, or where they are from. Or, asked for
+ * what is like one picture: that picture, then every other, the most
+ * like it first.
  */
 export async function immortalQueue(ask: ImmortalQueueAsk, today: string) {
   const { where, held } = await immortalWhereabouts(today)
@@ -450,6 +472,26 @@ export async function immortalQueue(ask: ImmortalQueueAsk, today: string) {
     })
     const items = refs.slice(ask.from, ask.from + SCREEN).map(immortalPassage).filter((item): item is ImmortalItem => Boolean(item)).map(queued)
     return { items, next: ask.from + SCREEN < refs.length ? ask.from + SCREEN : null, total: refs.length }
+  }
+
+  if (ask.like !== null) {
+    const pictured = (await catalog()).filter(post => post.type === 'image' || post.type === 'video')
+    const look = await looks(pictured)
+    const known = (post: Listed) => ({ look: look.get(post.id) ?? null, themes: immortalThemesOf(post.id), source: post.source })
+    const one = pictured.find(post => post.id === ask.like)
+    if (!one || !look.has(one.id)) return { items: [], next: null, total: 0 }
+    const mine = known(one)
+    const ranked = pictured
+      .filter(post => post.id !== one.id && look.has(post.id))
+      .map(post => ({ id: post.id, apart: immortalAlike(mine, known(post)) }))
+      .sort((a, b) => a.apart - b.apart || b.id - a.id)
+    const ids = [one.id, ...ranked.map(post => post.id)].slice(ask.from, ask.from + SCREEN)
+    const items = await immortalItems(ids)
+    return {
+      items: ids.map(id => items[String(id)]).filter(Boolean).map(queued),
+      next: ask.from + SCREEN < ranked.length + 1 ? ask.from + SCREEN : null,
+      total: ranked.length + 1,
+    }
   }
 
   let posts = (await catalog()).filter(post => carries(post.id) && (ask.source === null || post.source === ask.source))

@@ -53,7 +53,7 @@ function Tally({ days }: { days: number }) {
  * row: when a page goes out, the date, and how long until the next
  * with how many days running there has been one. Under that, something in the arts that
  * happened on the date; then the title, set wide; then the days, today
- * and those before it back to the first, each a page of its own. Under those, four
+ * and those before it back to the first, each a page of its own. Under those, five
  * plain columns with the day's feature across the first two; and at
  * the foot, two lists read out of what has been kept, and the site's
  * own particulars: who edits it, its build, where it runs, the latest
@@ -109,9 +109,9 @@ export default function Immortal({
         </header>
       ) : null}
       <h1 className="ot-mast">
-        {/* Times, drawn out to twice its width: the letters are stretched until the word fills the page. */}
-        <svg viewBox="0 0 1000 66" role="img" aria-label="Immortal">
-          <text x="0" y="63" textLength="1000" lengthAdjust="spacingAndGlyphs">IMMORTAL</text>
+        {/* Times, drawn out to three times its width and more: the letters are stretched until the word fills the page. */}
+        <svg viewBox="0 0 1000 39" role="img" aria-label="Immortal">
+          <text x="0" y="38.7" textLength="1000" lengthAdjust="spacingAndGlyphs">IMMORTAL</text>
         </svg>
       </h1>
       <nav className="ot-days" aria-label="Days">

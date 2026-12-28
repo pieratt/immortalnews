@@ -19,10 +19,16 @@ import {
  * The six tumbles, in the order of a die's faces.
  * - column: every passage in one column, the rest in bands by kind
  * - authors: every passage in one column, each writer's kept together
- * - blocks: each kind in one run, running from column to column
- * - bands: each kind in a band across the page
+ * - blocks: pictures, films and links each in a run from column to
+ *   column, with the passages set among them two at a time
+ * - bands: a band of passages across the page, the other kinds in
+ *   bands over and under it
  * - jumble: everything anywhere
  * - turn: the page as it stands, its columns changing places
+ *
+ * Only the first two stand passages together in number, and those in
+ * one column. In the others every column has pictures in it, and no
+ * more than a few passages stand together.
  */
 export const IMMORTAL_TUMBLES = ['column', 'authors', 'blocks', 'bands', 'jumble', 'turn'] as const
 export type ImmortalTumble = (typeof IMMORTAL_TUMBLES)[number]
@@ -104,6 +110,96 @@ function deal(list: ImmortalItem[], into: ImmortalItem[][], tall: number[], amon
     into[to].push(item)
     tall[to] += immortalHeight(item)
   }
+}
+
+/** How many passages may stand together in a column, outside a column given over to them. */
+export const IMMORTAL_PASSAGES_TOGETHER = 3
+
+/** A list in so many parts, in order, as near one size as they go. No part is empty. */
+function parts<T>(list: T[], count: number): T[][] {
+  const many = Math.min(count, list.length)
+  const out: T[][] = []
+  let at = 0
+  for (let nth = 0; nth < many; nth++) {
+    const size = Math.ceil((list.length - at) / (many - nth))
+    out.push(list.slice(at, at + size))
+    at += size
+  }
+  return out
+}
+
+/**
+ * One column's passages set among the rest of what is in it: so many
+ * together at most, with something else between one group and the
+ * next. `first` says whether the column opens on a passage.
+ */
+function woven(others: ImmortalItem[], passages: ImmortalItem[], together: number, first: boolean): ImmortalItem[] {
+  const said = parts(passages, Math.ceil(passages.length / Math.max(1, together)))
+  if (!said.length || !others.length) return [...others, ...said.flat()]
+  // Something between each group and the next comes first; then something
+  // over the first group, unless the column opens on it; then something under the last.
+  let over = !first
+  let under = true
+  let places = said.length - 1 + (over ? 1 : 0) + 1
+  if (others.length < places) { under = false; places-- }
+  if (others.length < places && over) { over = false; places-- }
+  const between = parts(others, Math.max(1, places))
+  const out: ImmortalItem[] = []
+  if (over) out.push(...(between.shift() ?? []))
+  said.forEach((group, nth) => {
+    out.push(...group)
+    if (nth < said.length - 1 || under) out.push(...(between.shift() ?? []))
+  })
+  return [...out, ...between.flat()]
+}
+
+/**
+ * The passages and the rest shared out among the columns, kept apart:
+ * the rest first, one to every column before any has two, then each to
+ * the shortest; then the passages, each to the shortest that has room
+ * for it, `together` at a time. So no column is left to the passages
+ * alone while there is a picture to give it.
+ */
+function shared(rest: ImmortalItem[], under: number, pour: boolean, together: number) {
+  const others: ImmortalItem[][] = Array.from({ length: IMMORTAL_COLUMNS }, () => [])
+  const passages: ImmortalItem[][] = Array.from({ length: IMMORTAL_COLUMNS }, () => [])
+  const tall = others.map((_, nth) => (nth < 2 ? under : 0))
+  const every = others.map((_, nth) => nth)
+  const pictured = rest.filter(item => item.type !== 'quote')
+  const said = rest.filter(item => item.type === 'quote')
+  if (pour) {
+    // In the order given, down a column and on into the next: each column its share of them.
+    const all = rest.reduce((sum, item) => sum + immortalHeight(item), 0)
+    const theirs = pictured.reduce((sum, item) => sum + immortalHeight(item), 0)
+    const level = (2 * under + all) / IMMORTAL_COLUMNS
+    const share = (nth: number) => Math.max(0, level - (nth < 2 ? under : 0)) * (all ? theirs / all : 0)
+    let at = 0
+    let held = 0
+    pictured.forEach((item, nth) => {
+      const height = immortalHeight(item)
+      const left = pictured.length - nth
+      while (at < IMMORTAL_COLUMNS - 1 && others[at].length > 0
+        && (held + height / 2 > share(at) || left <= IMMORTAL_COLUMNS - 1 - at)) {
+        at++
+        held = 0
+      }
+      others[at].push(item)
+      held += height
+      tall[at] += height
+    })
+  } else {
+    pictured.slice(0, IMMORTAL_COLUMNS).forEach((item, nth) => {
+      others[nth].push(item)
+      tall[nth] += immortalHeight(item)
+    })
+    deal(pictured.slice(IMMORTAL_COLUMNS), others, tall, every)
+  }
+  // A column takes no more passages than what else is in it can part.
+  for (const item of said) {
+    const room = every.filter(nth => passages[nth].length < together * (others[nth].length + 1))
+    deal([item], passages, tall, room.length ? room : every)
+  }
+  return { others, passages }
 }
 
 /** A column that is all one kind: a group that should be left whole. */
@@ -192,20 +288,23 @@ export function immortalTumbled(
   }
 
   if (tumble === 'blocks') {
-    // One kind after another, down a column and on into the next, from the left or from the right.
-    const order = turn % 2 ? every : every.slice().reverse()
-    const run = kinds(rest, random).flat()
-    const level = (2 * under + run.reduce((sum, item) => sum + immortalHeight(item), 0)) / IMMORTAL_COLUMNS
-    let at = 0
-    for (const item of run) {
-      const height = immortalHeight(item)
-      while (at < order.length - 1 && into[order[at]].length > 0 && tall[order[at]] + height / 2 > level) at++
-      into[order[at]].push(item)
-      tall[order[at]] += height
-    }
-    return out(feature, into)
+    // One kind after another, down a column and on into the next, from the left or from the right;
+    // the passages among them by twos, every other column opening on a pair.
+    const pictured = kinds(rest.filter(item => item.type !== 'quote'), random).flat()
+    const said = mixed(rest.filter(item => item.type === 'quote'), random)
+    const run = shared([...(turn % 2 ? pictured : pictured.slice().reverse()), ...said], under, true, 2)
+    return out(feature, every.map(nth => woven(run.others[nth], run.passages[nth], 2, (nth + turn) % 2 === 1)))
   }
 
-  deal(tumble === 'jumble' ? mixed(rest, random) : kinds(rest, random).flat(), into, tall, every)
-  return out(feature, into)
+  if (tumble === 'bands') {
+    // Each column: the first of its pictures, then its passages, then the rest, kind by kind.
+    const pictured = kinds(rest.filter(item => item.type !== 'quote'), random).flat()
+    const said = mixed(rest.filter(item => item.type === 'quote'), random)
+    const band = shared([...pictured, ...said], under, false, IMMORTAL_PASSAGES_TOGETHER)
+    return out(feature, every.map(nth => woven(band.others[nth], band.passages[nth], IMMORTAL_PASSAGES_TOGETHER, false)))
+  }
+
+  // Jumble: anything beside anything, a passage or two at a time.
+  const loose = shared(mixed(rest, random), under, false, 2)
+  return out(feature, every.map(nth => woven(loose.others[nth], loose.passages[nth], 1 + Math.floor(random() * 2), random() < 0.4)))
 }

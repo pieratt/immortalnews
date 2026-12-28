@@ -1,5 +1,5 @@
-import { immortalBareUrl, immortalLayoutOf, type ImmortalItem, type ImmortalLayout } from './immortalShared'
-import { IMMORTAL_TUMBLES, immortalPassageColumn, immortalRandom, immortalTumbled } from './immortalShuffle'
+import { IMMORTAL_COLUMNS, immortalBareUrl, immortalLayoutOf, type ImmortalItem, type ImmortalLayout } from './immortalShared'
+import { IMMORTAL_PASSAGES_TOGETHER, IMMORTAL_TUMBLES, immortalPassageColumn, immortalRandom, immortalTumbled } from './immortalShuffle'
 
 const make = (ref: number | string, extra: Partial<ImmortalItem>): ImmortalItem => ({
   ref, key: String(ref), type: 'quote', text: '', by: '', work: '', href: null, handle: null, avatar: null,
@@ -25,7 +25,7 @@ describe('shuffling the page', () => {
     for (const tumble of IMMORTAL_TUMBLES) {
       for (let turn = 1; turn <= 6; turn++) {
         const next = immortalTumbled(start, items, tumble, turn, immortalRandom(turn * 31))
-        expect(next.columns).toHaveLength(4)
+        expect(next.columns).toHaveLength(IMMORTAL_COLUMNS)
         expect(refs(next)).toEqual(refs(start))
       }
     }
@@ -67,19 +67,48 @@ describe('shuffling the page', () => {
     expect(runs(writers)).toHaveLength(5)
   })
 
-  it('runs each kind in one block from column to column', () => {
+  it('runs the pictures, films and links each in one block from column to column, the passages among them', () => {
     for (const turn of [1, 2]) {
       const next = immortalTumbled(start, items, 'blocks', turn, immortalRandom(11))
-      const order = turn % 2 ? next.columns : next.columns.slice().reverse()
-      const kinds = runs(order.flatMap(kindsOf))
+      const kinds = runs(next.columns.flatMap(kindsOf).filter(type => type !== 'quote'))
       expect(new Set(kinds).size).toBe(kinds.length)
       expect(next.columns.every(column => column.length > 0)).toBe(true)
     }
   })
 
-  it('lays each kind in a band across', () => {
+  it('lays the passages in a band across, with the other kinds in bands round it', () => {
     const next = immortalTumbled(start, items, 'bands', 1, immortalRandom(13))
-    for (const column of next.columns) expect(new Set(runs(kindsOf(column))).size).toBe(runs(kindsOf(column)).length)
+    for (const column of next.columns) {
+      const kinds = kindsOf(column)
+      expect(kinds[0]).not.toBe('quote')
+      const others = runs(kinds.filter(type => type !== 'quote'))
+      expect(new Set(others).size).toBe(others.length)
+      if (kinds.filter(type => type === 'quote').length <= IMMORTAL_PASSAGES_TOGETHER) {
+        expect(runs(kinds.map(type => (type === 'quote' ? 'quote' : 'other'))).filter(type => type === 'quote').length).toBeLessThanOrEqual(1)
+      }
+    }
+  })
+
+  it('keeps pictures in every column and no more than three passages together, unless a column is given to them', () => {
+    const longest = (kinds: string[]) => kinds.reduce(([most, now], type) => {
+      const run = type === 'quote' ? now + 1 : 0
+      return [Math.max(most, run), run]
+    }, [0, 0])[0]
+    for (const tumble of ['blocks', 'bands', 'jumble'] as const) {
+      for (let turn = 1; turn <= 6; turn++) {
+        for (const seed of [1, 9, 77, 1234, 99991]) {
+          const next = immortalTumbled(start, items, tumble, turn, immortalRandom(seed * turn))
+          for (const column of next.columns) {
+            const kinds = kindsOf(column)
+            expect(kinds.some(type => type !== 'quote')).toBe(true)
+            expect(longest(kinds)).toBeLessThanOrEqual(IMMORTAL_PASSAGES_TOGETHER)
+          }
+          // And once more from where that landed.
+          const again = immortalTumbled(next, items, tumble, turn, immortalRandom(seed + 5))
+          for (const column of again.columns) expect(longest(kindsOf(column))).toBeLessThanOrEqual(IMMORTAL_PASSAGES_TOGETHER)
+        }
+      }
+    }
   })
 
   it('moves the columns along on a turn, and a column of passages goes whole', () => {

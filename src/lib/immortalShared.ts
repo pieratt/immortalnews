@@ -1,6 +1,6 @@
 /**
  * IMMORTAL (`/`, `/immortal`): a front page for beauty and wisdom, in
- * the manner of the Drudge Report. Four plain columns of passages,
+ * the manner of the Drudge Report. Five plain columns of passages,
  * pictures and films, with one feature set across the first two. A page
  * is one day: today's is the front page, and each earlier day keeps its
  * own (`/immortal/2026-12-25`).
@@ -182,7 +182,15 @@ export function immortalDayPath(day: string, today: string) {
 /* A page's layout. */
 
 /** How many columns the page is set in. */
-export const IMMORTAL_COLUMNS = 4
+export const IMMORTAL_COLUMNS = 5
+
+/**
+ * How many columns the page stands in, by how wide the window is: at
+ * most so many px, so many columns. Wider than the last, all of them.
+ * One means the columns fall away and the page is read straight down.
+ * The stylesheet's breaks are these.
+ */
+export const IMMORTAL_NARROW: readonly (readonly [number, number])[] = [[620, 1], [820, 2], [1240, 3]]
 
 /** Where everything on a day's page stands: one feature across the first two columns, and the columns. */
 export type ImmortalLayout = { feature: ImmortalRef | null; columns: ImmortalRef[][] }
@@ -191,7 +199,13 @@ export function immortalEmptyLayout(): ImmortalLayout {
   return { feature: null, columns: Array.from({ length: IMMORTAL_COLUMNS }, () => []) }
 }
 
-/** Read a layout from stored or posted JSON: four columns, every ref once. Null if it is not one. */
+/**
+ * Read a layout from stored or posted JSON: every column the page has,
+ * every ref once. Null if it is not one. A page set when there were
+ * fewer columns keeps what it had where it was, and the columns it
+ * lacks are filled from the foot of the longest, one thing at a time,
+ * until each holds its share.
+ */
 export function immortalCleanLayout(value: unknown): ImmortalLayout | null {
   if (!value || typeof value !== 'object') return null
   const raw = value as { feature?: unknown; columns?: unknown }
@@ -203,10 +217,20 @@ export function immortalCleanLayout(value: unknown): ImmortalLayout | null {
     return true
   }
   const feature = once(raw.feature) ? raw.feature : null
+  const given = raw.columns.length
   const columns = Array.from({ length: IMMORTAL_COLUMNS }, (_, nth) => {
-    const column: unknown = raw.columns && (raw.columns as unknown[])[nth]
+    const column: unknown = (raw.columns as unknown[])[nth]
     return Array.isArray(column) ? column.filter(once) : []
   })
+  const share = Math.floor(columns.reduce((sum, column) => sum + column.length, 0) / IMMORTAL_COLUMNS)
+  for (let nth = Math.max(1, given); nth < IMMORTAL_COLUMNS; nth++) {
+    while (columns[nth].length < share) {
+      const before = columns.slice(0, nth)
+      const most = Math.max(...before.map(column => column.length))
+      const from = before.map(column => column.length).lastIndexOf(most)
+      columns[nth].unshift(columns[from].pop() as ImmortalRef)
+    }
+  }
   return { feature, columns }
 }
 
@@ -241,17 +265,23 @@ const AROUND = 36
  * About how tall an item stands in a column, in px. Only for dealing
  * items out so the columns end near level: nothing is sized by it.
  * A picture is as wide as its column; where its shape is not known it
- * is taken to be a little taller than it is wide.
+ * is taken to be a little taller than it is wide. `wide` is the width
+ * of what is in a column, where that is known to differ from the usual.
  */
-export function immortalHeight(item: ImmortalItem) {
-  const lines = (chars: number) => Math.max(1, Math.ceil(chars / 44)) * 21
+export function immortalHeight(item: ImmortalItem, wide = WIDE) {
+  const across = Math.max(12, Math.round(44 * wide / WIDE))
+  // Each line someone broke counts, and a wide character (kana, kanji) counts as two.
+  const lines = (text: string) => text.trim().split('\n').reduce((sum, line) => {
+    const chars = Array.from(line).reduce((count, char) => count + (char > '\u2e7f' ? 2 : 1), 0)
+    return sum + Math.max(1, Math.ceil(chars / across))
+  }, 0) * 21
   const credit = 24
-  if (item.type === 'video') return Math.round(WIDE * 9 / 16) + credit + AROUND
+  if (item.type === 'video') return Math.round(wide * 9 / 16) + credit + AROUND
   if (item.type === 'image') {
-    return Math.round(WIDE * (item.ratio ?? 1.25)) + (item.text ? lines(item.text.length) : 0) + credit + AROUND
+    return Math.round(wide * (item.ratio ?? 1.25)) + (item.text ? lines(item.text) + 8 : 0) + credit + AROUND
   }
-  if (item.type === 'link') return (item.image ? 200 : 0) + lines(item.text.length) + credit + AROUND
-  return lines(item.text.trim().length) + credit + AROUND
+  if (item.type === 'link') return (item.image ? Math.round(wide * 0.69) : 0) + lines(item.text) + credit + AROUND
+  return lines(item.text) + credit + AROUND
 }
 
 /** About how tall the feature stands across its two columns: a passage in large type, or a picture twice as wide. */
@@ -274,19 +304,23 @@ export function immortalFeatureHeight(item: ImmortalItem) {
 export function immortalLayoutOf(items: ImmortalItem[]): ImmortalLayout {
   const found = items.slice(0, IMMORTAL_COLUMNS).findIndex(immortalCanFeature)
   const feature = found >= 0 ? items[found] : null
-  const rest = feature ? items.filter(item => item !== feature) : items
+  return dealt(feature, feature ? items.filter(item => item !== feature) : items, IMMORTAL_COLUMNS, WIDE)
+}
+
+/** The dealing and levelling above, for a feature already chosen, any number of columns, and columns so wide. */
+function dealt(feature: ImmortalItem | null, rest: ImmortalItem[], count: number, wide: number): ImmortalLayout {
   type Placed = { item: ImmortalItem; at: number }
-  const columns: Placed[][] = Array.from({ length: IMMORTAL_COLUMNS }, () => [])
+  const columns: Placed[][] = Array.from({ length: count }, () => [])
   const under = feature ? immortalFeatureHeight(feature) : 0
   const tall = columns.map((_, nth) => (nth < 2 ? under : 0))
   rest.forEach((item, at) => {
     const to = tall.indexOf(Math.min(...tall))
     columns[to].push({ item, at })
-    tall[to] += immortalHeight(item)
+    tall[to] += immortalHeight(item, wide)
   })
   // Level them. Each turn, make the one move or exchange that leaves the
   // columns nearest level, until none brings them nearer.
-  const height = (placed: Placed) => immortalHeight(placed.item)
+  const height = (placed: Placed) => immortalHeight(placed.item, wide)
   const apart = (heights: number[]) => Math.max(...heights) - Math.min(...heights)
   const settle = (column: Placed[], placed: Placed) => {
     const before = column.findIndex(other => other.at > placed.at)
@@ -327,6 +361,83 @@ export function immortalLayoutOf(items: ImmortalItem[]): ImmortalLayout {
     tall[to] += change
   }
   return { feature: feature?.ref ?? null, columns: columns.map(column => column.map(placed => placed.item.ref)) }
+}
+
+/**
+ * A day's page for a window too narrow for all its columns: the same
+ * things in fewer columns, set afresh so the columns end near level.
+ * Nothing is saved; it is how the page is shown.
+ *
+ * A passage across the top stays there. A picture does not: across two
+ * columns of three or of two it would be most of the page, so it heads
+ * the first column as one more thing.
+ *
+ * The page as it was set is dealt out in page order. A shuffled page
+ * (`poured`) is run down one column and on into the next instead, in
+ * the order of its own columns, so what the shuffle stood together
+ * stays together; it is cut where the cuts leave the columns nearest
+ * level, and then a thing or two may cross to even their feet. `wide`
+ * is how wide the things in a column will be, in px.
+ */
+export function immortalNarrowed(
+  layout: ImmortalLayout,
+  items: Record<string, ImmortalItem>,
+  count: number,
+  poured: boolean,
+  wide = WIDE,
+): ImmortalLayout {
+  const refs = poured ? [...(layout.feature === null ? [] : [layout.feature]), ...layout.columns.flat()] : immortalLayoutRefs(layout)
+  const all = refs.map(ref => items[String(ref)]).filter(Boolean)
+  const top = layout.feature !== null ? items[String(layout.feature)] : undefined
+  const feature = top && top.type === 'quote' ? top : null
+  const rest = all.filter(item => item !== feature)
+  if (!poured) return dealt(feature, rest, count, wide)
+  const under = feature ? immortalFeatureHeight(feature) : 0
+  const over = Array.from({ length: count }, (_, nth) => (nth < 2 ? under : 0))
+  // How far down the run each thing ends.
+  const ends = [0]
+  for (const item of rest) ends.push(ends[ends.length - 1] + immortalHeight(item, wide))
+  const level = (over.reduce((sum, height) => sum + height, 0) + ends[rest.length]) / count
+  // least[k][to]: the least the first k columns can be off level, holding the first `to` things; cut[k][to]: where the kth begins.
+  const least = Array.from({ length: count + 1 }, () => new Array<number>(rest.length + 1).fill(Infinity))
+  const cut = Array.from({ length: count + 1 }, () => new Array<number>(rest.length + 1).fill(0))
+  least[0][0] = 0
+  for (let nth = 1; nth <= count; nth++) {
+    for (let to = 0; to <= rest.length; to++) {
+      for (let from = 0; from <= to; from++) {
+        const off = least[nth - 1][from] + (over[nth - 1] + ends[to] - ends[from] - level) ** 2
+        if (off < least[nth][to]) {
+          least[nth][to] = off
+          cut[nth][to] = from
+        }
+      }
+    }
+  }
+  const columns: ImmortalItem[][] = []
+  for (let nth = count, to = rest.length; nth >= 1; nth--) {
+    const from = cut[nth][to]
+    columns.unshift(rest.slice(from, to))
+    to = from
+  }
+  // A cut can only fall between two things, and some are tall. So, a few times,
+  // one thing goes from the tallest column to the foot of the shortest: the one
+  // nearest half of what they are apart.
+  const tall = columns.map((column, nth) => over[nth] + column.reduce((sum, item) => sum + immortalHeight(item, wide), 0))
+  for (let turn = 0; turn < 4; turn++) {
+    const most = tall.indexOf(Math.max(...tall))
+    const fewest = tall.indexOf(Math.min(...tall))
+    const apart = tall[most] - tall[fewest]
+    if (apart < 100) break
+    const fits = columns[most].filter(item => immortalHeight(item, wide) < apart)
+    if (!fits.length) break
+    const off = (item: ImmortalItem) => Math.abs(immortalHeight(item, wide) - apart / 2)
+    const moved = fits.reduce((best, item) => (off(item) < off(best) ? item : best))
+    columns[most] = columns[most].filter(item => item !== moved)
+    columns[fewest].push(moved)
+    tall[most] -= immortalHeight(moved, wide)
+    tall[fewest] += immortalHeight(moved, wide)
+  }
+  return { feature: feature?.ref ?? null, columns: columns.map(column => column.map(item => item.ref)) }
 }
 
 /* An editor's changes to a layout. Each returns a new layout. */

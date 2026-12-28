@@ -10,9 +10,21 @@ import { immortalThemeName } from '@/lib/immortalThemes'
 type Kind = 'media' | 'quotes'
 
 /** What the queue is narrowed to. */
-type Ask = { kind: Kind; theme: string | null; hue: ImmortalHue | null; source: string | null; byColor: boolean }
+type Ask = {
+  kind: Kind
+  theme: string | null
+  hue: ImmortalHue | null
+  source: string | null
+  byColor: boolean
+  /** A post: the pictures most like its picture, in place of everything else asked. */
+  like: number | null
+}
+
+/** A list as it stood, to come back to: what was asked, what had loaded, and how far down the page was. */
+type Stood = { ask: Ask; items: ImmortalQueued[]; next: number | null; total: number | null; done: boolean; scroll: number }
 
 function address(ask: Ask, from: number | null) {
+  if (ask.like !== null) return `/api/immortal/queue?like=${ask.like}${from ? `&from=${from}` : ''}`
   const params = new URLSearchParams({ kind: ask.kind })
   if (ask.theme) params.set('theme', ask.theme)
   if (ask.source) params.set('source', ask.source)
@@ -34,6 +46,11 @@ function address(ask: Ask, from: number | null) {
  * as you go between pictures and passages, so a day can be gathered
  * around one), to where things are from, and, for pictures, to a color,
  * or laid out through the spectrum.
+ *
+ * Click a picture and the queue becomes that picture and the ones most
+ * like it, the most alike first: in how they look, and in what they
+ * are about. Click another there to go on from it; "Back" returns to
+ * the list as it was left, at the same place.
  */
 export default function ImmortalQueue({
   today,
@@ -47,7 +64,7 @@ export default function ImmortalQueue({
   facets: ImmortalFacets
 }) {
   const [day, setDay] = useState(start)
-  const [ask, setAsk] = useState<Ask>({ kind: 'media', theme: null, hue: null, source: null, byColor: false })
+  const [ask, setAsk] = useState<Ask>({ kind: 'media', theme: null, hue: null, source: null, byColor: false, like: null })
   const { kind } = ask
   const [items, setItems] = useState<ImmortalQueued[]>([])
   const [next, setNext] = useState<number | null>(null)
@@ -58,6 +75,12 @@ export default function ImmortalQueue({
   const foot = useRef<HTMLDivElement>(null)
   // Which list a load belongs to, so a slow answer for the other one is dropped.
   const run = useRef(0)
+  // The lists left behind by clicking into a picture, the latest last; and one of them on its way back.
+  const behind = useRef<Stood[]>([])
+  const returning = useRef<Stood | null>(null)
+  const [depth, setDepth] = useState(0)
+  // What has been added or deleted since the page opened, so a list come back to shows it.
+  const changed = useRef(new Map<string, Partial<ImmortalQueued>>())
 
   const more = useCallback(async (from: number | null, mine: number, which: Ask) => {
     if (loading.current) return
@@ -81,13 +104,47 @@ export default function ImmortalQueue({
   useEffect(() => {
     const mine = ++run.current
     loading.current = false
+    setFailed(false)
+    const back = returning.current
+    returning.current = null
+    if (back && back.ask === ask) {
+      // Coming back: the list as it was left, with nothing read again.
+      setItems(back.items.map(each => ({ ...each, ...changed.current.get(each.item.key) })))
+      setNext(back.next)
+      setTotal(back.total)
+      setDone(back.done)
+      const frame = window.requestAnimationFrame(() => window.scrollTo(0, back.scroll))
+      return () => window.cancelAnimationFrame(frame)
+    }
     setItems([])
     setNext(null)
     setTotal(null)
     setDone(false)
-    setFailed(false)
     void more(null, mine, ask)
   }, [ask, more])
+
+  /** Into a picture: the ones most like it. The list being left is kept, to come back to. */
+  const into = (id: number) => {
+    behind.current.push({ ask, items, next, total, done, scroll: window.scrollY })
+    setDepth(behind.current.length)
+    setAsk({ ...ask, kind: 'media', like: id })
+    window.scrollTo(0, 0)
+  }
+
+  const back = () => {
+    const stood = behind.current.pop()
+    setDepth(behind.current.length)
+    if (!stood) return setAsk(have => ({ ...have, like: null }))
+    returning.current = stood
+    setAsk(stood.ask)
+  }
+
+  /** Out of the pictures like one, to a list of its own: nothing is kept to come back to. */
+  const leave = (to: Partial<Ask>) => {
+    behind.current = []
+    setDepth(0)
+    setAsk(have => ({ ...have, ...to, like: null }))
+  }
 
   useEffect(() => {
     const mark = foot.current
@@ -107,6 +164,7 @@ export default function ImmortalQueue({
       body: JSON.stringify({ ...body, ref }),
     }).catch(() => null)
     if (!res?.ok) return setFailed(true)
+    changed.current.set(String(ref), { ...changed.current.get(String(ref)), ...after })
     setItems(have => have.map(each => (each.item.key === String(ref) ? { ...each, ...after } : each)))
   }
 
@@ -139,11 +197,11 @@ export default function ImmortalQueue({
         {(['media', 'quotes'] as const).map((each, nth) => (
           <span key={each}>
             {nth ? ' / ' : null}
-            {each === kind ? (
+            {each === kind && ask.like === null ? (
               <span aria-current="true">{each === 'media' ? 'Pictures and films' : 'Passages'}</span>
             ) : (
               // The theme is kept across the two; where things are from is not, being a different list.
-              <button type="button" className="ot-link" onClick={() => setAsk(have => ({ ...have, kind: each, source: null }))}>
+              <button type="button" className="ot-link" onClick={() => leave(each === kind ? {} : { kind: each, source: null })}>
                 {each === 'media' ? 'Pictures and films' : 'Passages'}
               </button>
             )}
@@ -151,6 +209,16 @@ export default function ImmortalQueue({
         ))}
         {total !== null ? <span className="ot-count"> · {total}</span> : null}
       </header>
+      {ask.like !== null ? (
+        <nav className="ot-narrow" aria-label="Pictures like one">
+          <p>
+            <button type="button" className="ot-link" onClick={back}>Back</button>
+            <span aria-hidden> · </span>
+            The first picture here, then the ones most like it. Click any other to go on from it.
+            {depth > 1 ? <span className="ot-count"> · {depth} deep</span> : null}
+          </p>
+        </nav>
+      ) : (
       <nav className="ot-narrow" aria-label="Narrow the queue">
         <p>
           <span className="ot-narrow-name">Theme</span>
@@ -191,11 +259,17 @@ export default function ImmortalQueue({
           </label>
         </p>
       </nav>
+      )}
       {failed ? <p className="ot-failed" role="alert">That did not work. Try again.</p> : null}
       <div className={`ot-queue-grid ot-queue-${kind}`}>
         {items.map(({ item, on, held, themes }) => (
           <article key={item.key} className={`ot-queued${held ? ' ot-held' : ''}${on === day ? ' ot-on' : ''}`}>
-            {item.image ? (
+            {item.image && typeof item.ref === 'number' && item.ref !== ask.like ? (
+              <button type="button" className="ot-like" title="More like this one" onClick={() => into(item.ref as number)}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={item.image} alt={item.text} loading="lazy" />
+              </button>
+            ) : item.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={item.image} alt={item.text} loading="lazy" />
             ) : (

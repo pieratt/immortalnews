@@ -1,12 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import {
+  IMMORTAL_COLUMNS,
+  IMMORTAL_NARROW,
   immortalBareUrl,
   immortalCanFeature,
   immortalLayoutRefs,
   immortalMoved,
+  immortalNarrowed,
   immortalShareText,
   immortalWithout,
   type ImmortalItem,
@@ -202,8 +205,22 @@ async function send(body: Record<string, unknown>) {
   if (!res.ok) throw new Error('not saved')
 }
 
+/** How many columns this window has room for. Whoever made the page on the server could not know: there it is all of them. */
+const wide = (most: number) => `(max-width: ${most}px)`
+function watchWidth(changed: () => void) {
+  const lists = IMMORTAL_NARROW.map(([most]) => window.matchMedia(wide(most)))
+  for (const list of lists) list.addEventListener('change', changed)
+  return () => { for (const list of lists) list.removeEventListener('change', changed) }
+}
+const columnsHere = () => IMMORTAL_NARROW.find(([most]) => window.matchMedia(wide(most)).matches)?.[1] ?? IMMORTAL_COLUMNS
+const columnsUnknown = () => IMMORTAL_COLUMNS
+
 /**
  * The columns of one day's page, with its feature across the first two.
+ *
+ * In a window with room for only three columns, or two, the page is
+ * set afresh in that many (`immortalNarrowed`): it is the same page,
+ * shown another way, and can be read there but not rearranged.
  *
  * For a reader it is the page. For the editor it is also a board:
  * anything can be dragged to another place or onto the feature, taken
@@ -294,6 +311,19 @@ export default function ImmortalBoard({
     setOver(null)
   }
 
+  // Fewer columns than the page was set in, but more than one: set it again for them.
+  const count = useSyncExternalStore(watchWidth, columnsHere, columnsUnknown)
+  const narrow = count > 1 && count < IMMORTAL_COLUMNS
+  const shown = useMemo(() => {
+    if (!narrow) return layout
+    // How wide a column's contents are in this window: the page less its margins, shared out, less a gutter either side. The stylesheet's sums.
+    const gutter = Math.min(22, Math.max(14, window.innerWidth * 0.013))
+    const wide = (Math.min(window.innerWidth, 1720) - 36) / count - 2 * gutter
+    return immortalNarrowed(layout, items, count, shuffled, wide)
+  }, [narrow, layout, items, count, shuffled])
+  /** Whether things can be moved by hand here: only where the page stands as it is saved. */
+  const hand = editor && !narrow
+
   const reading = shuffled ? [...(layout.feature === null ? [] : [layout.feature]), ...layout.columns.flat()] : immortalLayoutRefs(layout)
   const order = new Map(reading.map((ref, at) => [String(ref), at]))
   const onFeature = over === 'feature'
@@ -316,14 +346,14 @@ export default function ImmortalBoard({
         key={item.key}
         className={marks}
         style={{ order: order.get(item.key) ?? 0 }}
-        draggable={editor || undefined}
-        onDragStart={editor ? event => {
+        draggable={hand || undefined}
+        onDragStart={hand ? event => {
           event.dataTransfer.effectAllowed = 'move'
           event.dataTransfer.setData('text/plain', item.key)
           setDragged(item.ref)
         } : undefined}
-        onDragEnd={editor ? () => { setDragged(null); setOver(null) } : undefined}
-        onDragOver={editor && dragged !== null ? event => {
+        onDragEnd={hand ? () => { setDragged(null); setOver(null) } : undefined}
+        onDragOver={hand && dragged !== null ? event => {
           event.preventDefault()
           event.stopPropagation()
           if (feature) return setOver('feature')
@@ -335,7 +365,7 @@ export default function ImmortalBoard({
       >
         {editor ? (
           <div className="ot-tools">
-            <span className="ot-grip" aria-hidden title="Drag to move">⠿</span>
+            {hand ? <span className="ot-grip" aria-hidden title="Drag to move">⠿</span> : null}
             <button type="button" title="Take it off this day. It stays in the queue." onClick={() => change(immortalWithout(layout, item.ref))}>
               Not today
             </button>
@@ -355,11 +385,12 @@ export default function ImmortalBoard({
   }
 
   const column = (nth: number) => {
-    const refs = layout.columns[nth] ?? []
+    const refs = shown.columns[nth] ?? []
     return (
       <div
+        key={nth}
         className={`ot-column${refs.length === 0 && at(nth, 0) ? ' ot-drop-empty' : ''}`}
-        onDragOver={editor && dragged !== null ? event => {
+        onDragOver={hand && dragged !== null ? event => {
           event.preventDefault()
           event.stopPropagation()
           if (!at(nth, refs.length)) setOver({ column: nth, index: refs.length })
@@ -372,15 +403,15 @@ export default function ImmortalBoard({
 
   return (
     <section
-      className={`ot-columns${dragged !== null ? ' ot-dragging' : ''}`}
-      onDragOver={editor && dragged !== null ? event => event.preventDefault() : undefined}
-      onDrop={editor ? event => { event.preventDefault(); drop() } : undefined}
+      className={`ot-columns${narrow ? ' ot-set' : ''}${dragged !== null ? ' ot-dragging' : ''}`}
+      onDragOver={hand && dragged !== null ? event => event.preventDefault() : undefined}
+      onDrop={hand ? event => { event.preventDefault(); drop() } : undefined}
     >
       {failed ? <p className="ot-failed" role="alert">That did not save. The page is as it was.</p> : null}
       <div className="ot-wide">
-        {layout.feature !== null && items[String(layout.feature)] ? (
-          thing(layout.feature, 'feature')
-        ) : editor && dragged !== null ? (
+        {shown.feature !== null && items[String(shown.feature)] ? (
+          thing(shown.feature, 'feature')
+        ) : hand && dragged !== null ? (
           <div
             className={`ot-feature-slot${onFeature ? ' ot-drop-on' : ''}`}
             style={{ order: -1 }}
@@ -394,8 +425,7 @@ export default function ImmortalBoard({
           {column(1)}
         </div>
       </div>
-      {column(2)}
-      {column(3)}
+      {shown.columns.slice(2).map((_, nth) => column(nth + 2))}
     </section>
   )
 }
