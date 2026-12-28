@@ -64,10 +64,9 @@ export default function ImmortalDice({ day }: { day: string }) {
   }
 
   return (
-    <button type="button" className={`ot-dice${rolling ? ' ot-rolling' : ''}`} onClick={roll}>
+    <button type="button" className={`ot-dice${rolling ? ' ot-rolling' : ''}`} onClick={roll} aria-label="Shuffle the page" title="Shuffle the page">
       <Die face={faces[0]} />
       <Die face={faces[1]} />
-      <span>Shuffle the page</span>
     </button>
   )
 }

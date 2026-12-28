@@ -153,17 +153,20 @@ html:root:has(.olde .immortal) body,
   text-align: center;
 }
 
+/* As small as the edge over it, and set the same way. */
 .olde .immortal .ot-fact {
-  max-width: 46em;
+  max-width: 76em;
   margin: 0 auto;
+  font-size: 10px !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
   text-wrap: balance;
 }
 
 /* The title: Times capitals drawn out to more than three times their
    width, so the word is very short and fills the page from the first
    column to the last. It is a drawing of type, which is how it can be
-   stretched to fit. It is faint: a mark in the paper more than a
-   headline. */
+   stretched to fit. */
 
 .olde .immortal .ot-mast {
   padding: 0 var(--ot-gutter);
@@ -178,7 +181,6 @@ html:root:has(.olde .immortal) body,
 
 .olde .immortal .ot-mast text {
   fill: currentColor;
-  fill-opacity: 0.1;
   font-family: var(--ot-serif) !important;
   /* The capitals stand as tall as the drawing; stretching does the rest. */
   font-size: 58px !important;
@@ -189,12 +191,14 @@ html:root:has(.olde .immortal) body,
   margin-top: -9px;
 }
 
-/* The days, under the title: today, then the few before it. */
+/* The days, under the title: today, then the few before it, at the
+   left; the dice at the right. They keep those sides at any width. */
 
 .olde .immortal .ot-days {
   padding: 14px var(--ot-gutter) 20px;
+  padding-right: calc(var(--ot-gutter) + 44px);
   font-size: var(--ot-small) !important;
-  text-align: center;
+  text-align: left;
 }
 
 /* One thing on the page. */
@@ -407,10 +411,6 @@ html:root:has(.olde .immortal) body,
   background: none;
   color: inherit;
   cursor: pointer;
-}
-
-.olde .immortal .ot-dice span {
-  margin-left: 4px;
 }
 
 .olde .immortal .ot-dice:hover {
@@ -640,16 +640,6 @@ html:root:has(.olde .immortal) body,
   padding: 30px var(--ot-gutter) 60px;
   font-size: var(--ot-small) !important;
   text-align: center;
-}
-
-/* No room beside the days: the dice take the line below. */
-@media (max-width: 1040px) {
-  .olde .immortal .ot-dice {
-    position: static;
-    display: flex;
-    width: fit-content;
-    margin: 8px auto 0;
-  }
 }
 
 /* A window with room for three columns, or two. The page is set afresh

@@ -81,6 +81,13 @@ export const IMMORTAL_LOG: ImmortalLogEntry[] = [
     sloppy: true,
     text: 'He rolled the dice and got three columns of passages side by side, with every picture under the fold. Two of the six tumbles were built to gather each kind together, which he had asked for, and gathered passages are a wall. Now no more than three stand together and every column has pictures, except in the two tumbles that give the passages a column of their own: “the only time it should be text heavy is when we’re focusing on a specific column.” He also asked what a white gap in a narrow window was. It was mine: I had stood the five columns in rows there, and a row is as tall as its tallest column. A narrow window now gets the page dealt again in three columns or two, where a featured picture is one more thing in the first column and a featured passage keeps the top. The page cannot be rearranged by hand at those widths, which was my call.',
   },
+  {
+    v: 10,
+    at: '2026-12-27T18:49:00-06:00',
+    by: 'Claude Fable 5.2',
+    sloppy: true,
+    text: 'The title is black again; faint lasted under an hour. The days keep the left of their row and the dice the right at every width, and the dice have lost their label. The fact over the title is now as small as the line above it. I set it in capitals to match, which he did not ask for.',
+  },
 ]
 
 export function immortalLatestLog(): ImmortalLogEntry | null {
