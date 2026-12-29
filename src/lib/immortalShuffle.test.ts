@@ -1,4 +1,5 @@
-import { IMMORTAL_COLUMNS, immortalBareUrl, immortalLayoutOf, type ImmortalItem, type ImmortalLayout } from './immortalShared'
+import { IMMORTAL_COLUMNS, immortalBareUrl, immortalLayoutOf, immortalLayoutRefs, immortalPortalled, isImmortalPortal, type ImmortalItem, type ImmortalLayout } from './immortalShared'
+import { immortalPortalItem } from './immortalPortals'
 import { IMMORTAL_PASSAGES_TOGETHER, IMMORTAL_TUMBLES, immortalPassageColumn, immortalRandom, immortalTumbled } from './immortalShuffle'
 
 const make = (ref: number | string, extra: Partial<ImmortalItem>): ImmortalItem => ({
@@ -15,7 +16,7 @@ const page: ImmortalItem[] = [
 ]
 const items = Object.fromEntries(page.map(item => [item.key, item]))
 const start = immortalLayoutOf(page)
-const refs = (layout: ImmortalLayout) => [layout.feature, ...layout.columns.flat()].map(String).sort()
+const refs = (layout: ImmortalLayout) => immortalLayoutRefs(layout).map(String).sort()
 const kindsOf = (column: (number | string)[]) => column.map(ref => items[String(ref)].type)
 /** The kinds in a list with repeats beside each other folded: one entry a run. */
 const runs = (types: string[]) => types.filter((type, at) => type !== types[at - 1])
@@ -27,6 +28,28 @@ describe('shuffling the page', () => {
         const next = immortalTumbled(start, items, tumble, turn, immortalRandom(turn * 31))
         expect(next.columns).toHaveLength(IMMORTAL_COLUMNS)
         expect(refs(next)).toEqual(refs(start))
+        // And one picture stands two columns wide.
+        const wide = [next.feature, next.wide?.ref ?? null].filter(ref => ref !== null && items[String(ref)].type === 'image')
+        expect(wide).toHaveLength(1)
+      }
+    }
+  })
+
+  it('stands the other sites each in a column of its own, never at its head or among a column of passages', () => {
+    const sites = [
+      { id: 'bca' as const, title: 'A Cover', href: 'https://b.com', image: 'x', ratio: 1.5 },
+      { id: 'gfe' as const, name: 'An Artist', about: '', count: 9, href: 'https://g.com', latest: true, wall: { first: { src: 'a', ratio: 1 }, rows: [] } },
+      { id: 'daywreckers' as const, links: [{ href: 'https://d.com', title: 'One', day: '', image: 'x' }] },
+    ].map(immortalPortalItem)
+    const all = { ...items, ...Object.fromEntries(sites.map(site => [site.key, site])) }
+    const from = immortalPortalled(start, all)
+    for (const tumble of IMMORTAL_TUMBLES) {
+      for (let turn = 1; turn <= 6; turn++) {
+        const next = immortalTumbled(from, all, tumble, turn, immortalRandom(turn * 31))
+        expect(refs(next)).toEqual(refs(from))
+        for (const column of next.columns) expect(column.filter(isImmortalPortal).length).toBeLessThanOrEqual(1)
+        if (tumble !== 'turn') for (const column of next.columns) expect(isImmortalPortal(column[0])).toBe(false)
+        if (tumble === 'column') expect(immortalPassageColumn(next, all)).toBeGreaterThanOrEqual(0)
       }
     }
   })
@@ -37,11 +60,11 @@ describe('shuffling the page', () => {
     expect(immortalTumbled(start, items, 'jumble', 2, immortalRandom(8))).not.toEqual(one)
   })
 
-  it('stands every passage in one column, under a picture, and has the column jump when rolled again', () => {
+  it('gives a column over to passages, with a picture across the top, and has the column jump when rolled again', () => {
     const first = immortalTumbled(start, items, 'column', 1, immortalRandom(1))
     const at = immortalPassageColumn(first, items)
     expect(at).toBe(0)
-    expect(first.columns[at]).toHaveLength(15)
+    expect(first.columns[at].length).toBeGreaterThanOrEqual(4)
     expect(new Set(kindsOf(first.columns[at]))).toEqual(new Set(['quote']))
     expect(items[String(first.feature)].type).toBe('image')
     // The same face again: it cannot stay where it is.
@@ -50,21 +73,23 @@ describe('shuffling the page', () => {
     expect(moved).toBeGreaterThanOrEqual(0)
     expect(moved).not.toBe(at)
     expect(second.columns[moved]).not.toEqual(first.columns[at])
-    expect(second.columns[moved].map(String).sort()).toEqual(first.columns[at].map(String).sort())
   })
 
   it('keeps the other kinds together beside the column of passages', () => {
     const next = immortalTumbled(start, items, 'column', 3, immortalRandom(5))
     const across = next.columns.filter((_, nth) => nth !== 2)
     // Down each of the other columns the kinds come in the same order, none coming back.
-    for (const column of across) expect(new Set(runs(kindsOf(column))).size).toBe(runs(kindsOf(column)).length)
+    for (const column of across) {
+      const others = runs(kindsOf(column).filter(type => type !== 'quote'))
+      expect(new Set(others).size).toBe(others.length)
+    }
   })
 
   it('keeps each writer together when the column is set by writer', () => {
     const next = immortalTumbled(start, items, 'authors', 4, immortalRandom(3))
     const column = next.columns[immortalPassageColumn(next, items)]
     const writers = column.map(ref => items[String(ref)].by)
-    expect(runs(writers)).toHaveLength(5)
+    expect(runs(writers)).toHaveLength(new Set(writers).size)
   })
 
   it('runs the pictures, films and links each in one block from column to column, the passages among them', () => {
@@ -132,7 +157,8 @@ describe('shuffling the page', () => {
     const tall = (layout: ImmortalLayout) => layout.columns.map(column => column.length)
     for (const tumble of ['blocks', 'bands', 'jumble'] as const) {
       const counts = tall(immortalTumbled(start, items, tumble, 1, immortalRandom(9)))
-      expect(Math.min(...counts)).toBeGreaterThan(2)
+      // Two are enough under a picture two columns wide.
+      expect(Math.min(...counts)).toBeGreaterThan(1)
     }
   })
 })

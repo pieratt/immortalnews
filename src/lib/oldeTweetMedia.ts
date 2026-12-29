@@ -39,6 +39,25 @@ export async function fetchOldeTweetPhotos(url: string): Promise<string[]> {
   return oldeTweetPhotoUrls(fx)
 }
 
+/** The author's picture on a tweet. Syndication first, FxTwitter if that is thin. */
+export async function fetchOldeTweetFace(url: string): Promise<string | null> {
+  const id = oldeTweetId(url)
+  if (!id) return null
+  const larger = (face: unknown) => (
+    typeof face === 'string' && /^https:\/\//.test(face) ? face.replace(/_normal(\.\w+)$/, '_200x200$1') : null
+  )
+  const syn = await fetchJson(
+    `https://cdn.syndication.twimg.com/tweet-result?id=${id}&token=${tweetSyndicationToken(id)}`,
+  ) as { user?: { profile_image_url_https?: unknown } } | null
+  const fromSyn = larger(syn?.user?.profile_image_url_https)
+  if (fromSyn) return fromSyn
+  const handle = getTwitterUsername(url) || 'i'
+  const fx = await fetchJson(
+    `https://api.fxtwitter.com/${encodeURIComponent(handle)}/status/${id}`,
+  ) as { tweet?: { author?: { avatar_url?: unknown } } } | null
+  return larger(fx?.tweet?.author?.avatar_url)
+}
+
 /** Cover still for a native X clip. Syndication first, FxTwitter if that is thin. */
 export async function fetchOldeTweetPoster(url: string): Promise<string | null> {
   const id = oldeTweetId(url)

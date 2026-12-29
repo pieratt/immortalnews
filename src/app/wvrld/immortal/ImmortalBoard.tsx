@@ -1,16 +1,29 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   IMMORTAL_COLUMNS,
+  IMMORTAL_LOOSE,
   IMMORTAL_NARROW,
+  IMMORTAL_TODAY,
   immortalBareUrl,
   immortalCanFeature,
-  immortalLayoutRefs,
-  immortalMoved,
+  immortalDayDate,
+  immortalDayName,
+  immortalDropped,
+  immortalEvened,
   immortalNarrowed,
+  immortalNative,
+  immortalNotToday,
+  immortalPictured,
+  immortalPoured,
+  immortalReading,
   immortalShareText,
+  immortalTodayAt,
+  immortalWideAt,
+  immortalWidened,
   immortalWithout,
   type ImmortalItem,
   type ImmortalLayout,
@@ -19,6 +32,7 @@ import {
 } from '@/lib/immortalShared'
 import { IMMORTAL_SHUFFLE_EVENT, IMMORTAL_TUMBLES, immortalRandom, immortalTumbled, type ImmortalRoll } from '@/lib/immortalShuffle'
 import { OLDE_POSTED_EVENT, type OldePostedDetail } from '../oldeSubmission'
+import ImmortalPortals, { Stretched } from './ImmortalPortals'
 
 /** A link out. Anything that leaves the site opens beside it. */
 function Out({ href, children, className }: { href: string | null; children: React.ReactNode; className?: string }) {
@@ -79,14 +93,15 @@ function Share({ item }: { item: ImmortalItem }) {
 /** Who and what, under a thing, and the Share button beside it. */
 function Credit({ item }: { item: ImmortalItem }) {
   const named = item.type === 'video' && !item.clip ? '' : [item.by, item.work].filter(Boolean).length
-  // Something said on X is signed the way it is there: the face, the name, the @.
+  // Something posted on X, Instagram or Tumblr is signed the way it is there: the face, the name, the @.
   if (item.handle) {
     return (
       <p className="ot-by ot-tweeter">
         <Out href={item.href}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {item.avatar ? <img className="ot-avatar" src={item.avatar} alt="" loading="lazy" draggable={false} /> : null}
-          <span>{item.by}</span> <span className="ot-handle">@{item.handle}</span>
+          {item.avatar ? <img className="ot-avatar" src={item.avatar} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" /> : null}
+          {item.by.toLowerCase() === item.handle.toLowerCase() ? null : <><span>{item.by}</span>{' '}</>}
+          <span className="ot-handle">@{item.handle}</span>
         </Out>
         <span aria-hidden> · </span>
         <Share item={item} />
@@ -150,9 +165,15 @@ function Title({ item }: { item: ImmortalItem }) {
 
 /** What a thing is, without its frame: the passage, the film, or the picture. */
 function Body({ item, eager }: { item: ImmortalItem; eager?: boolean }) {
+  if (item.portal) return <ImmortalPortals portal={item.portal} />
   if (item.type === 'quote') return <blockquote className={item.handle ? 'ot-said' : undefined}>{item.text}</blockquote>
   if (item.type === 'video' && item.clip) {
-    return <iframe className="ot-film" srcDoc={clipPage(item.clip, item.image)} title={item.text} loading="lazy" allow="fullscreen" />
+    return (
+      <>
+        <iframe className="ot-film" srcDoc={clipPage(item.clip, item.image)} title={item.text} loading="lazy" allow="fullscreen" />
+        {item.text ? <p className="ot-caption ot-said">{item.text}</p> : null}
+      </>
+    )
   }
   if (item.type === 'video' && item.youtube) {
     return (
@@ -216,7 +237,10 @@ const columnsHere = () => IMMORTAL_NARROW.find(([most]) => window.matchMedia(wid
 const columnsUnknown = () => IMMORTAL_COLUMNS
 
 /**
- * The columns of one day's page, with its feature across the first two.
+ * The columns of one day's page, with its feature across the first two,
+ * and, where the feature is not a picture, a picture across some two.
+ * What was made on the day itself stands together at the head of a
+ * column, under TODAY (or, on a page that has had its day, the day's name).
  *
  * In a window with room for only three columns, or two, the page is
  * set afresh in that many (`immortalNarrowed`): it is the same page,
@@ -231,12 +255,15 @@ const columnsUnknown = () => IMMORTAL_COLUMNS
  */
 export default function ImmortalBoard({
   day,
+  today,
   layout: given,
   items,
   editor,
   edited,
 }: {
   day: string
+  /** The day whose page is out now. */
+  today: string
   layout: ImmortalLayout
   items: Record<string, ImmortalItem>
   editor: boolean
@@ -277,16 +304,19 @@ export default function ImmortalBoard({
     const onShuffle = (event: Event) => {
       const roll = (event as CustomEvent<ImmortalRoll>).detail
       const tumble = IMMORTAL_TUMBLES[(roll?.tumble ?? 0) - 1]
-      if (!tumble) return
+      if (!tumble || (roll.day && roll.day !== day)) return
       setLayout(now => immortalTumbled(now, items, tumble, roll.turn, immortalRandom(roll.seed)))
       setShuffled(true)
     }
     window.addEventListener(IMMORTAL_SHUFFLE_EVENT, onShuffle)
     return () => window.removeEventListener(IMMORTAL_SHUFFLE_EVENT, onShuffle)
-  }, [items])
+  }, [items, day])
 
   /** Show a change at once and save it; if it does not save, put the page back. */
-  const change = useCallback((next: ImmortalLayout, also?: Record<string, unknown>) => {
+  const change = useCallback((changed: ImmortalLayout, also?: Record<string, unknown>, moved: ImmortalRef | null = null) => {
+    // If what stood two columns wide was taken off, another picture takes its place. Then the
+    // columns are evened: after a thing is moved, only if one has run well past another.
+    const next = immortalEvened(immortalWidened(changed, items), items, moved === null ? undefined : IMMORTAL_LOOSE, moved)
     setLayout(next)
     setFailed(false)
     const before = saved.current
@@ -299,13 +329,13 @@ export default function ImmortalBoard({
         setLayout(before)
         setFailed(true)
       })
-  }, [day, edited, router])
+  }, [day, items, edited, router])
 
   const drop = () => {
     const item = dragged !== null ? items[String(dragged)] : null
-    if (item && over && (over !== 'feature' || immortalCanFeature(item))) {
-      const next = immortalMoved(layout, item.ref, over)
-      if (JSON.stringify(next) !== JSON.stringify(layout)) change(next)
+    if (item && over && (over !== 'feature' || immortalCanFeature(item)) && (over !== 'wide' || immortalPictured(item))) {
+      const next = immortalDropped(layout, items, item.ref, over)
+      if (JSON.stringify(next) !== JSON.stringify(layout)) change(next, undefined, item.ref)
     }
     setDragged(null)
     setOver(null)
@@ -324,22 +354,32 @@ export default function ImmortalBoard({
   /** Whether things can be moved by hand here: only where the page stands as it is saved. */
   const hand = editor && !narrow
 
-  const reading = shuffled ? [...(layout.feature === null ? [] : [layout.feature]), ...layout.columns.flat()] : immortalLayoutRefs(layout)
+  const reading = shuffled ? immortalPoured(layout) : immortalReading(layout, items)
   const order = new Map(reading.map((ref, at) => [String(ref), at]))
   const onFeature = over === 'feature'
-  const at = (column: number, index: number) => over !== null && over !== 'feature' && over.column === column && over.index === index
+  const at = (column: number, index: number) => over !== null && typeof over === 'object' && over.column === column && over.index === index
 
-  const thing = (ref: ImmortalRef, where: 'feature' | { column: number; index: number; last: boolean }) => {
+  /** Whether what is in hand stands two columns wide. Put down in a column it still will, so it lands at the head of two. */
+  const broad = dragged !== null
+    && (String(layout.wide?.ref) === String(dragged) || (String(layout.feature) === String(dragged) && immortalPictured(items[String(dragged)])))
+  const aim = (column: number, index: number) => {
+    const spot = broad && column !== IMMORTAL_TODAY ? { column: immortalWideAt(column), index: 0 } : { column, index }
+    if (!at(spot.column, spot.index)) setOver(spot)
+  }
+
+  const thing = (ref: ImmortalRef, where: 'feature' | 'wide' | { column: number; index: number; last: boolean }) => {
     const item = items[String(ref)]
     if (!item) return null
     const feature = where === 'feature'
+    const inColumn = typeof where === 'object' ? where : null
     const marks = [
       `ot-item ot-${item.type}`,
       feature ? 'ot-feature' : '',
       String(dragged) === item.key ? 'ot-lifted' : '',
-      feature && onFeature ? 'ot-drop-on' : '',
-      !feature && at(where.column, where.index) ? 'ot-drop-before' : '',
-      !feature && where.last && at(where.column, where.index + 1) ? 'ot-drop-after' : '',
+      where === 'wide' ? 'ot-spread' : '',
+      !inColumn && over === where ? 'ot-drop-on' : '',
+      inColumn && at(inColumn.column, inColumn.index) ? 'ot-drop-before' : '',
+      inColumn?.last && at(inColumn.column, inColumn.index + 1) ? 'ot-drop-after' : '',
     ].filter(Boolean).join(' ')
     return (
       <article
@@ -356,33 +396,61 @@ export default function ImmortalBoard({
         onDragOver={hand && dragged !== null ? event => {
           event.preventDefault()
           event.stopPropagation()
-          if (feature) return setOver('feature')
+          if (!inColumn) return setOver(where as 'feature' | 'wide')
           const box = event.currentTarget.getBoundingClientRect()
           const below = event.clientY > box.top + box.height / 2
-          const index = where.index + (below ? 1 : 0)
-          if (!at(where.column, index)) setOver({ column: where.column, index })
+          aim(inColumn.column, inColumn.index + (below ? 1 : 0))
         } : undefined}
       >
         {editor ? (
           <div className="ot-tools">
             {hand ? <span className="ot-grip" aria-hidden title="Drag to move">⠿</span> : null}
-            <button type="button" title="Take it off this day. It stays in the queue." onClick={() => change(immortalWithout(layout, item.ref))}>
-              Not today
-            </button>
-            <button
-              type="button"
-              title="Delete it from IMMORTAL. The Wvrld post is not touched, and the queue can bring it back."
-              onClick={() => change(immortalWithout(layout, item.ref), { action: 'hold', ref: item.ref, held: true })}
-            >
-              Delete
-            </button>
+            {item.portal ? (
+              <Link href="/immortal/queue?show=footer" title="Take it off the site, or choose whose work it shows.">Edit</Link>
+            ) : (
+              <>
+                <button type="button" title="Take it off this day. It stays in the queue." onClick={() => change(immortalNotToday(layout, item.ref))}>
+                  Not today
+                </button>
+                <button
+                  type="button"
+                  title="Delete it from IMMORTAL. The Wvrld post is not touched, and the queue can bring it back."
+                  onClick={() => change(immortalWithout(layout, item.ref), { action: 'hold', ref: item.ref, held: true })}
+                >
+                  Delete
+                </button>
+              </>
+            )}
           </div>
         ) : null}
-        <Body item={item} eager={feature} />
-        <Credit item={item} />
+        <Body item={item} eager={!inColumn} />
+        {item.portal ? null : <Credit item={item} />}
       </article>
     )
   }
+
+  // The day's own things, at the head of a column. While something is in hand there is room for it there, even with nothing in it yet.
+  const own = (shown.today ?? []).filter(ref => items[String(ref)])
+  const ownAt = immortalTodayAt(shown.wide, shown.columns.length)
+  const name = immortalDayName(day, today)
+  // An editor can put anything under the heading; it only says when they were posted if that is so.
+  const posted = own.every(ref => !items[String(ref)].made || immortalNative(items[String(ref)], day))
+  const theDay = own.length || (hand && dragged !== null) ? (
+    <section
+      className={`ot-today${own.length === 0 && at(IMMORTAL_TODAY, 0) ? ' ot-drop-empty' : ''}`}
+      onDragOver={hand && dragged !== null ? event => {
+        event.preventDefault()
+        event.stopPropagation()
+        aim(IMMORTAL_TODAY, own.length)
+      } : undefined}
+    >
+      <header>
+        <h2 className="ot-portal-name"><Stretched lines={[name.toUpperCase()]} name={name} /></h2>
+        <p className="ot-portal-under">{own.length ? `${posted ? 'Posted ' : ''}${immortalDayDate(day)}` : 'Drop something here to put it under this heading'}</p>
+      </header>
+      {own.map((ref, index) => thing(ref, { column: IMMORTAL_TODAY, index, last: index === own.length - 1 }))}
+    </section>
+  ) : null
 
   const column = (nth: number) => {
     const refs = shown.columns[nth] ?? []
@@ -393,13 +461,28 @@ export default function ImmortalBoard({
         onDragOver={hand && dragged !== null ? event => {
           event.preventDefault()
           event.stopPropagation()
-          if (!at(nth, refs.length)) setOver({ column: nth, index: refs.length })
+          aim(nth, refs.length)
         } : undefined}
       >
+        {nth === ownAt ? theDay : null}
         {refs.map((ref, index) => thing(ref, { column: nth, index, last: index === refs.length - 1 }))}
       </div>
     )
   }
+
+  // What stands two columns wide has its own two columns under it.
+  const spread = shown.wide && items[String(shown.wide.ref)] ? shown.wide : null
+  const broadly = spread ? thing(spread.ref, 'wide') : null
+  const pair = (nth: number, over: React.ReactNode) => (
+    <div key={nth} className="ot-wide">
+      {over}
+      <div className="ot-pair">
+        {column(nth)}
+        {column(nth + 1)}
+      </div>
+    </div>
+  )
+  const after = shown.columns.map((_, nth) => nth).slice(2)
 
   return (
     <section
@@ -408,24 +491,25 @@ export default function ImmortalBoard({
       onDrop={hand ? event => { event.preventDefault(); drop() } : undefined}
     >
       {failed ? <p className="ot-failed" role="alert">That did not save. The page is as it was.</p> : null}
-      <div className="ot-wide">
-        {shown.feature !== null && items[String(shown.feature)] ? (
-          thing(shown.feature, 'feature')
-        ) : hand && dragged !== null ? (
-          <div
-            className={`ot-feature-slot${onFeature ? ' ot-drop-on' : ''}`}
-            style={{ order: -1 }}
-            onDragOver={event => { event.preventDefault(); event.stopPropagation(); setOver('feature') }}
-          >
-            Drop a passage or a picture here to feature it
-          </div>
-        ) : null}
-        <div className="ot-pair">
-          {column(0)}
-          {column(1)}
-        </div>
-      </div>
-      {shown.columns.slice(2).map((_, nth) => column(nth + 2))}
+      {pair(0, (
+        <>
+          {shown.feature !== null && items[String(shown.feature)] ? (
+            thing(shown.feature, 'feature')
+          ) : hand && dragged !== null ? (
+            <div
+              className={`ot-feature-slot${onFeature ? ' ot-drop-on' : ''}`}
+              style={{ order: -1 }}
+              onDragOver={event => { event.preventDefault(); event.stopPropagation(); setOver('feature') }}
+            >
+              Drop a passage or a picture here to feature it
+            </div>
+          ) : null}
+          {spread?.column === 0 ? broadly : null}
+        </>
+      ))}
+      {spread && spread.column > 0
+        ? after.filter(nth => nth !== spread.column + 1).map(nth => (nth === spread.column ? pair(nth, broadly) : column(nth)))
+        : after.map(column)}
     </section>
   )
 }

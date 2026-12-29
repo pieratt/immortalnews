@@ -7,14 +7,23 @@ import { getArtifactAdminActor } from '@/lib/artifactAuth'
 import { prisma } from '@/lib/prisma'
 import {
   isOldeImageUrl,
+  oldeInstagramShortcode,
   oldePostFeatureStills,
   oldeYoutubePoster,
   oldeYoutubeVideoId,
   parseOldeLinks,
+  type OldeLink,
 } from '@/lib/oldeLinks'
+import { immortalInstagramSaid, immortalOpening, immortalTumblrBy } from '@/lib/immortalBylines'
 import { immortalColorOrder, immortalHue, IMMORTAL_HUES, type ImmortalHue } from '@/lib/immortalColor'
+import { immortalFooterOf } from '@/lib/immortalFooter'
+import { immortalPortalItems } from '@/lib/immortalSyndicate'
+import { immortalSigned } from '@/lib/immortalFaces'
+import { immortalDated } from '@/lib/immortalDated'
+import { immortalMadeAt } from '@/lib/immortalMade'
 import { immortalColor, immortalLook, immortalRatio } from '@/lib/immortalMeasure'
 import { IMMORTAL_BOOKS, IMMORTAL_QUOTES } from '@/lib/immortalQuotes'
+import { IMMORTAL_SAID } from '@/lib/immortalSaid'
 import { IMMORTAL_RATIOS, IMMORTAL_SEED_DAYS } from '@/lib/immortalSeed'
 import { IMMORTAL_POST_COLORS } from '@/lib/immortalTags'
 import { immortalAlike } from '@/lib/immortalLook'
@@ -23,17 +32,27 @@ import { IMMORTAL_THEMES, immortalThemesOf } from '@/lib/immortalThemes'
 import {
   IMMORTAL_AUTO_FROM,
   IMMORTAL_LAUNCH,
+  IMMORTAL_TODAY_MOST,
   immortalAdded,
   immortalByHand,
+  immortalDateOf,
   immortalDayOf,
   immortalDayShift,
+  immortalEvened,
+  immortalNative,
+  immortalNotToday,
+  immortalTodayed,
+  isImmortalPortal,
   immortalLayoutOf,
   immortalLayoutRefs,
+  immortalMingled,
+  immortalPortalled,
   immortalRecordOf,
   immortalRecordOut,
   immortalRecordSet,
   immortalRecordWithout,
   immortalSchedule,
+  immortalWidened,
   withImmortalRecord,
   type ImmortalItem,
   type ImmortalLayout,
@@ -117,6 +136,9 @@ type Row = {
   work: { title: string } | null
 }
 
+/** The day something was made, in New York. */
+const immortalMadeOn = (made: string) => (made.length === 10 ? made : immortalDateOf(new Date(made)))
+
 function host(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, '').toLowerCase()
@@ -135,8 +157,39 @@ function tweetBy(tweet: { name: string; handle: string; avatar: string | null })
   return { by: tweet.name?.trim() || `@${tweet.handle}`, handle: tweet.handle || null, avatar: tweet.avatar ?? null }
 }
 
+/**
+ * Who posted a picture, wherever that was, and what they said with it.
+ * On X that is everything they said; under an Instagram or a Tumblr
+ * picture, where it can run on, how it begins. Null for a site that
+ * does not say.
+ */
+function signed(link: OldeLink | null, source: string | null) {
+  if (link?.tweet?.handle) return { ...tweetBy(link.tweet), text: tweetWords(link.tweet.text) }
+  const code = link ? oldeInstagramShortcode(link.url)?.code : undefined
+  if (link && code) {
+    const told = immortalInstagramSaid(link.title, link.description)
+    const found = IMMORTAL_SAID[code]
+    const handle = link.instagram?.handle || told.handle || found?.handle || ''
+    if (!handle) return { by: host(link.url), handle: null, avatar: link.instagram?.avatar ?? null, text: '' }
+    return {
+      by: told.name || found?.name || link.instagram?.name || handle,
+      handle,
+      avatar: link.instagram?.avatar ?? null,
+      text: immortalOpening(told.text || found?.text || ''),
+    }
+  }
+  const blog = immortalTumblrBy(link?.url ?? source ?? '')
+  if (blog) return { by: blog.name, handle: blog.handle, avatar: blog.avatar, text: immortalOpening(link?.page?.text ?? '') }
+  return null
+}
+
 /** One Wvrld post as the page shows it: a film, a picture, a passage, or a link, in that order of claim. */
 export function immortalItemOf(row: Row): ImmortalItem {
+  const item = shownAs(row)
+  return { ...item, made: immortalMadeAt(item.href) }
+}
+
+function shownAs(row: Row): ImmortalItem {
   const links = parseOldeLinks(row.links)
   const base = {
     ref: row.id, key: String(row.id), work: '', youtube: null, clip: null, image: null, ratio: null, handle: null, avatar: null,
@@ -176,13 +229,14 @@ export function immortalItemOf(row: Row): ImmortalItem {
   // Its picture: its own, or the first on the post it points at (X, Instagram, Tumblr).
   const picture = oldePostFeatureStills(row)[0] ?? null
   if (picture) {
+    const source = links.find(link => link.source)?.source ?? null
+    const who = signed(from, source)
     return {
       ...base,
       type: 'image',
-      // A picture posted on X comes with everything its author said about it.
-      text: (from?.tweet ? tweetWords(from.tweet.text) : '') || said,
-      ...(from?.tweet?.handle ? tweetBy(from.tweet) : { by: from ? host(from.url) : '' }),
-      href: from?.url ?? links.find(link => link.source)?.source ?? null,
+      ...(who ?? { by: from ? host(from.url) : '' }),
+      text: who?.text || said,
+      href: from?.url ?? source,
       image: picture,
       ratio: IMMORTAL_RATIOS[row.id] ?? null,
     }
@@ -245,18 +299,27 @@ export function immortalPassage(ref: string): ImmortalItem | null {
 /**
  * The items for some refs, by key. One that is gone (a post deleted or
  * made private) is left out. With `measure`, a picture whose shape was
- * never written down is measured, so the columns can be dealt level.
+ * never written down is measured, so the columns can be dealt level,
+ * and a post filed without its author's face or words gets them. With
+ * `day`, one saved about then whose date its address does not tell is
+ * asked for it.
  */
-export async function immortalItems(refs: ImmortalRef[], measure = false): Promise<Record<string, ImmortalItem>> {
+export async function immortalItems(refs: ImmortalRef[], measure = false, day: string | null = null): Promise<Record<string, ImmortalItem>> {
   const items: Record<string, ImmortalItem> = {}
   const ids = refs.filter((ref): ref is number => typeof ref === 'number')
-  const rows = ids.length ? await prisma.quote.findMany({ where: { id: { in: ids }, ...POOL }, select: SELECT }) : []
-  for (const row of rows) items[String(row.id)] = immortalItemOf(row)
+  const rows = ids.length ? await prisma.quote.findMany({ where: { id: { in: ids }, ...POOL }, select: { ...SELECT, createdAt: true } }) : []
+  await Promise.all(rows.map(async row => {
+    const item = immortalItemOf(row)
+    items[String(row.id)] = item
+    // What was made on a day cannot have been saved before it.
+    if (day && !item.made && immortalDayShift(immortalDayOf(row.createdAt), 1) >= day) item.made = await immortalDated(item.href)
+  }))
   for (const ref of refs) {
     const passage = typeof ref === 'string' ? immortalPassage(ref) : null
     if (passage) items[ref] = passage
   }
   if (measure) {
+    await immortalSigned(Object.values(items))
     await Promise.all(Object.values(items).map(async item => {
       if (item.type === 'image' && item.image && item.ratio === null) item.ratio = await immortalRatio(item.image)
     }))
@@ -266,8 +329,6 @@ export async function immortalItems(refs: ImmortalRef[], measure = false): Promi
 
 /* A day's page. */
 
-const SEEDED = new Set(Object.values(IMMORTAL_SEED_DAYS).flat().map(String))
-
 type Listed = {
   id: number
   /** The day it was made, by the page's clock. */
@@ -275,6 +336,8 @@ type Listed = {
   type: ImmortalItem['type']
   /** Where it is from, as the queue names it: `@someone`, a site, a channel. */
   source: string
+  /** When what it holds was first put up, where that is known: not when it was saved here. */
+  made: string | null
   /** Its picture, where its color or its look has yet to be read. */
   image: string | null
 }
@@ -287,19 +350,23 @@ type Listed = {
 const catalog = unstable_cache(
   async (): Promise<Listed[]> => {
     const rows = await prisma.quote.findMany({ where: POOL, select: { ...SELECT, createdAt: true }, orderBy: { id: 'asc' } })
-    return rows.map(row => {
+    // A film's or an article's date has to be asked for, and only a day's own things want one: so only the latest are.
+    const lately = Date.now() - 2 * 24 * 60 * 60 * 1000
+    return Promise.all(rows.map(async row => {
       const item = immortalItemOf(row)
       const pictured = item.type === 'image' || item.type === 'video'
       return {
         id: row.id,
         day: immortalDayOf(row.createdAt),
         type: item.type,
-        source: item.handle ? `@${item.handle}` : item.by,
+        // Someone on X by name; everything from Instagram together, as few there are posted from twice.
+        source: item.href && oldeInstagramShortcode(item.href) ? 'instagram.com' : item.handle ? `@${item.handle}` : item.by,
+        made: item.made ?? (row.createdAt.getTime() > lately ? await immortalDated(item.href) : null),
         image: pictured && !(IMMORTAL_POST_COLORS[row.id] && IMMORTAL_POST_LOOKS[row.id]) ? item.image : null,
       }
-    })
+    }))
   },
-  ['immortal-catalog-2'],
+  ['immortal-catalog-4'],
   { revalidate: 300 },
 )
 
@@ -311,12 +378,40 @@ async function pool() {
   return (await catalog()).filter(post => post.type === 'image' || post.type === 'video')
 }
 
+/**
+ * The posts that are a day's own, by day: put up that very day,
+ * wherever they were, and saved here before the next day's page went
+ * out. Not one deleted from the site, nor taken off the day by an
+ * editor, nor set on a later one.
+ */
+async function natives(record: ImmortalRecord) {
+  const held = new Set(record.held.map(String))
+  const last = new Map<string, string>()
+  for (const [day, layout] of Object.entries(record.days)) {
+    for (const ref of immortalLayoutRefs(layout)) if ((last.get(String(ref)) ?? '') < day) last.set(String(ref), day)
+  }
+  const days = new Map<string, ImmortalRef[]>()
+  for (const post of await catalog()) {
+    if (!post.made || held.has(String(post.id))) continue
+    const day = immortalMadeOn(post.made)
+    if (day < IMMORTAL_LAUNCH || post.day > day || (last.get(String(post.id)) ?? '') > day) continue
+    if (record.days[day]?.off?.some(ref => String(ref) === String(post.id))) continue
+    const mine = days.get(day) ?? []
+    if (mine.length < IMMORTAL_TODAY_MOST) days.set(day, [...mine, post.id])
+  }
+  return days
+}
+
 /** The pages made by rule, from the first of them up to a day, given what has been set and deleted. */
 async function scheduled(upTo: string, record: ImmortalRecord) {
   if (upTo < IMMORTAL_AUTO_FROM) return new Map<string, ImmortalRef[]>()
   const set: Record<string, ImmortalRef[]> = {}
   for (const [day, layout] of Object.entries(record.days)) set[day] = immortalLayoutRefs(layout)
-  return immortalSchedule(await pool(), IMMORTAL_QUOTES.length, SEEDED, upTo, set, new Set(record.held.map(String)))
+  // A starter day that is written down is counted by what is on it, like any other.
+  const taken = new Set(Object.entries(IMMORTAL_SEED_DAYS).filter(([day]) => !set[day]).flatMap(([, refs]) => refs.map(String)))
+  for (const refs of (await natives(record)).values()) for (const ref of refs) taken.add(String(ref))
+  const posts = (await pool()).map(post => ({ id: post.id, day: post.day, still: post.type === 'image' }))
+  return immortalSchedule(posts, IMMORTAL_QUOTES.length, taken, upTo, set, new Set(record.held.map(String)))
 }
 
 export type ImmortalDayPage = {
@@ -330,26 +425,55 @@ export type ImmortalDayPage = {
 /**
  * One day's page: as it was set (by an editor, or written down as it
  * went out), else its starter page, else by rule. Whatever is deleted
- * from the site or gone from Wvrld is left off.
+ * from the site or gone from Wvrld is left off. What was made on the
+ * day itself is on it, together (`today`). The house's other sites
+ * are put among its columns, unless it is wanted `bare`; `patience` is
+ * how long to wait for them, in ms.
  */
-export async function loadImmortalDay(day: string, given?: ImmortalRecord): Promise<ImmortalDayPage> {
+export async function loadImmortalDay(
+  day: string,
+  given?: ImmortalRecord,
+  { bare = false, patience }: { bare?: boolean; patience?: number } = {},
+): Promise<ImmortalDayPage> {
   const record = given ?? (await readImmortalRecord())
+  const own = (await natives(record)).get(day) ?? []
+  const [page, more, portals] = await Promise.all([
+    dayAsSet(day, record),
+    immortalItems(own, true, day),
+    bare ? [] : immortalPortalItems(day, immortalFooterOf(record.footer), patience),
+  ])
+  const items = { ...page.items, ...more, ...Object.fromEntries(portals.map(item => [item.key, item])) }
+  return { ...page, items, layout: immortalPortalled(immortalTodayed(page.layout, items, day, own, !page.edited), items) }
+}
+
+async function dayAsSet(day: string, record: ImmortalRecord): Promise<ImmortalDayPage> {
   const held = new Set(record.held.map(String))
   const set = record.days[day]
   if (set) {
-    const items = await immortalItems(immortalLayoutRefs(set), true)
-    const here = (ref: ImmortalRef) => !held.has(String(ref)) && Boolean(items[String(ref)])
+    const items = await immortalItems(immortalLayoutRefs(set), true, day)
+    const here = (ref: ImmortalRef) => isImmortalPortal(ref) || (!held.has(String(ref)) && Boolean(items[String(ref)]))
+    const edited = immortalByHand(record, day)
+    if (!edited && set.wide === undefined) {
+      // Written down by the rule before pages were set as they are now: the same things, set afresh.
+      const refs = immortalLayoutRefs(set).filter(ref => here(ref) && !isImmortalPortal(ref))
+      const [posts, passages] = [refs.filter(ref => typeof ref === 'number'), refs.filter(ref => typeof ref === 'string')]
+      const order: ImmortalRef[] = typeof refs[0] === 'number' ? immortalMingled<ImmortalRef>(posts, passages) : immortalMingled<ImmortalRef>(passages, posts)
+      return { day, layout: immortalLayoutOf(order.map(ref => items[String(ref)])), items, edited }
+    }
     const layout = {
       feature: set.feature !== null && here(set.feature) ? set.feature : null,
+      wide: set.wide && here(set.wide.ref) ? set.wide : null,
       columns: set.columns.map(column => column.filter(here)),
+      ...(set.today ? { today: set.today.filter(here) } : {}),
+      ...(set.off ? { off: set.off } : {}),
     }
-    return { day, layout, items, edited: immortalByHand(record, day) }
+    return { day, layout: immortalWidened(layout, items), items, edited }
   }
   // A starter page gives up whatever an editor has since put on a day of their own.
   const elsewhere = new Set(Object.values(record.days).flatMap(layout => immortalLayoutRefs(layout)).map(String))
   const refs = (IMMORTAL_SEED_DAYS[day]?.filter(ref => !elsewhere.has(String(ref))) ?? (await scheduled(day, record)).get(day) ?? [])
     .filter(ref => !held.has(String(ref)))
-  const items = await immortalItems(refs, true)
+  const items = await immortalItems(refs, true, day)
   const layout = immortalLayoutOf(refs.map(ref => items[String(ref)]).filter(Boolean))
   return { day, layout, items, edited: false }
 }
@@ -357,7 +481,9 @@ export async function loadImmortalDay(day: string, given?: ImmortalRecord): Prom
 /**
  * The daily job: write down, as it stands, the page of every day that
  * has gone out and was not yet written down. After that a page stays as
- * it was, whatever is posted, deleted or rearranged later. Safe to run
+ * it was, whatever is posted, deleted or rearranged later; but for what
+ * was made on the day itself, which goes on arriving until the next
+ * page is out, and is written down then. Safe to run
  * any number of times. Answers with the days it stamped.
  */
 export async function immortalPutOut(now = new Date()) {
@@ -366,10 +492,24 @@ export async function immortalPutOut(now = new Date()) {
   for (let day = IMMORTAL_LAUNCH; day <= today; day = immortalDayShift(day, 1)) {
     const record = await readImmortalRecord()
     if (record.out[day]) continue
-    const page = await loadImmortalDay(day, record)
+    const page = await loadImmortalDay(day, record, { patience: 20_000 })
     await changeImmortalRecord(latest => immortalRecordOut(latest, day, page.layout, now.toISOString()))
     stamped.push(day)
   }
+  // Yesterday's own things, now that there will be no more of them.
+  const eve = immortalDayShift(today, -1)
+  const before = await readImmortalRecord()
+  const set = before.days[eve]
+  if (set) {
+    const { layout } = await loadImmortalDay(eve, before, { patience: 20_000 })
+    if (JSON.stringify(layout.today ?? []) !== JSON.stringify(set.today ?? [])) {
+      await changeImmortalRecord(latest => (
+        JSON.stringify(latest.days[eve]) === JSON.stringify(set) ? { ...latest, days: { ...latest.days, [eve]: layout } } : latest
+      ))
+    }
+  }
+  // Tomorrow's links and cover are read a day early, so its first reader finds them there.
+  await loadImmortalDay(immortalDayShift(today, 1), undefined, { patience: 20_000 })
   return { today, stamped }
 }
 
@@ -391,6 +531,7 @@ export async function immortalWhereabouts(today: string) {
       for (const ref of refs) if (!where.has(String(ref))) where.set(String(ref), day)
     }
   }
+  for (const [day, refs] of await natives(record)) for (const ref of refs) if (!where.has(String(ref))) where.set(String(ref), day)
   later(Object.entries(IMMORTAL_SEED_DAYS))
   later(await scheduled(immortalDayShift(today, 60), record))
   return { where, held: new Set(record.held.map(String)) }
@@ -558,7 +699,7 @@ export async function immortalLatestDays(many: number, now = new Date()) {
   const record = await readImmortalRecord()
   const days: string[] = []
   for (let day = today; day >= IMMORTAL_LAUNCH && days.length < many; day = immortalDayShift(day, -1)) days.push(day)
-  return Promise.all(days.map(day => loadImmortalDay(day, record)))
+  return Promise.all(days.map(day => loadImmortalDay(day, record, { bare: true })))
 }
 
 /**
@@ -568,12 +709,29 @@ export async function immortalLatestDays(many: number, now = new Date()) {
  * has already gone out keeps it. If it had been deleted, it is back.
  */
 export async function immortalPutOn(day: string, ref: ImmortalRef, today: string) {
-  const page = await loadImmortalDay(day)
+  const [page, added] = await Promise.all([loadImmortalDay(day), immortalItems([ref], true, day)])
+  const items = { ...page.items, ...added }
   await changeImmortalRecord(record => {
     const cleared = immortalRecordWithout(record, ref, today < day ? today : day)
-    const put = immortalRecordSet(cleared, day, immortalAdded(cleared.days[day] ?? page.layout, ref))
+    const stands = immortalTodayed(immortalWidened(immortalByHand(cleared, day) ? cleared.days[day] : page.layout, items), items, day, [], false)
+    const asked = { ...stands, ...(stands.off ? { off: stands.off.filter(other => String(other) !== String(ref)) } : {}) }
+    const put = immortalRecordSet(cleared, day, immortalAdded(asked, ref, items, immortalNative(items[String(ref)], day)))
     return { ...put, held: put.held.filter(other => String(other) !== String(ref)) }
   })
+}
+
+/**
+ * Take a thing off a day's page and leave the rest, evened up. It is
+ * not deleted: another day may have it. Answers with the day it is on
+ * now, if the rule or an editor has it on one.
+ */
+export async function immortalTakeOff(day: string, ref: ImmortalRef, today: string) {
+  const page = await loadImmortalDay(day)
+  await changeImmortalRecord(record => {
+    const stands = immortalTodayed(immortalByHand(record, day) ? record.days[day] : page.layout, page.items, day, [], false)
+    return immortalRecordSet(record, day, immortalEvened(immortalWidened(immortalNotToday(stands, ref), page.items), page.items))
+  })
+  return (await immortalWhereabouts(today)).where.get(String(ref)) ?? null
 }
 
 /** Whether a ref names something that can go on a page. */

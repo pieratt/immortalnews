@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import Link from 'next/link'
 import type { ImmortalDayPage, ImmortalResources } from '@/lib/immortal'
 import { immortalOnThisDate } from '@/lib/immortalFacts'
+import { immortalLines, type ImmortalFooterEdits, type ImmortalLine } from '@/lib/immortalFooter'
 import { immortalLatestLog } from '@/lib/immortalLog'
 import {
   IMMORTAL_HOUR_SAID,
@@ -14,6 +15,7 @@ import {
 } from '@/lib/immortalShared'
 import ImmortalBoard from './ImmortalBoard'
 import ImmortalDice from './ImmortalDice'
+import ImmortalMark from './ImmortalMark'
 import ImmortalNext from './ImmortalNext'
 import './immortal.css'
 
@@ -54,45 +56,31 @@ function Tally({ days }: { days: number }) {
  * with how many days running there has been one. Under that, something in the arts that
  * happened on the date; then the title, set wide; then the days, today
  * and those before it back to the first, each a page of its own. Under those, five
- * plain columns with the day's feature across the first two; and at
- * the foot, two lists read out of what has been kept, and the site's
- * own particulars: who edits it, its build, where it runs, the latest
- * entry in its log, and the way in. On a narrow
- * screen it is one column, in page order.
+ * plain columns with the day's feature across the first two and always
+ * a picture two columns wide. On a narrow screen it is one column, in
+ * page order.
  *
  * The editor's nav also reaches a few days ahead, and to the queue.
  */
-export default function Immortal({
+function Day({
   page,
   today,
   days,
   editor,
-  signedIn,
-  resources,
+  now,
 }: {
   page: ImmortalDayPage
   today: string
-  /** The days in the nav, newest first. */
   days: string[]
   editor: boolean
-  /** Whether the reader is signed in. Someone who is not is offered the way in, under Meta. */
-  signedIn: boolean
-  resources: ImmortalResources
+  now: Date
 }) {
   const { day } = page
   const fact = immortalOnThisDate(day)
-  const now = new Date()
   const next = immortalNextOut(now)
   const run = immortalRun(day)
-  const log = immortalLatestLog()
-  // The host fills these in; on a machine of one's own there are none.
-  const build = {
-    commit: process.env.VERCEL_GIT_COMMIT_SHA ?? '',
-    at: process.env.VERCEL ? process.env.IMMORTAL_BUILT ?? '' : '',
-    region: process.env.VERCEL_REGION ?? '',
-  }
   return (
-    <div className="immortal">
+    <div className="ot-day">
       <p className="ot-edge">
         <span>Beauty &amp; Wisdom served every day at {IMMORTAL_HOUR_SAID}</span>
         <span className="ot-date">{immortalDayFull(day)}</span>
@@ -109,9 +97,10 @@ export default function Immortal({
         </header>
       ) : null}
       <h1 className="ot-mast">
-        {/* Times, drawn out to three times its width and more: the letters are stretched until the word fills the page. */}
+        {/* Times, drawn out to three times its width and more: the letters are stretched until the word fills the page; then the mark, as tall as they are, at the far right. */}
         <svg viewBox="0 0 1000 39" role="img" aria-label="Immortal">
-          <text x="0" y="38.7" textLength="1000" lengthAdjust="spacingAndGlyphs">IMMORTAL</text>
+          <text x="0" y="38.7" textLength="948" lengthAdjust="spacingAndGlyphs">IMMORTAL</text>
+          <g transform="translate(961 0) scale(0.4)"><ImmortalMark /></g>
         </svg>
       </h1>
       <nav className="ot-days" aria-label="Days">
@@ -139,54 +128,140 @@ export default function Immortal({
         ) : null}
         <ImmortalDice day={day} />
       </nav>
-      <ImmortalBoard key={`${day}:${page.edited}:${JSON.stringify(page.layout)}`} day={day} layout={page.layout} items={page.items} editor={editor} edited={page.edited} />
+      <ImmortalBoard
+        key={`${day}:${page.edited}:${JSON.stringify(page.layout)}`}
+        day={day}
+        today={today}
+        layout={page.layout}
+        items={page.items}
+        editor={editor}
+        edited={page.edited}
+      />
+    </div>
+  )
+}
+
+/** The lines of a list at the foot: a link, or only words. */
+function Lines({ lines }: { lines: ImmortalLine[] }) {
+  return lines.map(line => (
+    <li key={line.key}>
+      {line.href ? <a href={line.href} target="_blank" rel="noreferrer">{line.text}</a> : line.text}
+    </li>
+  ))
+}
+
+/** The books and the people as lines, before an editor's changes. */
+export function immortalMade(resources: ImmortalResources) {
+  return {
+    books: resources.books.map(book => ({ key: book.href, text: `${book.work}, ${book.by}`, href: book.href })),
+    people: resources.people.map(person => ({ key: person.handle.toLowerCase(), text: `@${person.handle}`, href: `https://x.com/${person.handle}` })),
+  }
+}
+
+/**
+ * A day's page, then the way to the day before and the day after. At
+ * the foot, two lists read out of what has been kept, and the site's own
+ * particulars: who edits it, its build, where it runs, the latest entry
+ * in its log, and the way in. An editor can add to any of it and take
+ * from it, in the queue.
+ */
+export default function Immortal({
+  page,
+  turns,
+  today,
+  days,
+  editor,
+  signedIn,
+  resources,
+  edits,
+}: {
+  page: ImmortalDayPage
+  /** The day after and the day before; null where there is none. */
+  turns: { newer: string | null; older: string | null }
+  today: string
+  /** The days in the nav, newest first. */
+  days: string[]
+  editor: boolean
+  /** Whether the reader is signed in. Someone who is not is offered the way in, under Meta. */
+  signedIn: boolean
+  resources: ImmortalResources
+  /** The editor's changes to the foot of the page. */
+  edits: ImmortalFooterEdits
+}) {
+  const { day } = page
+  const made = immortalMade(resources)
+  const books = immortalLines('books', made.books, edits).on
+  const people = immortalLines('people', made.people, edits).on
+  const particular = (name: string) => !edits.off.meta.includes(name)
+  const now = new Date()
+  const log = immortalLatestLog()
+  // The host fills these in; on a machine of one's own there are none.
+  const build = {
+    commit: process.env.VERCEL_GIT_COMMIT_SHA ?? '',
+    at: process.env.VERCEL ? process.env.IMMORTAL_BUILT ?? '' : '',
+    region: process.env.VERCEL_REGION ?? '',
+  }
+  return (
+    <div className="immortal">
+      <Day page={page} today={today} days={days} editor={editor} now={now} />
+      {turns.newer || turns.older ? (
+        <nav className="ot-turns" aria-label="More days">
+          {turns.newer ? <Link href={immortalDayPath(turns.newer, today)}>{immortalDayLabel(turns.newer, today)}</Link> : <span />}
+          {turns.older ? <Link href={immortalDayPath(turns.older, today)}>{immortalDayLabel(turns.older, today)}</Link> : null}
+        </nav>
+      ) : null}
       <footer className="ot-resources">
-        <section>
-          <h2>Books</h2>
-          <ul>
-            {resources.books.map(book => (
-              <li key={book.href}>
-                <a href={book.href} target="_blank" rel="noreferrer"><cite>{book.work}</cite>, {book.by}</a>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section>
-          <h2>People</h2>
-          <ul>
-            {resources.people.map(person => (
-              <li key={person.handle}>
-                <a href={`https://x.com/${person.handle}`} target="_blank" rel="noreferrer">@{person.handle}</a>
-              </li>
-            ))}
-          </ul>
-        </section>
+        {books.length ? (
+          <section>
+            <h2>Books</h2>
+            <ul><Lines lines={books} /></ul>
+          </section>
+        ) : null}
+        {people.length ? (
+          <section>
+            <h2>People</h2>
+            <ul><Lines lines={people} /></ul>
+          </section>
+        ) : null}
         <section className="ot-meta">
           <h2>Meta</h2>
           <ul>
-            <li>
-              <span>Editor</span> <a href="https://pieratt.com" target="_blank" rel="noreferrer">Ben Pieratt</a>
-            </li>
-            <li>
-              <span>Build</span>{' '}
-              {build.commit ? (
-                <a href={`${SOURCE}/commit/${build.commit}`} target="_blank" rel="noreferrer">{build.commit.slice(0, 7)}</a>
-              ) : 'local'}
-              {build.at ? `, ${stamp(build.at)}` : ''}
-            </li>
-            <li>
-              <span>Host</span> Vercel{build.region ? ` (${build.region})` : ''}; Neon for the database, Cloudinary for the pictures
-            </li>
-            <li>
-              <span>Stack</span> Next.js 15, React 19, Prisma, Postgres
-            </li>
-            <li>
-              <span>Source</span> <a href={SOURCE} target="_blank" rel="noreferrer">github.com/pieratt/immortalnews</a>
-            </li>
-            <li>
-              <span>Feed</span> <a href="/feed.xml">RSS</a>, a page a day
-            </li>
-            {log ? (
+            <Lines lines={immortalLines('meta', [], edits).on} />
+            {particular('Editor') ? (
+              <li>
+                <span>Editor</span> <a href="https://pieratt.com" target="_blank" rel="noreferrer">Ben Pieratt</a>
+              </li>
+            ) : null}
+            {particular('Build') ? (
+              <li>
+                <span>Build</span>{' '}
+                {build.commit ? (
+                  <a href={`${SOURCE}/commit/${build.commit}`} target="_blank" rel="noreferrer">{build.commit.slice(0, 7)}</a>
+                ) : 'local'}
+                {build.at ? `, ${stamp(build.at)}` : ''}
+              </li>
+            ) : null}
+            {particular('Host') ? (
+              <li>
+                <span>Host</span> Vercel{build.region ? ` (${build.region})` : ''}; Neon for the database, Cloudinary for the pictures
+              </li>
+            ) : null}
+            {particular('Stack') ? (
+              <li>
+                <span>Stack</span> Next.js 15, React 19, Prisma, Postgres
+              </li>
+            ) : null}
+            {particular('Source') ? (
+              <li>
+                <span>Source</span> <a href={SOURCE} target="_blank" rel="noreferrer">github.com/pieratt/immortalnews</a>
+              </li>
+            ) : null}
+            {particular('Feed') ? (
+              <li>
+                <span>Feed</span> <a href="/feed.xml">RSS</a>, a page a day
+              </li>
+            ) : null}
+            {log && particular('Log') ? (
               <li className="ot-log">
                 <span>Log</span> v{log.v}, {stamp(log.at)}
                 <p>
@@ -200,6 +275,7 @@ export default function Immortal({
               {signedIn ? 'Signed in' : (
                 <a href={`/login?callbackUrl=${encodeURIComponent(immortalDayPath(day, today))}`}>Sign in</a>
               )}
+              {editor ? <> · <Link href="/immortal/queue?show=footer">Edit the footer</Link></> : null}
             </li>
           </ul>
         </section>

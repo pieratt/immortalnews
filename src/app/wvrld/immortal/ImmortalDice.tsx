@@ -28,7 +28,7 @@ function Die({ face }: { face: number }) {
 const face = () => 1 + Math.floor(Math.random() * 6)
 
 /**
- * Two dice that shuffle the page. The first die says which tumble and
+ * Two dice that shuffle the page they stand on. The first die says which tumble and
  * never comes up the same twice running; the second gives it its turn.
  * They rattle for a moment, land, and the page follows.
  */
@@ -43,7 +43,7 @@ export default function ImmortalDice({ day }: { day: string }) {
     let tumble = face()
     while (tumble === last.current) tumble = face()
     last.current = tumble
-    const landed: ImmortalRoll = { tumble, turn: face(), seed: Math.floor(Math.random() * 2 ** 31) }
+    const landed: ImmortalRoll = { tumble, turn: face(), seed: Math.floor(Math.random() * 2 ** 31), day }
     const land = () => {
       setFaces([landed.tumble, landed.turn])
       setRolling(false)

@@ -6,6 +6,7 @@ import type { ImmortalFacets, ImmortalQueued } from '@/lib/immortal'
 import { IMMORTAL_SWATCHES, type ImmortalHue } from '@/lib/immortalColor'
 import { immortalDayLabel, immortalDayPath, type ImmortalRef } from '@/lib/immortalShared'
 import { immortalThemeName } from '@/lib/immortalThemes'
+import ImmortalFootDesk from './ImmortalFootDesk'
 
 type Kind = 'media' | 'quotes'
 
@@ -51,18 +52,27 @@ function address(ask: Ask, from: number | null) {
  * like it, the most alike first: in how they look, and in what they
  * are about. Click another there to go on from it; "Back" returns to
  * the list as it was left, at the same place.
+ *
+ * "Footer" puts the queue aside for the foot of the page
+ * (`ImmortalFootDesk`), which is the same whatever the day.
  */
 export default function ImmortalQueue({
   today,
   days,
   start,
   facets,
+  footing: footingFirst,
+  footer,
 }: {
   today: string
   days: { day: string; label: string }[]
   start: string
   facets: ImmortalFacets
+  /** Whether to open on the foot of the page in place of the queue. */
+  footing: boolean
+  footer: React.ComponentProps<typeof ImmortalFootDesk>
 }) {
+  const [footing, setFooting] = useState(footingFirst)
   const [day, setDay] = useState(start)
   const [ask, setAsk] = useState<Ask>({ kind: 'media', theme: null, hue: null, source: null, byColor: false, like: null })
   const { kind } = ask
@@ -148,15 +158,21 @@ export default function ImmortalQueue({
 
   useEffect(() => {
     const mark = foot.current
-    if (!mark || done || failed) return
+    if (!mark || done || failed || footing) return
     const watch = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting) && next !== null) void more(next, run.current, ask)
     }, { rootMargin: '900px' })
     watch.observe(mark)
     return () => watch.disconnect()
-  }, [next, done, failed, ask, more])
+  }, [next, done, failed, footing, ask, more])
 
-  const act = async (ref: ImmortalRef, body: Record<string, unknown>, after: Partial<ImmortalQueued>) => {
+  // One change at a time, in the order they were asked for: two at once could each save the page without the other.
+  const line = useRef<Promise<unknown>>(Promise.resolve())
+  const act = (ref: ImmortalRef, body: Record<string, unknown>, after: Partial<ImmortalQueued>) => {
+    line.current = line.current.then(() => save(ref, body, after))
+  }
+
+  const save = async (ref: ImmortalRef, body: Record<string, unknown>, after: Partial<ImmortalQueued>) => {
     setFailed(false)
     const res = await fetch('/api/immortal', {
       method: 'POST',
@@ -164,6 +180,7 @@ export default function ImmortalQueue({
       body: JSON.stringify({ ...body, ref }),
     }).catch(() => null)
     if (!res?.ok) return setFailed(true)
+    if (body.action === 'off') after = { on: ((await res.json().catch(() => null)) as { on?: string | null } | null)?.on ?? null }
     changed.current.set(String(ref), { ...changed.current.get(String(ref)), ...after })
     setItems(have => have.map(each => (each.item.key === String(ref) ? { ...each, ...after } : each)))
   }
@@ -197,18 +214,25 @@ export default function ImmortalQueue({
         {(['media', 'quotes'] as const).map((each, nth) => (
           <span key={each}>
             {nth ? ' / ' : null}
-            {each === kind && ask.like === null ? (
+            {each === kind && ask.like === null && !footing ? (
               <span aria-current="true">{each === 'media' ? 'Pictures and films' : 'Passages'}</span>
             ) : (
               // The theme is kept across the two; where things are from is not, being a different list.
-              <button type="button" className="ot-link" onClick={() => leave(each === kind ? {} : { kind: each, source: null })}>
+              <button type="button" className="ot-link" onClick={() => { setFooting(false); if (each !== kind || ask.like !== null) leave(each === kind ? {} : { kind: each, source: null }) }}>
                 {each === 'media' ? 'Pictures and films' : 'Passages'}
               </button>
             )}
           </span>
         ))}
-        {total !== null ? <span className="ot-count"> · {total}</span> : null}
+        <span aria-hidden> / </span>
+        {footing
+          ? <span aria-current="true">Footer</span>
+          : <button type="button" className="ot-link" onClick={() => { setFooting(true); window.scrollTo(0, 0) }}>Footer</button>}
+        {total !== null && !footing ? <span className="ot-count"> · {total}</span> : null}
       </header>
+      {/* Put aside, not away: what is typed or loaded in either is there to come back to. */}
+      <div hidden={!footing}><ImmortalFootDesk {...footer} /></div>
+      <div hidden={footing}>
       {ask.like !== null ? (
         <nav className="ot-narrow" aria-label="Pictures like one">
           <p>
@@ -289,6 +313,14 @@ export default function ImmortalQueue({
                 </button>
               ) : (
                 <>
+                  {on && on >= today && days.some(each => each.day === on) ? (
+                    <>
+                      <button type="button" className="ot-link" onClick={() => act(item.ref, { action: 'off', day: on }, {})}>
+                        Take off {immortalDayLabel(on, today)}
+                      </button>
+                      <span aria-hidden> · </span>
+                    </>
+                  ) : null}
                   {on === day ? null : (
                     <>
                       <button type="button" className="ot-link" onClick={() => act(item.ref, { action: 'add', day }, { on: day })}>
@@ -307,6 +339,7 @@ export default function ImmortalQueue({
         ))}
       </div>
       <div ref={foot} className="ot-queue-foot">{done ? (items.length ? 'That is everything.' : 'Nothing here.') : failed ? '' : 'More…'}</div>
+      </div>
     </>
   )
 }

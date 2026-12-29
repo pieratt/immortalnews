@@ -98,7 +98,7 @@ async function isPublicPage(raw: string): Promise<boolean> {
 const PAGE_BYTES = 400_000
 
 /** The head of a public page, following a few redirects and checking each stop on the way. */
-async function readPage(start: string): Promise<{ html: string; url: string } | null> {
+export async function readPage(start: string): Promise<{ html: string; url: string } | null> {
   let url = start
   const signal = AbortSignal.timeout(7000)
   try {

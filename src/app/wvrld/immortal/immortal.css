@@ -300,6 +300,14 @@ html:root:has(.olde .immortal) body,
   flex: 1 1 auto;
 }
 
+/* What stands across two columns is over them. Its `order` is its place
+   in the page read straight down, which only a narrow screen wants. */
+@media (min-width: 620.02px) {
+  .olde .immortal .ot-wide > .ot-item {
+    order: 0 !important;
+  }
+}
+
 .olde .immortal .ot-columns > * + *,
 .olde .immortal .ot-pair > * + * {
   border-left: 1px solid var(--ot-ink);
@@ -326,6 +334,17 @@ html:root:has(.olde .immortal) body,
 
 .olde .immortal .ot-feature.ot-quote .ot-by {
   margin-top: 14px;
+}
+
+/* Under the day, the way to the one after it at the left and the one before at the right. */
+
+.olde .immortal .ot-turns {
+  display: flex;
+  justify-content: space-between;
+  margin: 48px var(--ot-gutter) 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--ot-ink);
+  font-size: var(--ot-small) !important;
 }
 
 /* Share, beside the credit: a word that reads as a link. */
@@ -433,6 +452,165 @@ html:root:has(.olde .immortal) body,
 @keyframes ot-rattle {
   from { transform: translateY(-2px) rotate(-12deg); }
   to { transform: translateY(1px) rotate(12deg); }
+}
+
+/* Windows onto the other sites, things in the columns like the rest,
+   each under its name, which is drawn out across the column as the
+   title is across the page. */
+
+.olde .immortal .ot-portal {
+  font-size: var(--ot-small) !important;
+}
+
+.olde .immortal .ot-portal-name {
+  margin: 0;
+}
+
+.olde .immortal .ot-portal-name a {
+  display: block;
+  text-decoration: none !important;
+}
+
+.olde .immortal .ot-portal-name svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.olde .immortal .ot-portal-name text {
+  fill: currentColor;
+  font-family: var(--ot-serif) !important;
+  font-size: 101px !important;
+  font-weight: 700 !important;
+}
+
+/* What was made on the day itself: its heading, and the things under it
+   as they are anywhere, the first with no rule over it. A heavier rule
+   closes it, so what follows in the column is not taken for the day's. */
+
+.olde .immortal .ot-today {
+  border-bottom: 3px solid var(--ot-ink);
+  margin: 0 var(--ot-gutter);
+}
+
+.olde .immortal .ot-today header {
+  padding: 16px 0 0;
+  border-top: 1px solid var(--ot-ink);
+}
+
+.olde .immortal .ot-today .ot-portal-under {
+  font-size: var(--ot-small) !important;
+}
+
+.olde .immortal .ot-columns .ot-today .ot-item {
+  margin: 0;
+}
+
+.olde .immortal .ot-columns .ot-today header + .ot-item {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.olde .immortal .ot-columns .ot-today + .ot-item {
+  border-top: 0;
+}
+
+.olde .immortal .ot-portal h3 {
+  margin: 10px 0 0;
+  font-size: var(--ot-size) !important;
+}
+
+.olde .immortal .ot-portal p {
+  margin-top: 4px;
+}
+
+.olde .immortal .ot-portal-under {
+  opacity: 0.6;
+}
+
+.olde .immortal .ot-portal-name + .ot-portal-under {
+  margin: 8px 0 12px;
+}
+
+.olde .immortal .ot-portal img {
+  display: block;
+  width: 100%;
+}
+
+/* The day's cover, at its own shape. */
+.olde .immortal .ot-cover {
+  display: block;
+}
+
+.olde .immortal .ot-cover img {
+  height: auto;
+}
+
+.olde .immortal .ot-cover span {
+  display: block;
+  margin-top: 10px;
+  font-size: var(--ot-size) !important;
+}
+
+/* One artist's work, hung as a block with nothing between but an even
+   gap: the first picture large, and two rows under it. Everything is
+   sized by the pictures' own shapes (`--r` and `--row`, a width over a
+   height), so none is cropped by more than the gaps come to. */
+.olde .immortal .ot-wall {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.olde .immortal .ot-wall a {
+  display: block;
+  min-width: 0;
+}
+
+.olde .immortal .ot-wall > a {
+  aspect-ratio: var(--r);
+}
+
+.olde .immortal .ot-wall img {
+  height: 100%;
+  object-fit: cover;
+  background: #f1f1f1;
+}
+
+.olde .immortal .ot-wall-row {
+  display: flex;
+  gap: 6px;
+  aspect-ratio: var(--row);
+}
+
+.olde .immortal .ot-wall-row a {
+  flex: var(--r) 1 0;
+}
+
+/* The three links, one under another. */
+.olde .immortal .ot-wrecks li {
+  list-style: none;
+}
+
+.olde .immortal .ot-wrecks li + li {
+  margin-top: 18px;
+}
+
+.olde .immortal .ot-wrecks img {
+  margin-bottom: 8px;
+  aspect-ratio: 1.9;
+  object-fit: cover;
+  background: #f1f1f1;
+}
+
+.olde .immortal .ot-wrecks a {
+  font-size: var(--ot-size) !important;
+  overflow-wrap: anywhere;
+}
+
+.olde .immortal .ot-wrecks p {
+  overflow-wrap: anywhere;
 }
 
 /* The lists at the foot. */
@@ -674,6 +852,16 @@ html:root:has(.olde .immortal) body,
   .olde .immortal .ot-columns:not(.ot-set) > .ot-column:last-child .ot-item {
     break-inside: avoid;
   }
+
+  /* A second pair, under a wide picture, takes a row's two thirds, and the last column the rest of it. */
+  .olde .immortal .ot-columns:not(.ot-set) > .ot-wide + .ot-wide {
+    border-left: 0;
+  }
+
+  .olde .immortal .ot-columns:not(.ot-set) > .ot-wide + .ot-wide + .ot-column {
+    flex: 0 0 33.333%;
+    column-count: auto;
+  }
 }
 
 /* At two: the feature and the first two over the third and fourth,
@@ -740,10 +928,89 @@ html:root:has(.olde .immortal) body,
     display: contents;
   }
 
+  /* The day's own things come before everything. */
+  .olde .immortal .ot-today {
+    order: -1;
+  }
+
+  /* No taller than the title it stands under. */
+  .olde .immortal .ot-today .ot-portal-name svg {
+    height: 15px;
+  }
+
   .olde .immortal .ot-resources {
     flex-direction: column;
     gap: 22px;
   }
+}
+
+/* The foot of the page, as the editor sets it: the lists side by side,
+   each with two boxes at its head for a new line. */
+
+.olde .immortal .ot-desk {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 28px calc(2 * var(--ot-gutter));
+  padding: 20px var(--ot-gutter) 60px;
+  font-size: var(--ot-small) !important;
+}
+
+.olde .immortal .ot-desk .ot-failed {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.olde .immortal .ot-desk h2 {
+  margin-bottom: 8px;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+}
+
+.olde .immortal .ot-desk li {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 4px 0;
+  border-bottom: 1px solid #ddd;
+  list-style: none;
+}
+
+.olde .immortal .ot-desk li > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.olde .immortal .ot-desk li button {
+  flex: none;
+}
+
+.olde .immortal .ot-line-off > :first-child {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+.olde .immortal .ot-desk label {
+  display: block;
+  margin-top: 14px;
+}
+
+.olde .immortal .ot-new-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.olde .immortal .ot-desk input,
+.olde .immortal .ot-desk select {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--ot-ink);
+  border-radius: 0;
+  background: var(--ot-ground);
+  color: inherit;
 }
 
 /* Narrowing the queue: to a theme, a color, or where things are from. */
